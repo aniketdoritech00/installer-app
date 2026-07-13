@@ -1,0 +1,105 @@
+import 'package:flutter/foundation.dart';
+
+import '../helper/panel_user_detecter.dart';
+
+enum SmsCategory {
+  healthStatus,
+  systemStatus,
+  configurationChange,
+  alarmEvent,
+  panelUserData,
+  unknown,
+}
+
+final List<String> configKeywords = [
+  "PASSCODE CHANGED",
+  "ZONE LABEL CHANGED",
+  "ZONE PROPERTY CHANGED",
+  "ZONE MESSAGE CHANGED",
+  "RETRY TIME CHANGED",
+  "DATE & TIME CHANGED",
+  "SILENT MODE CHANGED",
+  "DELAY TIME CHANGED",
+  "ALARM TIME CHANGED",
+  "SYSTEM RESET.",
+];
+
+SmsCategory detectSmsCategory(String body) {
+  final text = body.toUpperCase();
+
+  debugPrint("=== detectSmsCategory ===");
+  debugPrint("Original Body: $body");
+  debugPrint("Uppercase Text: $text");
+  debugPrint("Uppercase Text: >$text<");
+  if (text.contains('MAINS POWER')) {
+    debugPrint("Matched: healthStatus (MAINS POWER)");
+    return SmsCategory.healthStatus;
+  }
+
+  /// Alarm Events
+  if (text.contains("ALARM ->")) {
+    debugPrint("Matched: alarmEvent (ALARM ->)");
+    return SmsCategory.alarmEvent;
+  }
+
+  if (isPanelUserDataMessage(text)) {
+    debugPrint("Matched: panelUserData");
+    return SmsCategory.panelUserData;
+  }
+
+  /// System Status
+  if (text.contains("SYSTEM ARMED") || text.contains("SYSTEM DISARMED")) {
+    debugPrint("Matched: systemStatus");
+    return SmsCategory.systemStatus;
+  }
+  for (var keyword in configKeywords) {
+    debugPrint("Checking keyword: >$keyword<");
+    debugPrint("Contains? ${text.contains(keyword)}");
+  }
+
+  /// Configuration Changes
+  final matchedKeyword = configKeywords.firstWhere(
+    (k) => text.contains(k),
+    orElse: () => '',
+  );
+
+  if (matchedKeyword.isNotEmpty) {
+    debugPrint("Matched: configurationChange (keyword: $matchedKeyword)");
+    return SmsCategory.configurationChange;
+  }
+
+  debugPrint("Matched: unknown");
+  return SmsCategory.unknown;
+}
+
+// SmsCategory detectSmsCategory(String body) {
+//   final text = body.toUpperCase();
+//   if (text.contains('MAINS POWER')) {
+//     return SmsCategory.healthStatus;
+//   }
+//
+//   /// Alarm Events
+//   if (text.contains("ALARM ->")) {
+//     return SmsCategory.alarmEvent;
+//   }
+//   // if (text.toUpperCase().contains("USP")) {
+//   //   return SmsCategory.panelUserData;
+//   // }
+//   if (isPanelUserDataMessage(text)) {
+//     return SmsCategory.panelUserData;
+//   }
+//
+//   /// System Status
+//   if (text.contains("SYSTEM ARMED") ||
+//       text.contains("SYSTEM DISARMED") //||
+//   //text.contains("SYSTEM RESET")
+//   ) {
+//     return SmsCategory.systemStatus;
+//   }
+//
+//   /// Configuration Changes
+//   if (configKeywords.any((k) => text.toUpperCase().contains(k))) {
+//     return SmsCategory.configurationChange;
+//   }
+//   return SmsCategory.unknown;
+// }

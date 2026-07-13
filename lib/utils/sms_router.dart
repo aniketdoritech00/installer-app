@@ -1,0 +1,81 @@
+import 'package:di_cqur/cubits/alarm/alarm_cubit.dart';
+import 'package:di_cqur/cubits/command_log/command_log_cubit.dart';
+import 'package:di_cqur/helper/device_control.dart';
+import 'package:di_cqur/helper/panelUserData.dart';
+import 'package:di_cqur/helper/system_log_save_helper.dart';
+import 'package:di_cqur/service/site_lookup.dart';
+import 'package:di_cqur/utils/sms_detectore.dart';
+import 'package:flutter/material.dart';
+
+import '../cubits/controls/controls_cubit.dart';
+import '../cubits/device_status/device_status_cubit.dart';
+import '../cubits/panel_user_setting/panel_user_setting_cubit.dart';
+import '../helper/alarm_save_helper.dart';
+import '../helper/status_save_helper.dart';
+
+Future<void> processIncomingSms(
+  String body,
+  String sender, {
+  DeviceStatusCubit? cubit,
+  ControlCubit? controlCubit,
+  PanelUserCubit? panelUserCubit,
+  AlarmCubit? alarmCubit,
+  bool isBackground = false,
+}) async {
+  if (!body.contains("DIGITALS ALERT:")) return;
+
+  final isSiteEnabled = await SiteLookup.isSiteEnabled(sender);
+  if (!isSiteEnabled) {
+    await controlCubit?.addCommandLogs(sender, body, "UNKNOWN", 1);
+    return;
+  }
+
+  await controlCubit?.addCommandLogs(sender, body, "Received", 1);
+  final clean = body.replaceAll("DIGITALS ALERT:", "").trim();
+  print("Save sms  called inside processIncoming sms$clean");
+  final type = detectSmsCategory(clean);
+  print("Type of message ->>>>>>>>>>>>>>>>>>>$type");
+  switch (type) {
+    case SmsCategory.healthStatus:
+      print("Save sms helth called inside processIncoming sms");
+      StatusSaveHelper().healthStatus(body, sender, cubit: cubit);
+      break;
+    case SmsCategory.systemStatus:
+      DeviceControl().deviceControlFun(
+        clean,
+        sender,
+        controlCubit: controlCubit,
+      );
+      break;
+    case SmsCategory.alarmEvent:
+      AlarmControl().handleAlarm(
+        clean,
+        sender,
+        controlCubit: controlCubit,
+        isBackground: isBackground,
+        alarmCubit: alarmCubit
+      );
+      break;
+    case SmsCategory.configurationChange:
+      ConfigurationStatusSaveHelper().configurationSave(
+        clean,
+        sender,
+        controlCubit: controlCubit,
+        alarmCubit: alarmCubit,
+      );
+      //await AuditLogRepository().insertLog(clean);
+      break;
+    case SmsCategory.panelUserData:
+      PanelUserData().panelUserData(
+        clean,
+        sender,
+        panelUserCubit: panelUserCubit,
+      );
+      //await AuditLogRepository().insertLog(clean);
+      break;
+
+    case SmsCategory.unknown:
+      debugPrint("Unknown SMS: $clean");
+      break;
+  }
+}
