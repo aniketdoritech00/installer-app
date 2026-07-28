@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:di_cqur/db/db_model/settings_model/zoneMasterModel.dart';
 import 'package:di_cqur/repository/site_repo.dart';
-import 'package:di_cqur/repository/zone_lable_repo.dart';
+import 'package:di_cqur/repository/zone_label_repo.dart';
 
 class ZoneLoaderService {
   static Future<List<ZoneMasterModel>> loadZones(int siteId) async {
@@ -83,7 +83,7 @@ class ZoneLoaderService {
 // }import 'package:di_cqur/db/db_model/settings_model/zoneMasterModel.dart';
 // import 'package:di_cqur/db/db_model/settings_model/zone_status_check.dart';
 // import 'package:di_cqur/repository/site_repo.dart';
-// import 'package:di_cqur/repository/zone_lable_repo.dart';
+// import 'package:di_cqur/repository/zone_label_repo.dart';
 // import 'package:di_cqur/repository/zone_status_repo.dart';
 // import 'package:flutter/material.dart';
 //

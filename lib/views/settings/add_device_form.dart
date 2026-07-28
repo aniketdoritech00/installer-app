@@ -1,5 +1,7 @@
-import 'package:di_cqur/constaints/dropdowns_list.dart';
-import 'package:di_cqur/constaints/text_containts.dart';
+import 'package:di_cqur/constants/dropdowns_list.dart';
+import 'package:di_cqur/constants/text_containts.dart';
+import 'package:di_cqur/shared_preference/passcode_prefs.dart';
+import 'package:di_cqur/utils/app_exports.dart';
 import 'package:di_cqur/utils/input_formater.dart';
 import 'package:di_cqur/widget/button.dart';
 import 'package:flutter/material.dart';
@@ -61,6 +63,7 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
     'GMT+11:00',
     'GMT+12:00',
   ];
+
   // Controllers
   final TextEditingController _siteNameController = TextEditingController();
   final TextEditingController _addressController = TextEditingController();
@@ -77,9 +80,11 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
   final TextEditingController _contactPersonController =
       TextEditingController();
   final TextEditingController _panelUserId = TextEditingController();
+
   //final TextEditingController _numberOfZones = TextEditingController();
 
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+
   @override
   void initState() {
     super.initState();
@@ -126,7 +131,8 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
       timeZone: _timeZoneController.text,
       businessHours: _businessHoursController.text,
       contactPersonDetails: _contactPersonController.text.trim(),
-      panelUserID: _panelUserId.text, // _selectedPassModes,
+      panelUserID: _panelUserId.text,
+      // _selectedPassModes,
       numberOfZone: _numberOfZones ?? '',
       createdAt: widget.site?.createdAt ?? DateTime.now().toIso8601String(),
       latitude: double.tryParse(_latCtrl.text) ?? 0.0,
@@ -168,8 +174,8 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
         appBar: AppBar(
           title: Text(
             widget.isEdit
-                ? TextConstaints.edit_device_form_title
-                : TextConstaints.add_device_form_title,
+                ? TextConstants.edit_device_form_title
+                : TextConstants.add_device_form_title,
           ),
         ),
         body: SafeArea(
@@ -185,7 +191,7 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
                     InputFieldRow(
                       label: 'Site Name',
                       controller: _siteNameController,
-                      inputFormatters: FormValidators.textOnlyFormatter,
+                      inputFormatters: FormValidators.textNumberFormatter,
                       validator: FormValidators.requiredField('Site Name'),
                     ),
                     InputFieldRow(
@@ -249,6 +255,7 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
                     // ),
                     // if (selectedSmsProtocol == 'ID-Passcode' ||
                     //     selectedSmsProtocol == 'Passcode') ...[
+                    if (!widget.isEdit)
                     InputFieldRow(
                       label: 'Panel PIN',
                       keyboardType: TextInputType.number,
@@ -296,21 +303,68 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
                     //   ),
                     // ],
                     InputFieldRow(
-                      label: 'Longitude',
-                      keyboardType: TextInputType.number,
-                      controller: _langCtrl,
-                    ),
-                    InputFieldRow(
                       label: 'Latitude',
                       keyboardType: TextInputType.number,
                       // inputFormatters: AppInputFormatters.,
                       controller: _latCtrl,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(
+                          RegExp(r'^-?\d*\.?\d*'),
+                        ),
+                      ],
+                      validator: (value) {
+                        var text = value?.trim().toString() ?? '';
+                        if (text.isNotEmpty) {
+                          final lat = double.tryParse(text);
+
+                          if (lat == null) {
+                            return 'Please enter a valid latitude';
+                          }
+
+                          if (lat < -90 || lat > 90) {
+                            return 'Latitude must be between -90 and 90';
+                          }
+
+                          return null;
+                        }
+
+                        return null;
+                      },
+                    ),
+                    InputFieldRow(
+                      label: 'Longitude',
+                      keyboardType: TextInputType.number,
+                      controller: _langCtrl,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(
+                          RegExp(r'^-?\d*\.?\d*'),
+                        ),
+                      ],
+                      validator: (value) {
+                        var text = value?.trim().toString() ?? '';
+                        if (text.isNotEmpty) {
+                          final lng = double.tryParse(text);
+
+                          if (lng == null) {
+                            return 'Please enter a valid longitude';
+                          }
+
+                          if (lng < -180 || lng > 180) {
+                            return 'Longitude must be between -180 and 180';
+                          }
+
+                          return null;
+                        }
+
+                        return null;
+                      },
                     ),
                     InputFieldRow(
                       label: 'Time Zone',
                       readOnly: true,
                       controller: _timeZoneController,
                     ),
+
                     // inputFieldRowDropdown(
                     //   label: 'Time Zone',
                     //   hintText: 'Select time zone',
@@ -331,11 +385,10 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
                     //   },
                     //   context: context,
                     // ),
-                    InputFieldRow(
-                      label: 'Contact Person',
-                      controller: _contactPersonController,
-                    ),
-
+                    // InputFieldRow(
+                    //   label: 'Contact Person',
+                    //   controller: _contactPersonController,
+                    // ),
                     dropdownRow<String>(
                       label: "Number of zone",
                       value: _numberOfZones,
@@ -376,7 +429,7 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
                               }
                             },
 
-                            buttonName: TextConstaints.edit_device_form_title,
+                            buttonName: TextConstants.edit_device_form_title,
                           ),
                           button(
                             onPressed: () async {
@@ -412,7 +465,7 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
                               //   Navigator.pop(context);
                               // }
                             },
-                            buttonName: TextConstaints.delete_device_form_title,
+                            buttonName: TextConstants.delete_device_form_title,
                           ),
                         ],
                       ),
@@ -428,6 +481,10 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
                               _simNumberController.text.trim(),
                               selectedSmsProtocol,
                             );
+                            await PasscodeService().savePasscode(
+                              _simNumberController.text.trim(),
+                              _panelPinController.text.trim(),
+                            );
                             await Future.delayed(
                               const Duration(milliseconds: 500),
                             );
@@ -438,7 +495,7 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
                           // );
                           // Navigator.pop(context);
                         },
-                        buttonName: TextConstaints.add_device_form_title,
+                        buttonName: TextConstants.add_device_form_title,
                       ),
                   ],
                 ),

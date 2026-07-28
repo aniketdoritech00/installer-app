@@ -1,9 +1,10 @@
+import 'package:di_cqur/cubits/zone_label/zone_label_cubit.dart';
 import 'package:di_cqur/db/db_model/settings_model/zoneMasterModel.dart';
+import 'package:di_cqur/utils/app_exports.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../cubits/controls/controls_cubit.dart';
-import '../../cubits/zone_lable/zone_lable_cubit.dart';
-import '../../views/settings/widgte/appbar_with_subtitle.dart';
+import '../../views/settings/widget/appbar_with_subtitle.dart';
 
 class SendSystemMessagePage extends StatefulWidget {
   final String siteName;
@@ -24,6 +25,7 @@ class SendSystemMessagePage extends StatefulWidget {
 class _SendSystemMessagePageState extends State<SendSystemMessagePage> {
   List<ZoneMasterModel> zones = [];
   bool isLoading = false;
+
   //ZoneMasterModel? _selectedZone;
   //String? selectedZone;
   String? selectedZoneLabel;
@@ -39,6 +41,8 @@ class _SendSystemMessagePageState extends State<SendSystemMessagePage> {
   void initState() {
     super.initState();
     // zoneDetails();
+
+    context.read<ZoneCubit>().loadZones(widget.siteId);
     _messageController.addListener(_updateCharCount);
   }
 
@@ -104,13 +108,13 @@ class _SendSystemMessagePageState extends State<SendSystemMessagePage> {
               'Zone',
               '$selectedZoneLabel (Zone $selectedZoneIndex)',
             ),
-            const SizedBox(height: 8),
+            8.verticalSpace,
             _buildConfirmRow('Message', _messageController.text),
-            const SizedBox(height: 8),
+            8.verticalSpace,
             _buildConfirmRow('SMS Parts', '$_smsCount message(s)'),
-            const SizedBox(height: 8),
+            8.verticalSpace,
             _buildConfirmRow('Characters', '$_charCount / $_maxChars'),
-            const SizedBox(height: 16),
+            16.verticalSpace,
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
@@ -124,7 +128,7 @@ class _SendSystemMessagePageState extends State<SendSystemMessagePage> {
                     color: colorScheme.primary,
                     size: 20,
                   ),
-                  const SizedBox(width: 8),
+                  8.horizontalSpace,
                   Expanded(
                     child: Text(
                       'This System will be sent to the selected zone immediately.',
@@ -182,7 +186,7 @@ class _SendSystemMessagePageState extends State<SendSystemMessagePage> {
       // final cubit =;
       await context.read<ControlCubit>().alertMessage(
         widget.simNumber,
-        '${selectedZoneIndex},${_messageController.text}',
+        '$selectedZoneIndex,${_messageController.text}',
       );
 
       // await AlertService().sendAlert(alertData);
@@ -190,7 +194,7 @@ class _SendSystemMessagePageState extends State<SendSystemMessagePage> {
       // Simulate API call
       await Future.delayed(const Duration(seconds: 2));
 
-      _showMessage('System sent successfully!', isError: false);
+      _showMessage('Update message successfully!', isError: false);
 
       // Clear form after successful send
       _messageController.clear();
@@ -236,7 +240,7 @@ class _SendSystemMessagePageState extends State<SendSystemMessagePage> {
               isError ? Icons.error_outline : Icons.check_circle_outline,
               color: Colors.white,
             ),
-            const SizedBox(width: 10),
+            10.horizontalSpace,
             Expanded(child: Text(message)),
           ],
         ),
@@ -320,483 +324,307 @@ class _SendSystemMessagePageState extends State<SendSystemMessagePage> {
                       colors: isDark
                           ? [const Color(0xFF1E1E1E), const Color(0xFF121212)]
                           : [
-                              colorScheme.primary.withOpacity(0.06),
-                              colorScheme.secondary.withOpacity(0.06),
+                              colorScheme.primary.commonOpacity(0.06),
+                              colorScheme.secondary.commonOpacity(0.06),
                               Colors.white,
                             ],
                     ),
                   ),
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      children: [
-                        SizedBox(height: 10), // Header Logo
-                        Container(
-                          //margin: const EdgeInsets.symmetric(vertical: 12),
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(horizontal: 15),
                           child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Container(
-                                width: double.infinity,
-                                height: 100,
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    colors: isDark
-                                        ? [
-                                            colorScheme.primary,
-                                            colorScheme.secondary,
-                                          ]
-                                        : [
-                                            colorScheme.primary,
-                                            colorScheme.secondary,
-                                          ],
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                  ),
-                                  shape: BoxShape.circle,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: colorScheme.primary.withOpacity(
-                                        0.3,
-                                      ),
-                                      blurRadius: 20,
-                                      spreadRadius: 5,
-                                      offset: const Offset(0, 8),
-                                    ),
-                                  ],
-                                ),
-                                child: const Icon(
-                                  Icons.campaign_rounded,
-                                  color: Colors.white,
-                                  size: 50,
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                "Send System message",
-                                style: theme.textTheme.headlineSmall?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: isDark
-                                      ? Colors.white
-                                      : colorScheme.primary,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                "Send System message to selected zone",
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: isDark
-                                      ? Colors.grey.shade400
-                                      : Colors.grey.shade600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        SizedBox(height: 10),
-                        // Main Card
-                        Card(
-                          elevation: 1,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(24),
-                          ),
-                          color: isDark
-                              ? const Color(0xFF1E1E1E)
-                              : Colors.white,
-                          child: Padding(
-                            padding: const EdgeInsets.all(8),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                // Zone Selection
-                                const Text(
-                                  "Select Zone",
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                // Zone Grid
-                                if (zones.isNotEmpty)
-                                  GridView.builder(
-                                    shrinkWrap: true,
-                                    physics:
-                                        const NeverScrollableScrollPhysics(),
-                                    gridDelegate:
-                                        const SliverGridDelegateWithFixedCrossAxisCount(
-                                          crossAxisCount: 3,
-                                          crossAxisSpacing: 8,
-                                          mainAxisSpacing: 8,
-                                          childAspectRatio: 1.2,
-                                        ),
-                                    itemCount: zones.length,
-                                    itemBuilder: (context, index) {
-                                      final zone = zones[index];
-                                      final isSelected =
-                                          selectedZoneIndex == zone.zoneIndex;
-                                      final isActive = zone.isActive ?? false;
-
-                                      return GestureDetector(
-                                        onTap: isActive
-                                            ? () {
-                                                zoneID = zone.id;
-                                                selectedZoneIndex =
-                                                    zone.zoneIndex;
-                                                selectedZoneLabel =
-                                                    zone.zoneName;
-                                                setState(() {});
-                                              }
-                                            : null,
-                                        onDoubleTap: () {
-                                          context
-                                              .read<ZoneCubit>()
-                                              .showMoreAlert(
-                                                context,
-                                                zone.zoneName ?? "",
-                                                zone.zoneMessage ?? "",
-                                              );
-                                        },
-                                        child: Container(
-                                          decoration: BoxDecoration(
-                                            color: isSelected
-                                                ? colorScheme.primary
-                                                      .withOpacity(0.1)
-                                                : (isDark
-                                                      ? const Color(0xFF2C2C2C)
-                                                      : Colors.grey.shade50),
-                                            borderRadius: BorderRadius.circular(
-                                              12,
-                                            ),
-                                            border: Border.all(
-                                              color: isSelected
-                                                  ? colorScheme.primary
-                                                  : (isDark
-                                                        ? Colors.grey.shade700
-                                                        : Colors.grey.shade300),
-                                              width: isSelected ? 2 : 1,
-                                            ),
-                                          ),
-                                          child: Column(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            children: [
-                                              Icon(
-                                                Icons.location_on,
-                                                color: isSelected
-                                                    ? colorScheme.primary
-                                                    : Colors.grey,
-                                                size: 12,
-                                              ),
-                                              const SizedBox(height: 4),
-                                              Text(
-                                                zone.zoneLabel != null
-                                                    ? (zone.zoneLabel ?? "")
-                                                    : (zone.zoneName ??
-                                                          "No name"),
-                                                style: TextStyle(
-                                                  fontSize: 12,
-                                                  fontWeight: isSelected
-                                                      ? FontWeight.bold
-                                                      : FontWeight.normal,
-                                                  color: isSelected
-                                                      ? colorScheme.primary
-                                                      : Colors.grey,
-                                                ),
-                                              ),
-                                              const SizedBox(height: 4),
-                                              Flexible(
-                                                child: Padding(
-                                                  padding:
-                                                      const EdgeInsets.symmetric(
-                                                        horizontal: 10,
-                                                      ),
-                                                  child: Text(
-                                                    zone.zoneMessage != null
-                                                        ? (zone.zoneMessage ??
-                                                              "")
-                                                        : "No message",
-                                                    softWrap: true,
-
-                                                    style: TextStyle(
-                                                      fontSize: 12,
-                                                      overflow:
-                                                          TextOverflow.ellipsis,
-                                                      fontWeight: isSelected
-                                                          ? FontWeight.bold
-                                                          : FontWeight.normal,
-                                                      color: isSelected
-                                                          ? colorScheme.primary
-                                                          : Colors.grey,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                              if (zone.zoneName !=
-                                                  'Zone ${zone.zoneIndex}')
-                                                Text(
-                                                  zone.zoneName ?? "",
-                                                  style: TextStyle(
-                                                    fontSize: 14,
-                                                    fontWeight: FontWeight.bold,
-                                                    color: isSelected
-                                                        ? colorScheme.secondary
-                                                        : colorScheme.primary,
-                                                  ),
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                ),
-                                              if (!isActive)
-                                                const Padding(
-                                                  padding: EdgeInsets.only(
-                                                    top: 6,
-                                                  ),
-                                                  child: Text(
-                                                    "Disabled",
-                                                    style: TextStyle(
-                                                      color: Colors.red,
-                                                      fontSize: 12,
-                                                    ),
-                                                  ),
-                                                ),
-                                            ],
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                  ),
-
-                                if (zones.isEmpty)
+                              10.horizontalSpace,
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
                                   Container(
-                                    padding: const EdgeInsets.all(20),
+                                    width: 40,
+                                    height: 40,
+                                    margin: EdgeInsets.only(top: 10),
                                     decoration: BoxDecoration(
-                                      color: isDark
-                                          ? const Color(0xFF2C2C2C)
-                                          : Colors.grey.shade100,
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child: const Center(
-                                      child: Text('No zones available'),
-                                    ),
-                                  ),
-
-                                if (selectedZoneIndex != null) ...[
-                                  const SizedBox(height: 16),
-                                  Container(
-                                    padding: const EdgeInsets.all(12),
-                                    decoration: BoxDecoration(
-                                      color: colorScheme.primary.withOpacity(
-                                        0.08,
+                                      gradient: LinearGradient(
+                                        colors: isDark
+                                            ? [
+                                                colorScheme.primary,
+                                                colorScheme.secondary,
+                                              ]
+                                            : [
+                                                colorScheme.primary,
+                                                colorScheme.secondary,
+                                              ],
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
                                       ),
-                                      borderRadius: BorderRadius.circular(12),
-                                      border: Border.all(
-                                        color: colorScheme.primary.withOpacity(
-                                          0.3,
-                                        ),
-                                      ),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          Icons.info,
-                                          color: colorScheme.primary,
-                                          size: 20,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: Text(
-                                            'Selected: Zone $selectedZoneIndex - $selectedZoneLabel',
-                                            style: TextStyle(
-                                              color: colorScheme.primary,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
+                                      shape: BoxShape.circle,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: colorScheme.primary
+                                              .commonOpacity(0.3),
+                                          blurRadius: 20,
+                                          spreadRadius: 5,
+                                          offset: const Offset(0, 8),
                                         ),
                                       ],
                                     ),
-                                  ),
-                                ],
-
-                                const SizedBox(height: 24),
-
-                                // Message Input
-                                const Text(
-                                  "System Message",
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                TextField(
-                                  controller: _messageController,
-                                  minLines: 1,
-                                  maxLines: 5,
-                                  keyboardType: TextInputType.multiline,
-                                  maxLength: _maxChars * 3,
-                                  // Allow for multipart
-                                  decoration: InputDecoration(
-                                    hintText:
-                                        "Enter your system message here...",
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
+                                    child: const Icon(
+                                      Icons.campaign_rounded,
+                                      color: Colors.white,
+                                      size: 20,
                                     ),
-                                    focusedBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                      borderSide: BorderSide(
-                                        color: colorScheme.primary,
-                                        width: 2,
-                                      ),
-                                    ),
-                                    filled: true,
-                                    fillColor: isDark
-                                        ? const Color(0xFF2C2C2C)
-                                        : Colors.grey.shade50,
-                                    counter: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 4,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: _charCount > _maxChars
-                                            ? Colors.red.shade100
-                                            : colorScheme.primary.withOpacity(
-                                                0.08,
-                                              ),
-                                        borderRadius: BorderRadius.circular(20),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            Icons.sms,
-                                            size: 14,
-                                            color: _charCount > _maxChars
-                                                ? Colors.red
-                                                : colorScheme.primary,
-                                          ),
-                                          const SizedBox(width: 4),
-                                          Text(
-                                            '$_charCount/$_maxChars',
-                                            style: TextStyle(
-                                              color: _charCount > _maxChars
-                                                  ? Colors.red
+                                  ),
+                                  15.horizontalSpace,
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const SizedBox(height: 12),
+                                      Text(
+                                        "Send System message",
+                                        style: theme.textTheme.headlineSmall
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.bold,
+                                              color: isDark
+                                                  ? Colors.white
                                                   : colorScheme.primary,
-                                              fontWeight: FontWeight.w500,
+                                              fontSize: 16,
+                                            ),
+                                      ),
+                                      5.horizontalSpace,
+                                      Text(
+                                        "Send System message to selected zone",
+                                        style: theme.textTheme.bodyMedium
+                                            ?.copyWith(
+                                              color: isDark
+                                                  ? Colors.grey.shade400
+                                                  : Colors.grey.shade600,
                                               fontSize: 12,
                                             ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+
+                              // Zone Selection
+                              20.verticalSpace,
+                              const Text(
+                                "Select Zone",
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              10.verticalSpace,
+                              // Zone Grid
+                              if (zones.isNotEmpty)
+                                GridView.builder(
+                                  shrinkWrap: true,
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  gridDelegate:
+                                      const SliverGridDelegateWithFixedCrossAxisCount(
+                                        crossAxisCount: 3,
+                                        crossAxisSpacing: 8,
+                                        mainAxisSpacing: 8,
+                                        childAspectRatio: 1.2,
+                                      ),
+                                  itemCount: zones.length,
+                                  itemBuilder: (context, index) {
+                                    final zone = zones[index];
+                                    final isSelected =
+                                        selectedZoneIndex == zone.zoneIndex;
+                                    final isActive = zone.isActive ?? false;
+
+                                    return GestureDetector(
+                                      onTap: isActive
+                                          ? () {
+                                              zoneID = zone.id;
+                                              selectedZoneIndex =
+                                                  zone.zoneIndex;
+                                              selectedZoneLabel = zone.zoneName;
+                                              setState(() {});
+                                            }
+                                          : null,
+                                      onDoubleTap: () {
+                                        context.read<ZoneCubit>().showMoreAlert(
+                                          context,
+                                          zone.zoneName ?? "",
+                                          zone.zoneMessage ?? "",
+                                        );
+                                      },
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          color: isSelected
+                                              ? colorScheme.primary.withOpacity(
+                                                  0.1,
+                                                )
+                                              : (isDark
+                                                    ? const Color(0xFF2C2C2C)
+                                                    : Colors.grey.shade50),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
                                           ),
-                                          if (_smsCount > 1) ...[
-                                            const SizedBox(width: 4),
-                                            Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 4,
-                                                  ),
-                                              decoration: BoxDecoration(
-                                                color: colorScheme.secondary
-                                                    .withOpacity(0.15),
-                                                borderRadius:
-                                                    BorderRadius.circular(4),
+                                          border: Border.all(
+                                            color: isSelected
+                                                ? colorScheme.primary
+                                                : (isDark
+                                                      ? Colors.grey.shade700
+                                                      : Colors.grey.shade300),
+                                            width: isSelected ? 2 : 1,
+                                          ),
+                                        ),
+                                        child: Column(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            Icon(
+                                              Icons.location_on,
+                                              color: isSelected
+                                                  ? colorScheme.primary
+                                                  : Colors.grey,
+                                              size: 12,
+                                            ),
+                                            4.verticalSpace,
+                                            Text(
+                                              zone.zoneLabel != null
+                                                  ? (zone.zoneLabel ?? "")
+                                                  : (zone.zoneName ??
+                                                        "No name"),
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: isSelected
+                                                    ? FontWeight.bold
+                                                    : FontWeight.normal,
+                                                color: isSelected
+                                                    ? colorScheme.primary
+                                                    : Colors.grey,
                                               ),
-                                              child: Text(
-                                                '$_smsCount SMS',
-                                                style: TextStyle(
-                                                  color: colorScheme.secondary,
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.bold,
+                                            ),
+                                            4.verticalSpace,
+                                            Flexible(
+                                              child: Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 10,
+                                                    ),
+                                                child: Text(
+                                                  zone.zoneMessage != null
+                                                      ? (zone.zoneMessage ?? "")
+                                                      : "No message",
+                                                  softWrap: true,
+
+                                                  style: TextStyle(
+                                                    fontSize: 12,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    fontWeight: isSelected
+                                                        ? FontWeight.bold
+                                                        : FontWeight.normal,
+                                                    color: isSelected
+                                                        ? colorScheme.primary
+                                                        : Colors.grey,
+                                                  ),
                                                 ),
                                               ),
                                             ),
-                                          ],
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-
-                                const SizedBox(height: 12),
-
-                                // Send Button
-                                SizedBox(
-                                  width: double.infinity,
-                                  height: 56,
-                                  child: ElevatedButton(
-                                    onPressed: isLoading
-                                        ? null
-                                        : _sendAlertMessage,
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: colorScheme.primary,
-                                      foregroundColor: Colors.white,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(16),
-                                      ),
-                                      elevation: 2,
-                                    ),
-                                    child: isLoading
-                                        ? const Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            children: [
-                                              SizedBox(
-                                                width: 24,
-                                                height: 24,
-                                                child:
-                                                    CircularProgressIndicator(
-                                                      color: Colors.white,
-                                                      strokeWidth: 2,
-                                                    ),
-                                              ),
-                                              SizedBox(width: 12),
-                                              Text("Sending Alert..."),
-                                            ],
-                                          )
-                                        : const Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            children: [
-                                              Icon(Icons.send_rounded),
-                                              SizedBox(width: 10),
+                                            if (zone.zoneName !=
+                                                'Zone ${zone.zoneIndex}')
                                               Text(
-                                                "SEND MESSAGE",
+                                                zone.zoneName ?? "",
                                                 style: TextStyle(
-                                                  fontSize: 16,
-                                                  fontWeight: FontWeight.w600,
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: isSelected
+                                                      ? colorScheme.secondary
+                                                      : colorScheme.primary,
+                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            if (!isActive)
+                                              const Padding(
+                                                padding: EdgeInsets.only(
+                                                  top: 6,
+                                                ),
+                                                child: Text(
+                                                  "Disabled",
+                                                  style: TextStyle(
+                                                    color: Colors.red,
+                                                    fontSize: 12,
+                                                  ),
                                                 ),
                                               ),
-                                            ],
-                                          ),
-                                  ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  },
                                 ),
-                                const SizedBox(height: 16),
 
-                                // SMS Info Card
+                              if (zones.isEmpty)
                                 Container(
-                                  padding: const EdgeInsets.all(12),
+                                  padding: const EdgeInsets.all(20),
                                   decoration: BoxDecoration(
                                     color: isDark
                                         ? const Color(0xFF2C2C2C)
-                                        : Colors.grey.shade50,
+                                        : Colors.grey.shade100,
                                     borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: const Center(
+                                    child: Text('No zones available'),
+                                  ),
+                                ),
+
+                              20.verticalSpace,
+                            ],
+                          ),
+                        ),
+                      ),
+                      Card(
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                        margin: EdgeInsets.zero,
+                        color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 15),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (selectedZoneIndex != null) ...[
+                                16.verticalSpace,
+                                Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: colorScheme.primary.commonOpacity(
+                                      0.08,
+                                    ),
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: colorScheme.primary.commonOpacity(
+                                        0.3,
+                                      ),
+                                    ),
                                   ),
                                   child: Row(
                                     children: [
                                       Icon(
-                                        Icons.info_outline,
+                                        Icons.info,
                                         color: colorScheme.primary,
                                         size: 20,
                                       ),
-                                      const SizedBox(width: 8),
+                                      8.horizontalSpace,
                                       Expanded(
                                         child: Text(
-                                          'Maximum message length depends on your SIM carrier. '
-                                          'Long messages will be split into multiple parts.',
+                                          'Selected: Zone $selectedZoneIndex - $selectedZoneLabel',
                                           style: TextStyle(
-                                            fontSize: 12,
-                                            color: isDark
-                                                ? Colors.grey.shade400
-                                                : Colors.grey.shade700,
+                                            color: colorScheme.primary,
+                                            fontWeight: FontWeight.w500,
                                           ),
                                         ),
                                       ),
@@ -804,11 +632,195 @@ class _SendSystemMessagePageState extends State<SendSystemMessagePage> {
                                   ),
                                 ),
                               ],
-                            ),
+
+                              15.verticalSpace,
+
+                              // Message Input
+                              const Text(
+                                "System Message",
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              8.verticalSpace,
+                              TextField(
+                                controller: _messageController,
+                                minLines: 1,
+                                maxLines: 5,
+                                keyboardType: TextInputType.multiline,
+                                maxLength: _maxChars * 3,
+                                // Allow for multipart
+                                decoration: InputDecoration(
+                                  hintText: "Enter your system message here...",
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: BorderSide(
+                                      color: colorScheme.primary,
+                                      width: 2,
+                                    ),
+                                  ),
+                                  filled: true,
+                                  fillColor: isDark
+                                      ? const Color(0xFF2C2C2C)
+                                      : Colors.grey.shade50,
+                                  counter: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: _charCount > _maxChars
+                                          ? Colors.red.shade100
+                                          : colorScheme.primary.withOpacity(
+                                              0.08,
+                                            ),
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.sms,
+                                          size: 14,
+                                          color: _charCount > _maxChars
+                                              ? Colors.red
+                                              : colorScheme.primary,
+                                        ),
+                                        4.horizontalSpace,
+                                        Text(
+                                          '$_charCount/$_maxChars',
+                                          style: TextStyle(
+                                            color: _charCount > _maxChars
+                                                ? Colors.red
+                                                : colorScheme.primary,
+                                            fontWeight: FontWeight.w500,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                        if (_smsCount > 1) ...[
+                                          4.horizontalSpace,
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 4,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: colorScheme.secondary
+                                                  .withOpacity(0.15),
+                                              borderRadius:
+                                                  BorderRadius.circular(4),
+                                            ),
+                                            child: Text(
+                                              '$_smsCount SMS',
+                                              style: TextStyle(
+                                                color: colorScheme.secondary,
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+
+                              12.verticalSpace,
+
+                              // Send Button
+                              SizedBox(
+                                width: double.infinity,
+                                height: 56,
+                                child: ElevatedButton(
+                                  onPressed: isLoading
+                                      ? null
+                                      : _sendAlertMessage,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: colorScheme.primary,
+                                    foregroundColor: Colors.white,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    elevation: 2,
+                                  ),
+                                  child: isLoading
+                                      ? Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            SizedBox(
+                                              width: 24,
+                                              height: 24,
+                                              child: CircularProgressIndicator(
+                                                color: Colors.white,
+                                                strokeWidth: 2,
+                                              ),
+                                            ),
+                                            10.horizontalSpace,
+                                            Text("Sending Alert..."),
+                                          ],
+                                        )
+                                      : Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            Icon(Icons.send_rounded),
+                                            10.horizontalSpace,
+                                            Text(
+                                              "SEND MESSAGE",
+                                              style: TextStyle(
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                ),
+                              ),
+                              16.verticalSpace,
+
+                              // SMS Info Card
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: isDark
+                                      ? const Color(0xFF2C2C2C)
+                                      : Colors.grey.shade50,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.info_outline,
+                                      color: colorScheme.primary,
+                                      size: 20,
+                                    ),
+                                    8.horizontalSpace,
+                                    Expanded(
+                                      child: Text(
+                                        'Maximum message length depends on your SIM carrier. '
+                                        'Long messages will be split into multiple parts.',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: isDark
+                                              ? Colors.grey.shade400
+                                              : Colors.grey.shade700,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                      10.verticalSpace,
+                    ],
                   ),
                 ),
               );

@@ -159,8 +159,8 @@ class _HealthScreenState extends State<HealthScreen> {
                   return priorityCompare;
                 });
                 return ListView.builder(
-                  padding: const EdgeInsets.all(12),
 
+                  padding: const EdgeInsets.only(left: 14,right: 14, top: 15,bottom: 120),
                   itemCount: enabledSite.length,
                   itemBuilder: (context, index) {
                     final site = enabledSite[index];

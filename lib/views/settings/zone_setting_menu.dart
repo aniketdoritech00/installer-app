@@ -1,10 +1,9 @@
-import 'package:di_cqur/views/settings/widgte/appbar_with_subtitle.dart';
-import 'package:di_cqur/views/settings/widgte/zone_property_setting.dart';
+import 'package:di_cqur/views/settings/widget/appbar_with_subtitle.dart';
+import 'package:di_cqur/views/settings/widget/zone_property_setting.dart';
 import 'package:flutter/material.dart';
-
 import '../../widget/site_settings/card_tile.dart';
 import '../../widget/site_settings/system_message.dart';
-import '../../widget/site_settings/zone_lable_update.dart';
+import '../../widget/site_settings/zone_label_update.dart';
 
 class ZoneSettingsMenu extends StatelessWidget {
   final String siteName;
@@ -84,7 +83,7 @@ class ZoneSettingsMenu extends StatelessWidget {
           tile(
             context: context,
             icon: Icons.message,
-            title: "Send System Message",
+            title: "Update zone Message",
             subtitle: "Send message to this SIM",
             onTap: () {
               Navigator.push(

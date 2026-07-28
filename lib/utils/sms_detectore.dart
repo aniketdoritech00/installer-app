@@ -37,7 +37,7 @@ SmsCategory detectSmsCategory(String body) {
   }
 
   /// Alarm Events
-  if (text.contains("ALARM ->")) {
+  if (text.contains("ALARM ->")||text.contains("RESET")) {
     debugPrint("Matched: alarmEvent (ALARM ->)");
     return SmsCategory.alarmEvent;
   }

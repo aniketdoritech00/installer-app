@@ -1,4 +1,5 @@
 import 'package:di_cqur/shared_preference/app_preferences.dart';
+import 'package:di_cqur/utils/app_exports.dart';
 import 'package:di_cqur/utils/input_formater.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -77,67 +78,69 @@ class _SetDelayPageState extends State<SetDelayPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text("Set Delay")),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            /// ENTRY DELAY
-            TextField(
-              controller: _entryDelayController,
-              keyboardType: TextInputType.number,
-              inputFormatters: AppInputFormatters.delayCount,
-              decoration: const InputDecoration(
-                labelText: "Entry Delay (000-225)",
-                border: OutlineInputBorder(),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            children: [
+              /// ENTRY DELAY
+              TextField(
+                controller: _entryDelayController,
+                keyboardType: TextInputType.number,
+                inputFormatters: AppInputFormatters.delayCount,
+                decoration: const InputDecoration(
+                  labelText: "Entry Delay (000-225)",
+                  border: OutlineInputBorder(),
+                ),
+                onChanged: (value) {
+        
+                  setState(() {
+                    _entryDelay = int.tryParse(value)??00;
+        
+        
+                    _entryDelayController.selection = TextSelection.fromPosition(
+                      TextPosition(offset: _entryDelayController.text.length),
+                    );
+                  });
+                },
               ),
-              onChanged: (value) {
-
-                setState(() {
-                  _entryDelay = int.tryParse(value)??00;
-
-
-                  _entryDelayController.selection = TextSelection.fromPosition(
-                    TextPosition(offset: _entryDelayController.text.length),
+        
+              const SizedBox(height: 20),
+        
+              /// EXIT DELAY
+              TextField(
+                controller: _exitDelayController,
+                keyboardType: TextInputType.number,
+                inputFormatters: AppInputFormatters.delayCount,
+                decoration: const InputDecoration(
+                  labelText: "Exit Delay (000-225)",
+                  border: OutlineInputBorder(),
+                ),
+                onChanged: (value) {
+        
+                  _exitDelay = int.tryParse(value)??00;
+        
+                  _exitDelayController.value = TextEditingValue(
+                    text: value,
+                    selection: TextSelection.collapsed(offset: value.length),
                   );
-                });
-              },
-            ),
-
-            const SizedBox(height: 20),
-
-            /// EXIT DELAY
-            TextField(
-              controller: _exitDelayController,
-              keyboardType: TextInputType.number,
-              inputFormatters: AppInputFormatters.delayCount,
-              decoration: const InputDecoration(
-                labelText: "Exit Delay (000-225)",
-                border: OutlineInputBorder(),
+        
+                  setState(() {});
+                },
               ),
-              onChanged: (value) {
-
-                _exitDelay = int.tryParse(value)??00;
-
-                _exitDelayController.value = TextEditingValue(
-                  text: value,
-                  selection: TextSelection.collapsed(offset: value.length),
-                );
-
-                setState(() {});
-              },
-            ),
-
-            const Spacer(),
-
-            SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: ElevatedButton(
-                onPressed: _saveDelay,
-                child: const Text("Save Delay"),
+        
+              const Spacer(),
+        
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton(
+                  onPressed: _saveDelay,
+                  child: const Text("Save Delay"),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -1,4 +1,4 @@
-import 'package:di_cqur/constaints/text_containts.dart';
+import 'package:di_cqur/constants/text_containts.dart';
 import 'package:di_cqur/views/settings/site_settings_details.dart';
 import 'package:di_cqur/views/settings/zone_setting.dart';
 import 'package:di_cqur/widget/floating_action_button.dart';
@@ -41,7 +41,7 @@ class _DeviceSettingsState extends State<DeviceSettings> {
             if (enabledSites.isEmpty) {
               return Center(
                 child: AppFab(
-                  label: TextConstaints.add_device_form_title,
+                  label: TextConstants.add_device_form_title,
                   onPressed: () {
                     Navigator.push(
                       context,

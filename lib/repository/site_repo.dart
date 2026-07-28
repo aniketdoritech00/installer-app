@@ -1,4 +1,4 @@
-import 'package:di_cqur/repository/zone_lable_repo.dart';
+import 'package:di_cqur/repository/zone_label_repo.dart';
 import 'package:flutter/material.dart';
 
 import '../db/db_helper/helper.dart';

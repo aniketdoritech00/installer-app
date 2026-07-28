@@ -1,11 +1,9 @@
-import 'package:di_cqur/views/user_register_update.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-
+import 'package:di_cqur/utils/app_exports.dart';
 import '../repository/auth_db_service.dart';
 
 class PasscodeScreen extends StatefulWidget {
   final VoidCallback onSuccess;
+
   // final bool isSetupMode;
   final String? storedPasscode;
 
@@ -141,7 +139,6 @@ class _PasscodeScreenState extends State<PasscodeScreen>
     setState(() => obscurePasscode = !obscurePasscode);
   }
 
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -163,224 +160,232 @@ class _PasscodeScreenState extends State<PasscodeScreen>
             colors: isDark
                 ? [colors.surface, colors.surfaceVariant]
                 : [
-              colors.primary.withOpacity(0.08),
-              colors.secondary.withOpacity(0.08),
-            ],
+                    colors.primary.withOpacity(0.08),
+                    colors.secondary.withOpacity(0.08),
+                  ],
           ),
         ),
-    // return Scaffold(
-    //   body: Container(
-    //     decoration: BoxDecoration(
-    //       gradient: LinearGradient(
-    //         begin: Alignment.topCenter,
-    //         end: Alignment.bottomCenter,
-    //         colors: isDark
-    //             ? [colors.surface, colors.surfaceVariant]
-    //             : [
-    //                 colors.primary.withOpacity(0.08),
-    //                 colors.secondary.withOpacity(0.08),
-    //               ],
-    //       ),
-    //     ),
+        // return Scaffold(
+        //   body: Container(
+        //     decoration: BoxDecoration(
+        //       gradient: LinearGradient(
+        //         begin: Alignment.topCenter,
+        //         end: Alignment.bottomCenter,
+        //         colors: isDark
+        //             ? [colors.surface, colors.surfaceVariant]
+        //             : [
+        //                 colors.primary.withOpacity(0.08),
+        //                 colors.secondary.withOpacity(0.08),
+        //               ],
+        //       ),
+        //     ),
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(12),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  AnimatedBuilder(
-                    animation: _shakeController,
-                    builder: (_, child) => Transform.translate(
-                      offset: Offset(
-                        showError ? 10 * (_shakeController.value - 0.5) : 0,
-                        0,
-                      ),
-                      child: child,
-                    ),
-                    child: Container(
-                      padding: const EdgeInsets.all(24),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: showError
-                            ? colors.errorContainer
-                            : colors.surface,
-                        boxShadow: [
-                          BoxShadow(
-                            color: colors.shadow.withOpacity(0.15),
-                            blurRadius: 20,
+            child: Column(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        20.verticalSpace,
+                        AnimatedBuilder(
+                          animation: _shakeController,
+                          builder: (_, child) => Transform.translate(
+                            offset: Offset(
+                              showError ? 10 * (_shakeController.value - 0.5) : 0,
+                              0,
+                            ),
+                            child: child,
+                          ),
+                          child: Container(
+                            padding: const EdgeInsets.all(24),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: showError
+                                  ? colors.errorContainer
+                                  : colors.surface,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: colors.shadow.withOpacity(0.15),
+                                  blurRadius: 20,
+                                ),
+                              ],
+                            ),
+                            child: Icon(
+                              showError
+                                  ? Icons.error_outline
+                                  : isConfirming
+                                  ? Icons.lock_reset
+                                  : Icons.lock_outline,
+                              size: 64,
+                              color: showError ? colors.error : colors.primary,
+                            ),
+                          ),
+                        ),
+                    
+                        const SizedBox(height: 32),
+                    
+                        Text(
+                          // widget.isSetupMode
+                          //     ? (isConfirming ? 'Confirm Passcode' : 'Set Passcode')
+                          // :
+                          'Enter Passcode',
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                    
+                        const SizedBox(height: 12),
+                    
+                        Text(
+                          // widget.isSetupMode
+                          //     ? 'Create a 4-digit passcode'
+                          //     :
+                          'Enter your 4-digit passcode',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                    
+                        if (showError) ...[
+                          const SizedBox(height: 16),
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: colors.errorContainer,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              errorMessage,
+                              style: TextStyle(color: colors.onErrorContainer),
+                            ),
                           ),
                         ],
-                      ),
-                      child: Icon(
-                        showError
-                            ? Icons.error_outline
-                            : isConfirming
-                            ? Icons.lock_reset
-                            : Icons.lock_outline,
-                        size: 64,
-                        color: showError ? colors.error : colors.primary,
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 32),
-
-                  Text(
-                    // widget.isSetupMode
-                    //     ? (isConfirming ? 'Confirm Passcode' : 'Set Passcode')
-                    // :
-                    'Enter Passcode',
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  Text(
-                    // widget.isSetupMode
-                    //     ? 'Create a 4-digit passcode'
-                    //     :
-                    'Enter your 4-digit passcode',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-
-                  if (showError) ...[
-                    const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: colors.errorContainer,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        errorMessage,
-                        style: TextStyle(color: colors.onErrorContainer),
-                      ),
-                    ),
-                  ],
-
-                  const SizedBox(height: 32),
-
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: List.generate(4, (i) {
-                      final filled = i < current.length;
-                      return Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: filled
-                              ? colors.primary
-                              : colors.outlineVariant,
-                        ),
-                        child: obscurePasscode || !filled
-                            ? null
-                            : Center(
-                                child: Text(
-                                  current[i],
-                                  style: TextStyle(color: colors.onPrimary),
-                                ),
+                    
+                        const SizedBox(height: 32),
+                    
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: List.generate(4, (i) {
+                            final filled = i < current.length;
+                            return Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: filled
+                                    ? colors.primary
+                                    : colors.outlineVariant,
                               ),
-                      );
-                    }),
-                  ),
-
-                  //if (!widget.isSetupMode) ...[
-                  const SizedBox(height: 12),
-                  TextButton.icon(
-                    onPressed: _toggleObscure,
-                    icon: Icon(
-                      obscurePasscode ? Icons.visibility_off : Icons.visibility,
-                    ),
-                    label: Text(
-                      obscurePasscode ? 'Show numbers' : 'Hide numbers',
-                    ),
-                  ),
-
-                  //  ],
-                  const SizedBox(height: 24),
-
-                  GridView.count(
-                    shrinkWrap: true,
-                    crossAxisCount: 3,
-                    crossAxisSpacing: 18,
-                    mainAxisSpacing: 12,
-                    childAspectRatio: 1.7,
-                    physics: const NeverScrollableScrollPhysics(),
-                    children: [
-                      ...List.generate(
-                        9,
-                        (i) => _NumberButton(
-                          label: '${i + 1}',
-                          onTap: () =>
-                              (widget.storedPasscode != null ||
-                                  storedPasscode != null)
-                              ? _onNumberPressed('${i + 1}')
-                              : (setState(() {
-                                  showError = true;
-                                  errorMessage = 'Please register first.';
-                                })),
+                              child: obscurePasscode || !filled
+                                  ? null
+                                  : Center(
+                                      child: Text(
+                                        current[i],
+                                        style: TextStyle(color: colors.onPrimary),
+                                      ),
+                                    ),
+                            );
+                          }),
                         ),
-                      ),
-                      const SizedBox.shrink(),
-                      _NumberButton(
-                        label: '0',
+                    
+                        //if (!widget.isSetupMode) ...[
+                        const SizedBox(height: 12),
+                        TextButton.icon(
+                          onPressed: _toggleObscure,
+                          icon: Icon(
+                            obscurePasscode
+                                ? Icons.visibility_off
+                                : Icons.visibility,
+                          ),
+                          label: Text(
+                            obscurePasscode ? 'Show numbers' : 'Hide numbers',
+                          ),
+                        ),
+                    
+                        //  ],
+                        const SizedBox(height: 24),
+                    
+                        // if (storedPasscode == null)
+                        //   Padding(
+                        //     padding: const EdgeInsets.all(12.0),
+                        //     child: ElevatedButton(
+                        //       onPressed: _registerUser,
+                        //       style: ElevatedButton.styleFrom(
+                        //         // backgroundColor: Colors.blue,
+                        //         // foregroundColor: Colors.white,
+                        //         elevation: 4,
+                        //         padding: const EdgeInsets.symmetric(
+                        //           horizontal: 24,
+                        //           vertical: 14,
+                        //         ),
+                        //         shape: RoundedRectangleBorder(
+                        //           borderRadius: BorderRadius.circular(
+                        //             16,
+                        //           ), // ✅ rounded corner
+                        //         ),
+                        //       ),
+                        //       child: const Text(
+                        //         'Register user',
+                        //         style: TextStyle(
+                        //           fontSize: 16,
+                        //           fontWeight: FontWeight.w600,
+                        //         ),
+                        //       ),
+                        //     ),
+                        //   ),
+                        // TextButton(
+                        //   onPressed: _registerUser,
+                        //   child: const Text('Register user'),
+                        // ),
+                      ],
+                    ),
+                  ),
+                ),
+                GridView.count(
+                  shrinkWrap: true,
+                  crossAxisCount: 3,
+                  crossAxisSpacing: 18,
+                  mainAxisSpacing: 12,
+                  childAspectRatio: 1.7,
+                  physics: const NeverScrollableScrollPhysics(),
+                  children: [
+                    ...List.generate(
+                      9,
+                      (i) => _NumberButton(
+                        label: '${i + 1}',
                         onTap: () =>
                             (widget.storedPasscode != null ||
                                 storedPasscode != null)
-                            ? _onNumberPressed('0')
+                            ? _onNumberPressed('${i + 1}')
                             : (setState(() {
                                 showError = true;
-                                errorMessage = 'Please register first';
+                                errorMessage = 'Please register first.';
                               })),
                       ),
-                      _NumberButton(
-                        icon: Icons.backspace_outlined,
-                        onTap: _onDeletePressed,
-                      ),
-                    ],
-                  ),
-
-                  // if (storedPasscode == null)
-                  //   Padding(
-                  //     padding: const EdgeInsets.all(12.0),
-                  //     child: ElevatedButton(
-                  //       onPressed: _registerUser,
-                  //       style: ElevatedButton.styleFrom(
-                  //         // backgroundColor: Colors.blue,
-                  //         // foregroundColor: Colors.white,
-                  //         elevation: 4,
-                  //         padding: const EdgeInsets.symmetric(
-                  //           horizontal: 24,
-                  //           vertical: 14,
-                  //         ),
-                  //         shape: RoundedRectangleBorder(
-                  //           borderRadius: BorderRadius.circular(
-                  //             16,
-                  //           ), // ✅ rounded corner
-                  //         ),
-                  //       ),
-                  //       child: const Text(
-                  //         'Register user',
-                  //         style: TextStyle(
-                  //           fontSize: 16,
-                  //           fontWeight: FontWeight.w600,
-                  //         ),
-                  //       ),
-                  //     ),
-                  //   ),
-                  // TextButton(
-                  //   onPressed: _registerUser,
-                  //   child: const Text('Register user'),
-                  // ),
-                ],
-              ),
+                    ),
+                    const SizedBox.shrink(),
+                    _NumberButton(
+                      label: '0',
+                      onTap: () =>
+                          (widget.storedPasscode != null ||
+                              storedPasscode != null)
+                          ? _onNumberPressed('0')
+                          : (setState(() {
+                              showError = true;
+                              errorMessage = 'Please register first';
+                            })),
+                    ),
+                    _NumberButton(
+                      icon: Icons.backspace_outlined,
+                      onTap: _onDeletePressed,
+                    ),
+                  ],
+                ),
+                20.verticalSpace,
+              ],
             ),
           ),
         ),

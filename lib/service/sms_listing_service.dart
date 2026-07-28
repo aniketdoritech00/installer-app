@@ -1,20 +1,11 @@
 import 'package:another_telephony/telephony.dart';
 import 'package:di_cqur/cubits/alarm/alarm_cubit.dart';
 import 'package:di_cqur/cubits/controls/controls_cubit.dart';
-import 'package:di_cqur/repository/alarm_repository.dart';
 import 'package:di_cqur/service/sms_background_helper.dart';
-import 'package:flutter/material.dart';
-import 'package:path/path.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-
 import '../cubits/device_status/device_status_cubit.dart';
 import '../cubits/panel_user_setting/panel_user_setting_cubit.dart';
 import '../cubits/sim_detail/sim_detail_cubit.dart';
-import '../db/database_helper.dart';
-import '../model/alarm_model.dart';
-import '../repository/site_repo.dart';
 import '../utils/sms_router.dart';
-import 'alarm_vibration_ring.dart';
 
 class SmsService {
   static final SmsService _instance = SmsService._internal();
@@ -47,7 +38,7 @@ class SmsService {
         if (message.body == null && message.address == null) return;
         final sender = message.address!;
         final body = message.body!;
-        print("inside foreground lisner  ${body}");
+        print("inside foreground listener  $body");
         await processIncomingSms(
           body,
           sender,

@@ -1,15 +1,8 @@
 import 'dart:ui';
-import 'package:di_cqur/service/zone_loader_service.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-
-import '../core/app_prefs.dart';
+import 'package:di_cqur/utils/app_exports.dart';
 import '../cubits/controls/controls_cubit.dart';
 import '../db/db_model/settings_model/zone_status_check.dart';
-import '../repository/site_repo.dart';
-import '../repository/zone_lable_repo.dart';
 import '../repository/zone_status_repo.dart';
-import '../shared_preference/control_status_prefs.dart';
 import '../widget/switch_row_tile.dart';
 
 class ControlScreen extends StatefulWidget {
@@ -90,19 +83,19 @@ class _ControlScreenState extends State<ControlScreen> {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? color.withOpacity(0.9)
+                      ? color.commonOpacity(0.9)
                       : isDark
-                      ? Colors.white.withOpacity(0.08)
-                      : Colors.white.withOpacity(0.9),
+                      ? Colors.white.commonOpacity(0.08)
+                      : Colors.white.commonOpacity(0.9),
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.35),
+                      color: Colors.black.commonOpacity(0.35),
                       blurRadius: 18,
                       offset: const Offset(4, 8),
                     ),
                     BoxShadow(
-                      color: Colors.white.withOpacity(0.15),
+                      color: Colors.white.commonOpacity(0.15),
                       blurRadius: 6,
                       spreadRadius: 2,
                       offset: const Offset(2, 4),
@@ -175,16 +168,18 @@ class _ControlScreenState extends State<ControlScreen> {
         filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
         child: Container(
           padding: const EdgeInsets.all(20),
+          margin: EdgeInsets.only(top: 20),
           decoration: BoxDecoration(
             color: isDark
-                ? Colors.white.withOpacity(0.15)
-                : Colors.white.withOpacity(0.9),
+                ? Colors.white.commonOpacity(0.15)
+                : Colors.white.commonOpacity(0.9),
             border: Border.all(
               color: isDark
-                  ? Colors.white.withOpacity(0.3)
-                  : Colors.black.withOpacity(0.1),
+                  ? Colors.white.commonOpacity(0.3)
+                  : Colors.black.commonOpacity(0.1),
               width: 0.2,
             ),
+            borderRadius: BorderRadius.circular(20)
           ),
           child: Column(
             children: [
@@ -256,7 +251,7 @@ class _ControlScreenState extends State<ControlScreen> {
               gradient: LinearGradient(
                 colors: isDark
                     ? [
-                        colors.primaryContainer.withOpacity(0.6),
+                        colors.primaryContainer.commonOpacity(0.6),
                         colors.background,
                       ]
                     : [const Color(0xFFE3F2FD), Colors.white],
@@ -369,7 +364,7 @@ class _ControlScreenState extends State<ControlScreen> {
   // import '../cubits/controls/controls_cubit.dart';
   // import '../db/db_model/settings_model/zone_status_check.dart';
   // import '../repository/site_repo.dart';
-  // import '../repository/zone_lable_repo.dart';
+  // import '../repository/zone_label_repo.dart';
   // import '../repository/zone_status_repo.dart';
   // import '../shared_preference/control_status_prefs.dart';
   // import '../widget/switch_row_tile.dart';

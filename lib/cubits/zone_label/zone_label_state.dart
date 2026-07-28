@@ -1,4 +1,4 @@
-part of 'zone_lable_cubit.dart';
+part of 'zone_label_cubit.dart';
 
 abstract class ZoneState {}
 
@@ -24,7 +24,7 @@ class ZoneLabelUpdated extends ZoneState {
   ZoneLabelUpdated(this.message);
 }
 
-// part of 'zone_lable_cubit.dart';
+// part of 'zone_label_cubit.dart';
 // abstract class ZoneState {}
 //
 // class ZoneInitial extends ZoneState {}

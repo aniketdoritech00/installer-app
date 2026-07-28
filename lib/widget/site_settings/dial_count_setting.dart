@@ -1,14 +1,16 @@
-import 'package:di_cqur/views/settings/widgte/appbar_with_subtitle.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:di_cqur/cubits/controls/controls_cubit.dart';
+import 'package:di_cqur/utils/app_exports.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-import '../../cubits/controls/controls_cubit.dart';
 
 class DialSettingsPage extends StatefulWidget {
   final String simNumber;
   final String siteName;
-  const DialSettingsPage({required this.siteName, required this.simNumber, super.key});
+
+  const DialSettingsPage({
+    required this.siteName,
+    required this.simNumber,
+    super.key,
+  });
 
   @override
   State<DialSettingsPage> createState() => _DialSettingsPageState();
@@ -18,10 +20,11 @@ class _DialSettingsPageState extends State<DialSettingsPage> {
   final TextEditingController _dialCountController = TextEditingController();
   final TextEditingController _retryCountController = TextEditingController();
 
-  int _dialCount = 1;
+  int _dialCount = 0;
   int _retryCount = 0;
   bool _isLoading = false;
   bool _isSaving = false;
+
   @override
   void initState() {
     super.initState();
@@ -55,15 +58,12 @@ class _DialSettingsPageState extends State<DialSettingsPage> {
     }
   }
 
-  // Fetch settings from API
-
-
-  // Save to local storage
   Future<void> _saveToLocalStorage() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('dial_count_${widget.simNumber}', _dialCount);
     await prefs.setInt('retry_count_${widget.simNumber}', _retryCount);
   }
+
   void _incrementDialCount() {
     if (_dialCount < 9) {
       setState(() {
@@ -74,13 +74,14 @@ class _DialSettingsPageState extends State<DialSettingsPage> {
   }
 
   void _decrementDialCount() {
-    if (_dialCount > 1) {
+    if (_dialCount > 0) {
       setState(() {
         _dialCount--;
         _dialCountController.text = _dialCount.toString();
       });
     }
   }
+
   // void _incrementDialCount() {
   //   setState(() {
   //     _dialCount++;
@@ -134,7 +135,7 @@ class _DialSettingsPageState extends State<DialSettingsPage> {
     // Save logic here
     final cubit = context.read<ControlCubit>();
 
-    cubit.dialCount(widget.simNumber , '${_dialCount},${_retryCount}');
+    cubit.dialCount(widget.simNumber, '$_dialCount,$_retryCount');
     _saveToLocalStorage();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -165,8 +166,10 @@ class _DialSettingsPageState extends State<DialSettingsPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title:
-            AppBarTitleWithSubtitle(title: "Dial Settings", subtitle: widget.siteName,),
+        title: AppBarTitleWithSubtitle(
+          title: "Dial Settings",
+          subtitle: widget.siteName,
+        ),
         // const Text(
         //   "Dial Settings",
         //   style: TextStyle(fontWeight: FontWeight.w600),
@@ -190,15 +193,12 @@ class _DialSettingsPageState extends State<DialSettingsPage> {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: isDark
-                  ? [
-                const Color(0xFF1E1E1E),
-                const Color(0xFF121212),
-              ]
+                  ? [const Color(0xFF1E1E1E), const Color(0xFF121212)]
                   : [
-                Colors.blue.shade50,
-                Colors.lightBlue.shade50,
-                Colors.white,
-              ],
+                      Colors.blue.shade50,
+                      Colors.lightBlue.shade50,
+                      Colors.white,
+                    ],
             ),
           ),
           child: Column(
@@ -219,8 +219,14 @@ class _DialSettingsPageState extends State<DialSettingsPage> {
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
                                   colors: isDark
-                                      ? [Colors.blue.shade800, Colors.blue.shade600]
-                                      : [Colors.blue.shade400, Colors.blue.shade600],
+                                      ? [
+                                          Colors.blue.shade800,
+                                          Colors.blue.shade600,
+                                        ]
+                                      : [
+                                          Colors.blue.shade400,
+                                          Colors.blue.shade600,
+                                        ],
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
                                 ),
@@ -228,8 +234,8 @@ class _DialSettingsPageState extends State<DialSettingsPage> {
                                 boxShadow: [
                                   BoxShadow(
                                     color: isDark
-                                        ? Colors.blue.withOpacity(0.3)
-                                        : Colors.blue.withOpacity(0.4),
+                                        ? Colors.blue.commonOpacity(0.3)
+                                        : Colors.blue.commonOpacity(0.4),
                                     blurRadius: 20,
                                     spreadRadius: 5,
                                     offset: const Offset(0, 8),
@@ -242,19 +248,23 @@ class _DialSettingsPageState extends State<DialSettingsPage> {
                                 size: 70,
                               ),
                             ),
-                            const SizedBox(height: 20),
+                            20.verticalSpace,
                             Text(
                               "Dial Configuration",
                               style: theme.textTheme.headlineSmall?.copyWith(
                                 fontWeight: FontWeight.bold,
-                                color: isDark ? Colors.white : Colors.blue.shade800,
+                                color: isDark
+                                    ? Colors.white
+                                    : Colors.blue.shade800,
                               ),
                             ),
-                            const SizedBox(height: 8),
+                            8.verticalSpace,
                             Text(
                               "Configure your dialing preferences",
                               style: theme.textTheme.bodyMedium?.copyWith(
-                                color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                                color: isDark
+                                    ? Colors.grey.shade400
+                                    : Colors.grey.shade600,
                               ),
                             ),
                           ],
@@ -280,7 +290,7 @@ class _DialSettingsPageState extends State<DialSettingsPage> {
                                     padding: const EdgeInsets.all(10),
                                     decoration: BoxDecoration(
                                       color: isDark
-                                          ? Colors.blue.withOpacity(0.2)
+                                          ? Colors.blue.commonOpacity(0.2)
                                           : Colors.blue.shade50,
                                       borderRadius: BorderRadius.circular(12),
                                     ),
@@ -290,7 +300,7 @@ class _DialSettingsPageState extends State<DialSettingsPage> {
                                       size: 24,
                                     ),
                                   ),
-                                  const SizedBox(width: 12),
+                                  12.horizontalSpace,
                                   const Text(
                                     "Dial Count",
                                     style: TextStyle(
@@ -300,7 +310,7 @@ class _DialSettingsPageState extends State<DialSettingsPage> {
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 10),
+                              10.verticalSpace,
 
                               // Dial Count Input with Stepper
                               Row(
@@ -309,13 +319,16 @@ class _DialSettingsPageState extends State<DialSettingsPage> {
                                     child: TextField(
                                       controller: _dialCountController,
                                       keyboardType: TextInputType.number,
-                                      inputFormatters: [],
                                       decoration: InputDecoration(
                                         labelText: "Number of dials",
                                         hintText: "Enter dial count",
-                                        prefixIcon: const Icon(Icons.timer_outlined),
+                                        prefixIcon: const Icon(
+                                          Icons.timer_outlined,
+                                        ),
                                         border: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(12),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
                                         ),
                                         filled: true,
                                         fillColor: isDark
@@ -323,18 +336,23 @@ class _DialSettingsPageState extends State<DialSettingsPage> {
                                             : Colors.grey.shade50,
                                       ),
                                       onChanged: (value) {
-                                        int val = int.tryParse(value) ?? 1;
+                                        int val = int.tryParse(value) ?? 0;
 
-                                        if (val < 1) val = 1;
+                                        if (val < 0) val = 0;
                                         if (val > 9) val = 9;
 
-                                        setState(() {
-                                          _dialCount = val;
-                                          _dialCountController.text = val.toString();
-                                          _dialCountController.selection = TextSelection.fromPosition(
-                                            TextPosition(offset: _dialCountController.text.length),
-                                          );
-                                        });
+                                        _dialCount = val;
+                                        _dialCountController.text = val
+                                            .toString();
+                                        _dialCountController.selection =
+                                            TextSelection.fromPosition(
+                                              TextPosition(
+                                                offset: _dialCountController
+                                                    .text
+                                                    .length,
+                                              ),
+                                            );
+                                        setState(() {});
                                       },
                                       // onChanged: (value) {
                                       //   setState(() {
@@ -344,7 +362,7 @@ class _DialSettingsPageState extends State<DialSettingsPage> {
                                       // },
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
+                                  8.horizontalSpace,
                                   Container(
                                     decoration: BoxDecoration(
                                       color: isDark
@@ -360,14 +378,11 @@ class _DialSettingsPageState extends State<DialSettingsPage> {
                                           onPressed: _decrementDialCount,
                                           color: theme.colorScheme.primary,
                                         ),
-                                        Container(
-                                         // padding: const EdgeInsets.symmetric(horizontal: 2),
-                                          child: Text(
-                                            _dialCount.toString(),
-                                            style: const TextStyle(
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.bold,
-                                            ),
+                                        Text(
+                                          _dialCount.toString(),
+                                          style: const TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.bold,
                                           ),
                                         ),
                                         IconButton(
@@ -381,7 +396,7 @@ class _DialSettingsPageState extends State<DialSettingsPage> {
                                 ],
                               ),
 
-                              const SizedBox(height:10),
+                              10.verticalSpace,
 
                               // Retry Count Section
                               Row(
@@ -400,7 +415,7 @@ class _DialSettingsPageState extends State<DialSettingsPage> {
                                       size: 24,
                                     ),
                                   ),
-                                  const SizedBox(width: 12),
+                                  12.horizontalSpace,
                                   const Text(
                                     "Retry Count",
                                     style: TextStyle(
@@ -410,7 +425,7 @@ class _DialSettingsPageState extends State<DialSettingsPage> {
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 10),
+                              10.verticalSpace,
 
                               // Retry Count Input with Stepper
                               Row(
@@ -422,9 +437,13 @@ class _DialSettingsPageState extends State<DialSettingsPage> {
                                       decoration: InputDecoration(
                                         labelText: "Number of retries",
                                         hintText: "Enter retry count",
-                                        prefixIcon: const Icon(Icons.repeat_outlined),
+                                        prefixIcon: const Icon(
+                                          Icons.repeat_outlined,
+                                        ),
                                         border: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(12),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
                                         ),
                                         filled: true,
                                         fillColor: isDark
@@ -437,13 +456,18 @@ class _DialSettingsPageState extends State<DialSettingsPage> {
                                         if (val < 0) val = 0;
                                         if (val > 9) val = 9;
 
-                                        setState(() {
-                                          _retryCount = val;
-                                          _retryCountController.text = val.toString();
-                                          _retryCountController.selection = TextSelection.fromPosition(
-                                            TextPosition(offset: _retryCountController.text.length),
-                                          );
-                                        });
+                                        _retryCount = val;
+                                        _retryCountController.text = val
+                                            .toString();
+                                        _retryCountController.selection =
+                                            TextSelection.fromPosition(
+                                              TextPosition(
+                                                offset: _retryCountController
+                                                    .text
+                                                    .length,
+                                              ),
+                                            );
+                                        setState(() {});
                                       },
                                       // onChanged: (value) {
                                       //   setState(() {
@@ -453,7 +477,7 @@ class _DialSettingsPageState extends State<DialSettingsPage> {
                                       // },
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
+                                  8.horizontalSpace,
                                   Container(
                                     decoration: BoxDecoration(
                                       color: isDark
@@ -469,14 +493,11 @@ class _DialSettingsPageState extends State<DialSettingsPage> {
                                           onPressed: _decrementRetryCount,
                                           color: Colors.orange.shade700,
                                         ),
-                                        Container(
-                                          // padding: const EdgeInsets.symmetric(horizontal: 0),
-                                          child: Text(
-                                            _retryCount.toString(),
-                                            style: const TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.bold,
-                                            ),
+                                        Text(
+                                          _retryCount.toString(),
+                                          style: const TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.bold,
                                           ),
                                         ),
                                         IconButton(
@@ -490,14 +511,14 @@ class _DialSettingsPageState extends State<DialSettingsPage> {
                                 ],
                               ),
 
-                              const SizedBox(height: 32),
+                              32.verticalSpace,
 
                               // Description
                               Container(
                                 padding: const EdgeInsets.all(16),
                                 decoration: BoxDecoration(
                                   color: isDark
-                                      ? Colors.blue.withOpacity(0.1)
+                                      ? Colors.blue.commonOpacity(0.1)
                                       : Colors.blue.shade50,
                                   borderRadius: BorderRadius.circular(12),
                                 ),
@@ -529,10 +550,10 @@ class _DialSettingsPageState extends State<DialSettingsPage> {
                         ),
                       ),
 
-                      const SizedBox(height: 30),
+                      30.verticalSpace,
 
                       // Save Button
-                   ],
+                    ],
                   ),
                 ),
               ),
@@ -566,7 +587,6 @@ class _DialSettingsPageState extends State<DialSettingsPage> {
                   ),
                 ),
               ),
-
             ],
           ),
         ),
@@ -626,7 +646,7 @@ class _DialSettingsPageState extends State<DialSettingsPage> {
           size: 20,
           color: isDark ? Colors.blue.shade200 : Colors.blue.shade700,
         ),
-        const SizedBox(width: 12),
+        12.horizontalSpace,
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -638,7 +658,7 @@ class _DialSettingsPageState extends State<DialSettingsPage> {
                   fontSize: 15,
                 ),
               ),
-              const SizedBox(height: 4),
+              4.verticalSpace,
               Text(
                 description,
                 style: TextStyle(

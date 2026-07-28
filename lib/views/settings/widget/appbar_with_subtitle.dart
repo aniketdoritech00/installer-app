@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:di_cqur/utils/app_exports.dart';
 
 class AppBarTitleWithSubtitle extends StatelessWidget {
   final String title;
@@ -28,7 +28,7 @@ class AppBarTitleWithSubtitle extends StatelessWidget {
           //  // color: colorScheme.onPrimary,
           // ),
         ),
-        const SizedBox(height: 2),
+        2.verticalSpace,
         Text(
           subtitle,
           maxLines: subtitleMaxLines,

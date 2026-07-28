@@ -5,7 +5,7 @@ import 'package:di_cqur/cubits/controls/controls_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
-import '../constaints/app_navigation_key.dart';
+import '../constants/app_navigation_key.dart';
 import '../repository/alarm_repository.dart';
 import '../service/alarm_vibration_ring.dart';
 import '../service/alert_notification_service.dart';
@@ -61,19 +61,26 @@ class AlarmControl {
       }
 
       debugPrint("Saving alert to database...");
-      await AlarmRepository.insertAlert(body, phone);
-      debugPrint("Alert saved successfully");
+      if (!body.contains("RESET")) {
+        await AlarmRepository.insertAlert(body, phone);
+        debugPrint("Alert saved successfully");
 
-      debugPrint("Triggering device control...");
-      DeviceControl().deviceControlFun(
-        'Panic',
-        phone,
-        controlCubit: controlCubit,
-      );
-      alarmCubit?.loadAlerts();
-      debugPrint("Device control triggered");
+        debugPrint("Triggering device control...");
+        DeviceControl().deviceControlFun(
+          'Panic',
+          phone,
+          controlCubit: controlCubit,
+        );
+        alarmCubit?.loadAlerts();
+        debugPrint("Device control triggered");
 
-      debugPrint("HANDLE ALARM COMPLETED");
+        debugPrint("HANDLE ALARM COMPLETED");
+      } else {
+        debugPrint("System reset configuration message: $body");
+        final id = await AlarmRepository.updateAlertAknowledgedByPhone(phone);
+        await alarmCubit?.loadAlerts(id: id);
+        debugPrint("HANDLE ALARM RESET");
+      }
     } catch (e, stackTrace) {
       debugPrint("════════ ERROR IN HANDLE ALARM ════════");
       debugPrint("Error: $e");

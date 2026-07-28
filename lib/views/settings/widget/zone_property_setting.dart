@@ -1,13 +1,9 @@
 import 'package:di_cqur/cubits/controls/controls_cubit.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-
-import '../../../cubits/zone_lable/zone_lable_cubit.dart';
+import 'package:di_cqur/cubits/zone_label/zone_label_cubit.dart';
+import 'package:di_cqur/utils/app_exports.dart';
 import '../../../db/db_model/settings_model/zoneMasterModel.dart';
 import '../../../db/db_model/settings_model/zone_property_config_model.dart';
 import '../../../repository/zone_property_config_repo.dart';
-import 'appbar_with_subtitle.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CODE TABLES — from your spec
@@ -15,6 +11,7 @@ import 'appbar_with_subtitle.dart';
 class ZoneModeOption {
   final String label;
   final int code;
+
   const ZoneModeOption(this.label, this.code);
 }
 
@@ -55,6 +52,7 @@ class ZonePropertySettingPage extends StatefulWidget {
   final int siteId;
   final String phoneNo;
   final String siteName;
+
   const ZonePropertySettingPage({
     super.key,
     required this.siteId,
@@ -185,7 +183,9 @@ class _ZonePropertySettingPageState extends State<ZonePropertySettingPage> {
     return Scaffold(
       appBar: AppBar(
         title: AppBarTitleWithSubtitle(
-          title: 'Zone Property Setting', subtitle: widget.siteName,),
+          title: 'Zone Property Setting',
+          subtitle: widget.siteName,
+        ),
 
         // const Text(
         //   'Zone Property Setting',
@@ -193,362 +193,364 @@ class _ZonePropertySettingPageState extends State<ZonePropertySettingPage> {
         // ),
         centerTitle: true,
       ),
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              scheme.primary.withOpacity(0.08),
-              scheme.secondary.withOpacity(0.08),
-            ],
+      body: SafeArea(
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                scheme.primary.withOpacity(0.08),
+                scheme.secondary.withOpacity(0.08),
+              ],
+            ),
           ),
-        ),
-        child: BlocBuilder<ZoneCubit, ZoneState>(
-          builder: (context, state) {
-            if (state is ZoneLoading || !_configsLoaded) {
-              return const Center(child: CircularProgressIndicator());
-            }
-
-            if (state is! ZoneLoaded) {
-              return const SizedBox();
-            }
-
-            // ── SORTED ZONES ──────────────────────────────────────────
-            final zones = List<ZoneMasterModel>.from(state.zones)
-              ..sort((a, b) => (a.zoneIndex ?? 0).compareTo(b.zoneIndex ?? 0));
-
-            // ── ACTIVE ZONES ONLY ─────────────────────────────────────
-            final activeZones = zones
-                .where((z) => (z.isActive ?? false))
-                .toList();
-
-            if (activeZones.isEmpty) {
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.sensors_off_rounded,
-                      size: 64,
-                      color: theme.disabledColor,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'No active zones found',
-                      style: theme.textTheme.titleMedium?.copyWith(
+          child: BlocBuilder<ZoneCubit, ZoneState>(
+            builder: (context, state) {
+              if (state is ZoneLoading || !_configsLoaded) {
+                return const Center(child: CircularProgressIndicator());
+              }
+        
+              if (state is! ZoneLoaded) {
+                return const SizedBox();
+              }
+        
+              // ── SORTED ZONES ──────────────────────────────────────────
+              final zones = List<ZoneMasterModel>.from(state.zones)
+                ..sort((a, b) => (a.zoneIndex ?? 0).compareTo(b.zoneIndex ?? 0));
+        
+              // ── ACTIVE ZONES ONLY ─────────────────────────────────────
+              final activeZones = zones
+                  .where((z) => (z.isActive ?? false))
+                  .toList();
+        
+              if (activeZones.isEmpty) {
+                return Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.sensors_off_rounded,
+                        size: 64,
                         color: theme.disabledColor,
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'No active zones found',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: theme.disabledColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }
+        
+              final commandPreview = _buildFullCommand(activeZones);
+              return DefaultTabController(
+                length: 2,
+                child: Column(
+                  children: [
+                    // 1. Header Section
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                      child: _HeaderCard(zoneCount: activeZones.length),
+                    ),
+        
+                    // 2. Beautiful Pill-Style TabBar Container
+                    Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.all(
+                        4,
+                      ), // Gives breathing room for the indicator pill
+                      decoration: BoxDecoration(
+                        color:
+                            scheme.surfaceContainerHighest ??
+                            scheme.surfaceVariant.withOpacity(0.3),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: TabBar(
+                        // Smooth stretching indicator behavior
+                        indicatorSize: TabBarIndicatorSize.tab,
+                        dividerColor: Colors.transparent,
+                        // Removes the ugly bottom border line
+                        splashFactory: NoSplash.splashFactory,
+                        // Removes harsh rectangular ink ripples
+                        // Styling the selected tab
+                        indicator: BoxDecoration(
+                          color: scheme.primary,
+                          borderRadius: BorderRadius.circular(12),
+                          boxShadow: [
+                            BoxShadow(
+                              color: scheme.primary.withOpacity(0.2),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        labelColor: scheme.onPrimary,
+                        labelStyle: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                          letterSpacing: 0.5,
+                        ),
+        
+                        // Styling unselected tabs
+                        unselectedLabelColor: scheme.onSurfaceVariant,
+                        unselectedLabelStyle: const TextStyle(
+                          fontWeight: FontWeight.w500,
+                          fontSize: 13,
+                        ),
+        
+                        tabs: const [
+                          Tab(
+                            height: 48,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.cable_rounded, size: 18),
+                                SizedBox(width: 8),
+                                Text("Wired Zones"),
+                              ],
+                            ),
+                          ),
+                          Tab(
+                            height: 48,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.wifi_tethering_rounded, size: 18),
+                                SizedBox(width: 8),
+                                Text("RF Zones"),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+        
+                    Expanded(
+                      child: TabBarView(
+                        children: [
+                          /// WIRED TAB
+                          ListView(
+                            padding: const EdgeInsets.all(12),
+                            children: [
+                              ...activeZones.map((zone) {
+                                final idx = zone.zoneIndex ?? 0;
+                                final config = _configFor(idx);
+        
+                                return _ZoneRow(
+                                  zone: zone,
+                                  accent: scheme.primary,
+                                  showResponseTime: true,
+                                  selectedMode: config.zoneMode,
+                                  selectedResponseTime: config.responseTime,
+                                  selectedType: config.zoneType,
+                                  onModeChanged: (v) => _updateConfig(
+                                    idx,
+                                    config.copyWith(
+                                      zoneMode: v,
+                                      clearZoneMode: v == null,
+                                    ),
+                                  ),
+                                  onResponseTimeChanged: (v) => _updateConfig(
+                                    idx,
+                                    config.copyWith(
+                                      responseTime: v,
+                                      clearResponseTime: v == null,
+                                    ),
+                                  ),
+                                  onTypeChanged: (v) => _updateConfig(
+                                    idx,
+                                    config.copyWith(
+                                      zoneType: v,
+                                      clearZoneType: v == null,
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ],
+                          ),
+        
+                          /// RF TAB
+                          ListView(
+                            padding: const EdgeInsets.all(12),
+                            children: [
+                              ...activeZones.map((zone) {
+                                final idx = zone.zoneIndex ?? 0;
+                                final config = _configFor(idx);
+        
+                                return _ZoneRow(
+                                  zone: zone,
+                                  accent: Colors.teal,
+                                  showResponseTime: false,
+                                  selectedMode: config.rfZoneMode,
+                                  selectedResponseTime: null,
+                                  selectedType: config.rfZoneType,
+                                  onModeChanged: (v) => _updateConfig(
+                                    idx,
+                                    config.copyWith(
+                                      rfZoneMode: v,
+                                      clearRfZoneMode: v == null,
+                                    ),
+                                  ),
+                                  onResponseTimeChanged: null,
+                                  onTypeChanged: (v) => _updateConfig(
+                                    idx,
+                                    config.copyWith(
+                                      rfZoneType: v,
+                                      clearRfZoneType: v == null,
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+        
+                    Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: SizedBox(
+                        height: 56,
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: () => _saveAllConfigs(commandPreview),
+                          child: const Text('Save Zone Configuration'),
+                        ),
                       ),
                     ),
                   ],
                 ),
               );
-            }
-
-            final commandPreview = _buildFullCommand(activeZones);
-            return DefaultTabController(
-              length: 2,
-              child: Column(
-                children: [
-                  // 1. Header Section
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-                    child: _HeaderCard(zoneCount: activeZones.length),
-                  ),
-
-                  // 2. Beautiful Pill-Style TabBar Container
-                  Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 16),
-                    padding: const EdgeInsets.all(
-                      4,
-                    ), // Gives breathing room for the indicator pill
-                    decoration: BoxDecoration(
-                      color:
-                          scheme.surfaceContainerHighest ??
-                          scheme.surfaceVariant.withOpacity(0.3),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: TabBar(
-                      // Smooth stretching indicator behavior
-                      indicatorSize: TabBarIndicatorSize.tab,
-                      dividerColor: Colors
-                          .transparent, // Removes the ugly bottom border line
-                      splashFactory: NoSplash
-                          .splashFactory, // Removes harsh rectangular ink ripples
-                      // Styling the selected tab
-                      indicator: BoxDecoration(
-                        color: scheme.primary,
-                        borderRadius: BorderRadius.circular(12),
-                        boxShadow: [
-                          BoxShadow(
-                            color: scheme.primary.withOpacity(0.2),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      labelColor: scheme.onPrimary,
-                      labelStyle: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13,
-                        letterSpacing: 0.5,
-                      ),
-
-                      // Styling unselected tabs
-                      unselectedLabelColor: scheme.onSurfaceVariant,
-                      unselectedLabelStyle: const TextStyle(
-                        fontWeight: FontWeight.w500,
-                        fontSize: 13,
-                      ),
-
-                      tabs: const [
-                        Tab(
-                          height: 48,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.cable_rounded, size: 18),
-                              SizedBox(width: 8),
-                              Text("Wired Zones"),
-                            ],
-                          ),
-                        ),
-                        Tab(
-                          height: 48,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.wifi_tethering_rounded, size: 18),
-                              SizedBox(width: 8),
-                              Text("RF Zones"),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-
-                  Expanded(
-                    child: TabBarView(
-                      children: [
-                        /// WIRED TAB
-                        ListView(
-                          padding: const EdgeInsets.all(12),
-                          children: [
-                            ...activeZones.map((zone) {
-                              final idx = zone.zoneIndex ?? 0;
-                              final config = _configFor(idx);
-
-                              return _ZoneRow(
-                                zone: zone,
-                                accent: scheme.primary,
-                                showResponseTime: true,
-                                selectedMode: config.zoneMode,
-                                selectedResponseTime: config.responseTime,
-                                selectedType: config.zoneType,
-                                onModeChanged: (v) => _updateConfig(
-                                  idx,
-                                  config.copyWith(
-                                    zoneMode: v,
-                                    clearZoneMode: v == null,
-                                  ),
-                                ),
-                                onResponseTimeChanged: (v) => _updateConfig(
-                                  idx,
-                                  config.copyWith(
-                                    responseTime: v,
-                                    clearResponseTime: v == null,
-                                  ),
-                                ),
-                                onTypeChanged: (v) => _updateConfig(
-                                  idx,
-                                  config.copyWith(
-                                    zoneType: v,
-                                    clearZoneType: v == null,
-                                  ),
-                                ),
-                              );
-                            }),
-                          ],
-                        ),
-
-                        /// RF TAB
-                        ListView(
-                          padding: const EdgeInsets.all(12),
-                          children: [
-                            ...activeZones.map((zone) {
-                              final idx = zone.zoneIndex ?? 0;
-                              final config = _configFor(idx);
-
-                              return _ZoneRow(
-                                zone: zone,
-                                accent: Colors.teal,
-                                showResponseTime: false,
-                                selectedMode: config.rfZoneMode,
-                                selectedResponseTime: null,
-                                selectedType: config.rfZoneType,
-                                onModeChanged: (v) => _updateConfig(
-                                  idx,
-                                  config.copyWith(
-                                    rfZoneMode: v,
-                                    clearRfZoneMode: v == null,
-                                  ),
-                                ),
-                                onResponseTimeChanged: null,
-                                onTypeChanged: (v) => _updateConfig(
-                                  idx,
-                                  config.copyWith(
-                                    rfZoneType: v,
-                                    clearRfZoneType: v == null,
-                                  ),
-                                ),
-                              );
-                            }),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: SizedBox(
-                      height: 56,
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: () => _saveAllConfigs(commandPreview),
-                        child: const Text('Save Zone Configuration'),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-            // return ListView(
-            //   padding: const EdgeInsets.all(12),
-            //   children: [
-            //     _HeaderCard(zoneCount: activeZones.length),
-            //     const SizedBox(height: 20),
-            //
-            //     // ── SECTION 1: WIRED ZONES ─────────────────────────────
-            //     _SectionLabel(
-            //       icon: Icons.cable_rounded,
-            //       title: 'Wired Zones',
-            //       count: activeZones.length,
-            //       color: scheme.primary,
-            //     ),
-            //     const SizedBox(height: 12),
-            //     ...activeZones.map((zone) {
-            //       final idx = zone.zoneIndex ?? 0;
-            //       final config = _configFor(idx);
-            //       return _ZoneRow(
-            //         zone: zone,
-            //         accent: scheme.primary,
-            //         showResponseTime: true,
-            //         selectedMode: config.zoneMode,
-            //         selectedResponseTime: config.responseTime,
-            //         selectedType: config.zoneType,
-            //         onModeChanged: (v) => _updateConfig(
-            //           idx,
-            //           config.copyWith(zoneMode: v, clearZoneMode: v == null),
-            //         ),
-            //         onResponseTimeChanged: (v) => _updateConfig(
-            //           idx,
-            //           config.copyWith(
-            //             responseTime: v,
-            //             clearResponseTime: v == null,
-            //           ),
-            //         ),
-            //         onTypeChanged: (v) => _updateConfig(
-            //           idx,
-            //           config.copyWith(zoneType: v, clearZoneType: v == null),
-            //         ),
-            //       );
-            //     }),
-            //
-            //     const SizedBox(height: 28),
-            //
-            //     // ── SECTION 2: RF ZONES ────────────────────────────────
-            //     _SectionLabel(
-            //       icon: Icons.wifi_tethering_rounded,
-            //       title: 'RF Zones',
-            //       count: activeZones.length,
-            //       color: Colors.teal,
-            //     ),
-            //     const SizedBox(height: 12),
-            //     ...activeZones.map((zone) {
-            //       final idx = zone.zoneIndex ?? 0;
-            //       final config = _configFor(idx);
-            //       return _ZoneRow(
-            //         zone: zone,
-            //         accent: Colors.teal,
-            //         showResponseTime: false,
-            //         selectedMode: config.rfZoneMode,
-            //         selectedResponseTime: null,
-            //         selectedType: config.rfZoneType,
-            //         onModeChanged: (v) => _updateConfig(
-            //           idx,
-            //           config.copyWith(
-            //             rfZoneMode: v,
-            //             clearRfZoneMode: v == null,
-            //           ),
-            //         ),
-            //         onResponseTimeChanged: null,
-            //         onTypeChanged: (v) => _updateConfig(
-            //           idx,
-            //           config.copyWith(
-            //             rfZoneType: v,
-            //             clearRfZoneType: v == null,
-            //           ),
-            //         ),
-            //       );
-            //     }),
-            //
-            //     // const SizedBox(height: 28),
-            //     //
-            //     // // ── LIVE COMMAND PREVIEW ───────────────────────────────
-            //     // _CommandPreviewCard(
-            //     //   command: commandPreview,
-            //     //   onCopy: () => _copyCommand(commandPreview),
-            //     // ),
-            //
-            //     const SizedBox(height: 24),
-            //
-            //     // ── SAVE / SUBMIT BUTTON ────────────────────────────────
-            //     SizedBox(
-            //       height: 56,
-            //       child: ElevatedButton(
-            //         onPressed: () => _saveAllConfigs(commandPreview),
-            //         style: ElevatedButton.styleFrom(
-            //           backgroundColor: scheme.primary,
-            //           foregroundColor: scheme.onPrimary,
-            //           shape: RoundedRectangleBorder(
-            //             borderRadius: BorderRadius.circular(16),
-            //           ),
-            //           elevation: 2,
-            //           shadowColor: scheme.primary.withOpacity(0.3),
-            //         ),
-            //         child: Row(
-            //           mainAxisAlignment: MainAxisAlignment.center,
-            //           children: [
-            //             const Icon(Icons.save_rounded),
-            //             const SizedBox(width: 10),
-            //             const Text(
-            //               'Save Zone Configuration',
-            //               style: TextStyle(
-            //                 fontSize: 16,
-            //                 fontWeight: FontWeight.w600,
-            //               ),
-            //             ),
-            //           ],
-            //         ),
-            //       ),
-            //     ),
-            //     const SizedBox(height: 20),
-            //   ],
-            // );
-          },
+              // return ListView(
+              //   padding: const EdgeInsets.all(12),
+              //   children: [
+              //     _HeaderCard(zoneCount: activeZones.length),
+              //     const SizedBox(height: 20),
+              //
+              //     // ── SECTION 1: WIRED ZONES ─────────────────────────────
+              //     _SectionLabel(
+              //       icon: Icons.cable_rounded,
+              //       title: 'Wired Zones',
+              //       count: activeZones.length,
+              //       color: scheme.primary,
+              //     ),
+              //     const SizedBox(height: 12),
+              //     ...activeZones.map((zone) {
+              //       final idx = zone.zoneIndex ?? 0;
+              //       final config = _configFor(idx);
+              //       return _ZoneRow(
+              //         zone: zone,
+              //         accent: scheme.primary,
+              //         showResponseTime: true,
+              //         selectedMode: config.zoneMode,
+              //         selectedResponseTime: config.responseTime,
+              //         selectedType: config.zoneType,
+              //         onModeChanged: (v) => _updateConfig(
+              //           idx,
+              //           config.copyWith(zoneMode: v, clearZoneMode: v == null),
+              //         ),
+              //         onResponseTimeChanged: (v) => _updateConfig(
+              //           idx,
+              //           config.copyWith(
+              //             responseTime: v,
+              //             clearResponseTime: v == null,
+              //           ),
+              //         ),
+              //         onTypeChanged: (v) => _updateConfig(
+              //           idx,
+              //           config.copyWith(zoneType: v, clearZoneType: v == null),
+              //         ),
+              //       );
+              //     }),
+              //
+              //     const SizedBox(height: 28),
+              //
+              //     // ── SECTION 2: RF ZONES ────────────────────────────────
+              //     _SectionLabel(
+              //       icon: Icons.wifi_tethering_rounded,
+              //       title: 'RF Zones',
+              //       count: activeZones.length,
+              //       color: Colors.teal,
+              //     ),
+              //     const SizedBox(height: 12),
+              //     ...activeZones.map((zone) {
+              //       final idx = zone.zoneIndex ?? 0;
+              //       final config = _configFor(idx);
+              //       return _ZoneRow(
+              //         zone: zone,
+              //         accent: Colors.teal,
+              //         showResponseTime: false,
+              //         selectedMode: config.rfZoneMode,
+              //         selectedResponseTime: null,
+              //         selectedType: config.rfZoneType,
+              //         onModeChanged: (v) => _updateConfig(
+              //           idx,
+              //           config.copyWith(
+              //             rfZoneMode: v,
+              //             clearRfZoneMode: v == null,
+              //           ),
+              //         ),
+              //         onResponseTimeChanged: null,
+              //         onTypeChanged: (v) => _updateConfig(
+              //           idx,
+              //           config.copyWith(
+              //             rfZoneType: v,
+              //             clearRfZoneType: v == null,
+              //           ),
+              //         ),
+              //       );
+              //     }),
+              //
+              //     // const SizedBox(height: 28),
+              //     //
+              //     // // ── LIVE COMMAND PREVIEW ───────────────────────────────
+              //     // _CommandPreviewCard(
+              //     //   command: commandPreview,
+              //     //   onCopy: () => _copyCommand(commandPreview),
+              //     // ),
+              //
+              //     const SizedBox(height: 24),
+              //
+              //     // ── SAVE / SUBMIT BUTTON ────────────────────────────────
+              //     SizedBox(
+              //       height: 56,
+              //       child: ElevatedButton(
+              //         onPressed: () => _saveAllConfigs(commandPreview),
+              //         style: ElevatedButton.styleFrom(
+              //           backgroundColor: scheme.primary,
+              //           foregroundColor: scheme.onPrimary,
+              //           shape: RoundedRectangleBorder(
+              //             borderRadius: BorderRadius.circular(16),
+              //           ),
+              //           elevation: 2,
+              //           shadowColor: scheme.primary.withOpacity(0.3),
+              //         ),
+              //         child: Row(
+              //           mainAxisAlignment: MainAxisAlignment.center,
+              //           children: [
+              //             const Icon(Icons.save_rounded),
+              //             const SizedBox(width: 10),
+              //             const Text(
+              //               'Save Zone Configuration',
+              //               style: TextStyle(
+              //                 fontSize: 16,
+              //                 fontWeight: FontWeight.w600,
+              //               ),
+              //             ),
+              //           ],
+              //         ),
+              //       ),
+              //     ),
+              //     const SizedBox(height: 20),
+              //   ],
+              // );
+            },
+          ),
         ),
       ),
     );
@@ -560,6 +562,7 @@ class _ZonePropertySettingPageState extends State<ZonePropertySettingPage> {
 // ─────────────────────────────────────────────────────────────────────────────
 class _HeaderCard extends StatelessWidget {
   final int zoneCount;
+
   const _HeaderCard({required this.zoneCount});
 
   @override
@@ -1053,7 +1056,7 @@ class _CommandPreviewCard extends StatelessWidget {
 // import 'package:flutter/services.dart';
 // import 'package:flutter_bloc/flutter_bloc.dart';
 //
-// import '../../../cubits/zone_lable/zone_lable_cubit.dart';
+// import '../../../cubits/zone_lable/zone_label_cubit.dart';
 // import '../../../db/db_model/settings_model/zoneMasterModel.dart';
 //
 // // ─────────────────────────────────────────────────────────────────────────────

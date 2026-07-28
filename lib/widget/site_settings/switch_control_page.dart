@@ -1,5 +1,5 @@
 import 'package:di_cqur/cubits/controls/controls_cubit.dart';
-import 'package:di_cqur/views/settings/widgte/appbar_with_subtitle.dart';
+import 'package:di_cqur/views/settings/widget/appbar_with_subtitle.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -7,7 +7,7 @@ import '../../core/schedule_prefs.dart';
 import '../../db/db_model/settings_model/zone_status_check.dart';
 import '../../model/schedule_model.dart';
 import '../../repository/site_repo.dart';
-import '../../repository/zone_lable_repo.dart';
+import '../../repository/zone_label_repo.dart';
 import '../../repository/zone_status_repo.dart';
 
 class AutoSwitchControlPage extends StatefulWidget {

@@ -1,9 +1,8 @@
 import 'package:di_cqur/shared_preference/save_protection_mode.dart';
-import 'package:di_cqur/views/settings/widgte/appbar_with_subtitle.dart';
+import 'package:di_cqur/views/settings/widget/appbar_with_subtitle.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-
-import '../../constaints/dropdowns_list.dart';
+import '../../constants/dropdowns_list.dart';
 import '../../cubits/controls/controls_cubit.dart';
 import '../../cubits/site/site_cubit.dart';
 
@@ -86,80 +85,82 @@ class _ProtectionModePageState extends State<ProtectionModePage> {
         ), //const Text("Protection Mode"),
         // Note: AppBar styling is handled in your AppTheme class
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(20.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              "Update Protection Mode",
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: colorScheme.onSurface,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              "SIM: ${widget.simNumber}",
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colorScheme.primary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              "Choose how you would like to verify your identity.",
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 30),
-
-            // The Dropdown Menu
-            DropdownButtonFormField<String>(
-              value: _selectedMode,
-              // Styling pulled from AppTheme.inputDecorationTheme
-              decoration: const InputDecoration(
-                labelText: "Protection Type",
-                prefixIcon: Icon(Icons.security),
-              ),
-              dropdownColor:
-                  theme.canvasColor, // Ensures dropdown list matches theme
-              items: DropdownsList.securityOptions.map((String mode) {
-                return DropdownMenuItem<String>(
-                  value: mode,
-                  child: Text(
-                    mode,
-                    style: TextStyle(color: colorScheme.onSurface),
-                  ),
-                );
-              }).toList(),
-              onChanged: (newValue) {
-                setState(() {
-                  _selectedMode = newValue;
-                });
-              },
-            ),
-
-            const Spacer(),
-
-            // Action Button
-            SizedBox(
-              width: double.infinity,
-              height: 55,
-              child: ElevatedButton(
-                onPressed: _selectedMode == DropdownsList.securityOptions[0]
-                    ? null // Automatically uses theme.disabledColor
-                    : () {
-                        _updateProtectionMode();
-                      },
-                child: const Text(
-                  "Update Mode",
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                "Update Protection Mode",
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: colorScheme.onSurface,
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: 8),
+              Text(
+                "SIM: ${widget.simNumber}",
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colorScheme.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                "Choose how you would like to verify your identity.",
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 30),
+        
+              // The Dropdown Menu
+              DropdownButtonFormField<String>(
+                value: _selectedMode,
+                // Styling pulled from AppTheme.inputDecorationTheme
+                decoration: const InputDecoration(
+                  labelText: "Protection Type",
+                  prefixIcon: Icon(Icons.security),
+                ),
+                dropdownColor:
+                    theme.canvasColor, // Ensures dropdown list matches theme
+                items: DropdownsList.securityOptions.map((String mode) {
+                  return DropdownMenuItem<String>(
+                    value: mode,
+                    child: Text(
+                      mode,
+                      style: TextStyle(color: colorScheme.onSurface),
+                    ),
+                  );
+                }).toList(),
+                onChanged: (newValue) {
+                  setState(() {
+                    _selectedMode = newValue;
+                  });
+                },
+              ),
+        
+              const Spacer(),
+        
+              // Action Button
+              SizedBox(
+                width: double.infinity,
+                height: 55,
+                child: ElevatedButton(
+                  onPressed: _selectedMode == DropdownsList.securityOptions[0]
+                      ? null // Automatically uses theme.disabledColor
+                      : () {
+                          _updateProtectionMode();
+                        },
+                  child: const Text(
+                    "Update Mode",
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

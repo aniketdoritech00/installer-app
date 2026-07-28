@@ -5,26 +5,25 @@ class FormValidators {
 
   // Only alphabets + space allowed
   static List<TextInputFormatter> textOnlyFormatter = [
-    FilteringTextInputFormatter.allow(
-      RegExp(r"[a-zA-Z\s]"),
-    ),
+    FilteringTextInputFormatter.allow(RegExp(r"[a-zA-Z\s]")),
   ];
 
   // Optional: Only alphabets (no space)
   static List<TextInputFormatter> textOnlyNoSpaceFormatter = [
-    FilteringTextInputFormatter.allow(
-      RegExp(r"[a-zA-Z]"),
-    ),
+    FilteringTextInputFormatter.allow(RegExp(r"[a-zA-Z]")),
   ];
+
+  static List<TextInputFormatter> textNumberFormatter = [
+    FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9\s\-_]')),
+  ];
+
   // ================= EMAIL VALIDATION =================
   static String? validateEmail(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'Email is required';
     }
 
-    final emailRegex = RegExp(
-      r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]+$',
-    );
+    final emailRegex = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]+$');
 
     if (!emailRegex.hasMatch(value.trim())) {
       return 'Enter a valid email address';
@@ -32,6 +31,7 @@ class FormValidators {
 
     return null;
   }
+
   static String? validateZoneCountInt(int? value) {
     if (value == null) {
       return 'Zone count is required';
@@ -43,6 +43,7 @@ class FormValidators {
 
     return null;
   }
+
   static String? validateZoneCount(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'Zone count is required';
@@ -60,6 +61,7 @@ class FormValidators {
 
     return null;
   }
+
   static String? Function(String?) requiredField(String fieldName) {
     return (value) {
       if (value == null || value.trim().isEmpty) {
@@ -70,13 +72,9 @@ class FormValidators {
   }
 
   // ================= PANEL VALIDATION =================
-  static String? validatePanelPin(
-      String? value,
-      String selectedSmsProtocol,
-      ) {
+  static String? validatePanelPin(String? value, String selectedSmsProtocol) {
     if (selectedSmsProtocol == 'Passcode' ||
         selectedSmsProtocol == 'ID-Passcode') {
-
       if (value == null || value.trim().isEmpty) {
         return 'Panel PIN is required';
       }
@@ -94,29 +92,31 @@ class FormValidators {
 
     return null;
   }
+
   // ================= PANEL USER ID VALIDATION =================
   static String? validatePanelUserId(
-      String? value,
-     // String selectedSmsProtocol,
-      ) {
+    String? value,
+    // String selectedSmsProtocol,
+  ) {
     // if (selectedSmsProtocol == 'Passcode') {
-      if (value == null || value.trim().isEmpty) {
-        return 'Panel User Id is required';
-      }
+    if (value == null || value.trim().isEmpty) {
+      return 'Panel User Id is required';
+    }
 
-      final cleaned = value.trim();
+    final cleaned = value.trim();
 
-      if (!RegExp(r'^[0-9]+$').hasMatch(cleaned)) {
-        return 'Only digits are allowed';
-      }
+    if (!RegExp(r'^[0-9]+$').hasMatch(cleaned)) {
+      return 'Only digits are allowed';
+    }
 
-      if (cleaned.length > 2) {
-        return 'Panel User Id must not be more than 2 digits';
-      }
-      return null;
-   // }
+    if (cleaned.length > 2) {
+      return 'Panel User Id must not be more than 2 digits';
+    }
+    return null;
+    // }
     //return null;
   }
+
   // ================= MOBILE VALIDATION =================
   static String? validateMobile(String? value) {
     if (value == null || value.trim().isEmpty) {
@@ -135,6 +135,7 @@ class FormValidators {
 
     return null;
   }
+
   // static String? validateMobile(String? value) {
   //   if (value == null || value.trim().isEmpty) {
   //     return 'Mobile number is required';
@@ -172,7 +173,7 @@ class AppInputFormatters {
   static List<TextInputFormatter> delayCount = [
     FilteringTextInputFormatter.digitsOnly,
     LengthLimitingTextInputFormatter(3),
-    MaxValueFormatter(225),// ✅ updated
+    MaxValueFormatter(225), // ✅ updated
   ];
   static List<TextInputFormatter> mobileFormatter = [
     FilteringTextInputFormatter.digitsOnly,
@@ -193,6 +194,7 @@ class AppInputFormatters {
     FilteringTextInputFormatter.digitsOnly,
     LengthLimitingTextInputFormatter(2), // ✅ updated
   ];
+
   // Passcode formatter (only digits, max 4)
   static List<TextInputFormatter> passcodeFormatter = [
     FilteringTextInputFormatter.digitsOnly,
@@ -205,7 +207,6 @@ class AppInputFormatters {
   ];
 }
 
-
 class MaxValueFormatter extends TextInputFormatter {
   final int max;
 
@@ -213,9 +214,9 @@ class MaxValueFormatter extends TextInputFormatter {
 
   @override
   TextEditingValue formatEditUpdate(
-      TextEditingValue oldValue,
-      TextEditingValue newValue,
-      ) {
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
     if (newValue.text.isEmpty) {
       return newValue;
     }

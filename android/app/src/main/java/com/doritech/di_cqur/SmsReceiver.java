@@ -56,6 +56,6 @@ public class SmsReceiver extends BroadcastReceiver {
         String lower = body.toLowerCase();
         if (!lower.contains("digitals alert:") )return  false;
         // Replace with your real classification logic / keyword list
-        return lower.contains("system reset");
+        return lower.contains("reset");
     }
 }

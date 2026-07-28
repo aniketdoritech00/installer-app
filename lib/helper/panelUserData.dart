@@ -43,21 +43,6 @@ class PanelUserData {
       } else {
         debugPrint("Notice: parsed.code is EMPTY. Skipping bulk insert.");
       }
-      // if (parsed.code.isNotEmpty) {
-      //   if (panelUserCubit != null) {
-      //     debugPrint(
-      //       "Code is valid and Cubit is available. Initiating addPanelUsersBulk...",
-      //     );
-      //     await panelUserCubit.addPanelUsersBulk(senderNumber, parsed.users, getCode: null);
-      //     debugPrint("addPanelUsersBulk completed successfully.");
-      //   } else {
-      //     debugPrint(
-      //       "Warning: parsed.code is valid, but panelUserCubit is NULL. Skipping bulk add.",
-      //     );
-      //   }
-      // } else {
-      //   debugPrint("Notice: parsed.code is EMPTY. Skipping bulk insert.");
-      // }
 
       // 4. Trace the loop and individual user data
       debugPrint("--- Iterating Parsed Users ---");

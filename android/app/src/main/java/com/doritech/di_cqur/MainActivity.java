@@ -84,9 +84,7 @@ public class MainActivity extends FlutterFragmentActivity {
         ch.setShowBadge(true);
         ch.setBypassDnd(true);
         ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-        //  ch.setSound(null, null);          // ← no sound
-        //ch.enableVibration(false);
-//        Uri sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+
         Uri sound = Uri.parse(
                 "android.resource://" + ctx.getPackageName() + "/raw/alert_alarm"
         );
@@ -136,48 +134,9 @@ public class MainActivity extends FlutterFragmentActivity {
 
         nm.notify((int)(System.currentTimeMillis() / 1000), b.build());
     }
-//    public static void showAlarmNotification(Context ctx, String message, String sender) {
-//        ensureChannel(ctx);
-//        NotificationManager nm =
-//                (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-//
-//        Intent fsi = new Intent(ctx, LockScreenAlertActivity.class);
-//        fsi.putExtra("message", message);
-//        fsi.putExtra("sender",  sender);
-//        fsi.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-//
-//        int piFlags = PendingIntent.FLAG_UPDATE_CURRENT
-//                | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
-//                ? PendingIntent.FLAG_IMMUTABLE : 0);
-//
-//        PendingIntent pi = PendingIntent.getActivity(
-//                ctx, (int)(System.currentTimeMillis() / 1000), fsi, piFlags);
-//
-//        Notification.Builder b =
-//                Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-//                        ? new Notification.Builder(ctx, NOTIF_CHANNEL_ID)
-//                        : new Notification.Builder(ctx);
-//
-//        b.setSmallIcon(android.R.drawable.ic_dialog_alert)
-//                .setContentTitle(" ALERT from " + sender)
-//                .setContentText(message)
-//                .setPriority(Notification.PRIORITY_MAX)
-//                .setCategory(Notification.CATEGORY_ALARM)
-//                .setVisibility(Notification.VISIBILITY_PUBLIC)
-//                .setAutoCancel(false)
-//                .setOngoing(true)
-//                .setFullScreenIntent(pi, true);
-//
-//        nm.notify((int)(System.currentTimeMillis() / 1000), b.build());
-//    }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // Intercept FLN fullScreenIntent: FLN opens MainActivity, we redirect
-    // to LockScreenAlertActivity.
-    //
-    // FLN payload format: "sender|||message"
-    // FLN also passes extras: "message" and "sender" directly if we set them.
-    // We handle both.
+    // Intercept FLN fullScreenIntent
     // ─────────────────────────────────────────────────────────────────────────
     private void maybeRedirectToLockScreen(Intent intent) {
         if (intent == null) return;
@@ -185,9 +144,7 @@ public class MainActivity extends FlutterFragmentActivity {
         String message = intent.getStringExtra("message");
         String sender  = intent.getStringExtra("sender");
 
-        // FLN fullScreenIntent doesn't pass our extras — it uses payload string
         if ((message == null || sender == null)) {
-            // Try parsing FLN payload passed as action or data
             String payload = intent.getStringExtra("payload");
             if (payload != null && payload.contains("|||")) {
                 String[] parts = payload.split("\\|\\|\\|", 2);
@@ -207,9 +164,6 @@ public class MainActivity extends FlutterFragmentActivity {
         }
     }
 
-    // ===== ADDED: handles the "open_alert" extra (set by LockScreenAlertActivity's =====
-    // ===== "View in App" button / notification tap) for BOTH cold start and warm  =====
-    // ===== start, and routes it to Dart via getInitialAlert() or openAlertPage.    =====
     private void handleOpenAlertExtra(Intent intent, boolean isColdStart) {
         if (intent == null) return;
         boolean openAlert = intent.getBooleanExtra("open_alert", false);
@@ -219,14 +173,11 @@ public class MainActivity extends FlutterFragmentActivity {
         if (body == null) body = "";
 
         if (isColdStart) {
-            // Flutter/Dart side may not be listening yet — getInitialAlert() will fetch this
             pendingInitialAlert = body;
         } else if (methodChannel != null) {
-            // App already running (foreground/background) — push straight through
             methodChannel.invokeMethod("openAlertPage", body);
         }
 
-        // consume so re-entering the app later doesn't re-trigger navigation
         intent.removeExtra("open_alert");
     }
 
@@ -234,16 +185,12 @@ public class MainActivity extends FlutterFragmentActivity {
     // Flutter engine — foreground MethodChannel only
     // ─────────────────────────────────────────────────────────────────────────
     @Override
-    public void configureFlutterEngine(FlutterEngine flutterEngine) {
+    public void configureFlutterEngine(@NonNull FlutterEngine flutterEngine) {
         super.configureFlutterEngine(flutterEngine);
 
-        // ===== CHANGED: "channel" is now assigned to the class field "methodChannel" =====
-        // ===== (instead of a local var) so it can be reused later from onNewIntent.  =====
         methodChannel = new MethodChannel(
                 flutterEngine.getDartExecutor().getBinaryMessenger(), "alert_channel");
 
-        // ===== ADDED: registers the "getInitialAlert" handler that Dart's =====
-        // ===== _checkInitialLaunchAlert() calls on startup.               =====
         methodChannel.setMethodCallHandler((call, result) -> {
             if (call.method.equals("getInitialAlert")) {
                 result.success(pendingInitialAlert);
@@ -253,9 +200,6 @@ public class MainActivity extends FlutterFragmentActivity {
             }
         });
 
-        // ===== CHANGED: replaced the old inline open_alert check with a call to the =====
-        // ===== new handleOpenAlertExtra() helper (isColdStart = true here, since    =====
-        // ===== configureFlutterEngine runs once per fresh engine/cold start).       =====
         handleOpenAlertExtra(getIntent(), true);
 
         new MethodChannel(
@@ -267,26 +211,28 @@ public class MainActivity extends FlutterFragmentActivity {
                 result.notImplemented();
             }
         });
+
+        // =====================================================================
+        // ===== ADDED FOR STOPPING ALARM: Flutter se aane wali command ko sune
+        // =====================================================================
+        new MethodChannel(
+                flutterEngine.getDartExecutor().getBinaryMessenger(), "com.doritech.di_cqur/alarm"
+        ).setMethodCallHandler((call, result) -> {
+            if (call.method.equals("stopActiveAlarm")) {
+                try {
+                    // Dhyan dein: Agar aapka stopActiveAlarm() LockScreenAlertActivity mein hai,
+                    // toh LockScreenAlertActivity.stopActiveAlarm() call karein.
+                    LockScreenAlertActivity.stopActiveAlarm(getApplicationContext());
+                    result.success("Alarm and notifications cleared successfully");
+                } catch (Exception e) {
+                    result.error("ALARM_ERROR", "Failed to stop alarm", e.getMessage());
+                }
+            } else {
+                result.notImplemented();
+            }
+        });
+        // =====================================================================
     }
-//    @Override
-//    public void configureFlutterEngine(FlutterEngine flutterEngine) {
-//        GeneratedPluginRegistrant.registerWith(flutterEngine);
-//
-//        new MethodChannel(
-//                flutterEngine.getDartExecutor().getBinaryMessenger(), ALERT_CHANNEL
-//        ).setMethodCallHandler((call, result) -> {
-//            if ("showLockScreenAlert".equals(call.method)) {
-//                showAlarmNotification(
-//                        this,
-//                        (String) call.argument("message"),
-//                        (String) call.argument("sender")
-//                );
-//                result.success(null);
-//            } else {
-//                result.notImplemented();
-//            }
-//        });
-//    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -305,9 +251,6 @@ public class MainActivity extends FlutterFragmentActivity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         maybeRedirectToLockScreen(intent);
-
-        // ===== ADDED: handles open_alert on warm start (app already running, =====
-        // ===== brought to front by tapping notification/lock-screen button). =====
         handleOpenAlertExtra(intent, false);
     }
 }

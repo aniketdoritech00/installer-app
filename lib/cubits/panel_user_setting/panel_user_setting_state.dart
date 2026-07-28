@@ -19,3 +19,4 @@ class PanelUserError extends PanelUserState {
 
   PanelUserError(this.message);
 }
+

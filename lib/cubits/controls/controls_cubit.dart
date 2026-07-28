@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'package:another_telephony/telephony.dart';
 import 'package:bloc/bloc.dart';
+import 'package:di_cqur/cubits/alarm/alarm_cubit.dart';
 import 'package:di_cqur/repository/site_repo.dart';
 import 'package:di_cqur/repository/user_repo.dart';
+import 'package:di_cqur/service/alarm_handle.dart';
 import 'package:di_cqur/shared_preference/control_status_prefs.dart';
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -40,6 +42,7 @@ class ControlCubit extends Cubit<ControlState> {
   ControlCubit(this.commandLogCubit) : super(ControlState.initial()) {
     //_startListeningSms();
   }
+
   //this.deviceStatusCubit
   // void saveDeviceHealthStatus(String? status) async {
   //   if (userId == null || phoneNumber == null) {
@@ -77,6 +80,7 @@ class ControlCubit extends Cubit<ControlState> {
       ),
     );
   }
+
   // Future<bool> _hasPermission() async {
   //   return await _telephony.requestPhoneAndSmsPermissions ?? false;
   // }
@@ -87,9 +91,9 @@ class ControlCubit extends Cubit<ControlState> {
     return sms.isGranted && phone.isGranted;
   }
 
-  Future<String?> detectComand(String command, String phoneNo) async {
+  Future<String?> detectCommand(String command, String phoneNo) async {
     //  Get Site
-    print("Site details present ${phoneNo}  , -> ${command}");
+    print("Site details present $phoneNo  , -> $command");
     final site = await repository.getByPhone(phoneNo);
     print("Site details present ${site?.simNumber}  , -> ${site?.siteName}");
     if (site == null) {
@@ -109,13 +113,12 @@ class ControlCubit extends Cubit<ControlState> {
 
     final protectionMode = site.smsProtocolType.toLowerCase();
     final int panelPin = int.tryParse(site.panelPin) ?? 0;
-    print("Site details present ${site.simNumber}  , -> ${protectionMode}");
+    print("Site details present ${site.simNumber}  , -> $protectionMode");
     // User ID PIN
     String userIdPin = '';
     if (site.panelUserID.isNotEmpty) {
       //userIdPin = int.tryParse(site.panelUserID.toString()) ?? 0;
       userIdPin = site.panelUserID.padLeft(2, '0').toString() ?? '';
-      
     }
 
     final requiresPin = protectionMode == 'id-passcode';
@@ -128,7 +131,7 @@ class ControlCubit extends Cubit<ControlState> {
     //   return smsMessage;
     // } else
     if (requiresPin || passcodeMode) {
-      smsMessage = passcodeMode
+      smsMessage = !passcodeMode
           ? ("$userIdPin$panelPin $command")
           : "$panelPin $command";
       return smsMessage;
@@ -143,22 +146,29 @@ class ControlCubit extends Cubit<ControlState> {
   ------------------------------------------------------------*/
   /* ------------------------------------------------------------ */
   Future<void> alertMessage(String phoneNo, vale) =>
-      _performAction(phoneNo, "MSG ${vale}", Colors.green, 1);
+      _performAction(phoneNo, "MSG $vale", Colors.green, 1);
+
   Future<void> alarmTime(String phoneNo, vale) =>
-      _performAction(phoneNo, "ALARM ${vale}", Colors.green, 1);
+      _performAction(phoneNo, "ALARM $vale", Colors.green, 1);
+
   Future<void> autoSwitch(String phoneNo, vale) =>
-      _performAction(phoneNo, "AUTO ${vale}", Colors.green, 1);
+      _performAction(phoneNo, "AUTO $vale", Colors.green, 1);
+
   Future<void> delayTime(String phoneNo, vale) =>
-      _performAction(phoneNo, "DELAY ${vale}", Colors.green, 1);
+      _performAction(phoneNo, "DELAY $vale", Colors.green, 1);
 
   Future<void> changeProtectionMode(String phoneNo, vale) =>
-      _performAction(phoneNo, "MODE ${vale}", Colors.green, 1);
+      _performAction(phoneNo, "MODE $vale", Colors.green, 1);
+
   Future<void> changePasscode(String phoneNo, vale) =>
-      _performAction(phoneNo, "PASS ${vale}", Colors.green, 1);
+      _performAction(phoneNo, "PASS $vale", Colors.green, 1);
+
   Future<void> dialCount(String phoneNo, vale) =>
-      _performAction(phoneNo, "RETRY ${vale}", Colors.green, 1);
+      _performAction(phoneNo, "RETRY $vale", Colors.green, 1);
+
   Future<void> syncTime(String phoneNo, vale) =>
-      _performAction(phoneNo, "Time ${vale}", Colors.green, 1);
+      _performAction(phoneNo, "Time $vale", Colors.green, 1);
+
   Future<void> hooterOnOff(String phoneNo, bool value) async {
     _performAction(
       phoneNo,
@@ -171,6 +181,7 @@ class ControlCubit extends Cubit<ControlState> {
 
   Future<void> zonePropertyUpdate(String phoneNo, String command) =>
       _performAction(phoneNo, "ZONE $command", Colors.green, 1);
+
   Future<void> zoneDisable(String phoneNo, int zoneNumber) =>
       _performAction(phoneNo, "ZONE 0", Colors.green, 1);
 
@@ -214,21 +225,19 @@ class ControlCubit extends Cubit<ControlState> {
   Future<void> panic(String phoneNo) =>
       _performAction(phoneNo, "PANIC", Colors.red, 3);
 
-  Future<void> reset(String phoneNo) =>
-      _performAction(phoneNo, "RESET", Colors.purple, 4);
+  Future<void> reset(String phoneNo) async {
+    await NativeAlarmService.stopActiveAlarm();
+    _performAction(phoneNo, "RESET", Colors.purple, 4);
+  }
 
   Future<void> healthCheck(String phoneNo, int userId) =>
       _performAction(phoneNo, userId: userId, "STATUS", Colors.orange, 5);
+
   Future<void> zoneLabelUpdate(
     String zoneLabel,
     String zoneNumber,
     String phoneNo,
-  ) => _performAction(
-    phoneNo,
-    "LABEL ${zoneNumber},${zoneLabel}",
-    Colors.green,
-    1,
-  );
+  ) => _performAction(phoneNo, "LABEL $zoneNumber,$zoneLabel", Colors.green, 1);
 
   Future<void> _performAction(
     String phoneNo,
@@ -282,7 +291,7 @@ class ControlCubit extends Cubit<ControlState> {
         await ControlStatusPrefs.instance.getPropertyTypeString() ?? '';
     final systemStatus = await loadHooterStatus();
     print("Loaded from SharedPreferences: $value");
-    emit(state.copyWith(isArmed: systemStatus, status: "${value}:$type"));
+    emit(state.copyWith(isArmed: systemStatus, status: "$value:$type"));
   }
 
   // Save a value (string) to SharedPreferences
@@ -298,13 +307,14 @@ class ControlCubit extends Cubit<ControlState> {
     print("Loaded from SharedPreferences: $value");
     emit(state.copyWith(status: value));
   }
+
   /* -----------------------------------------------------------
       SEND SMS
   ------------------------------------------------------------*/
 
   Future<void> _sendSMS(String phoneNo, String command) async {
     if (!await _hasSmsPermission()) return;
-    final _command = await detectComand(command, phoneNo);
+    final _command = await detectCommand(command, phoneNo);
     print(" Sending SMS...");
     print("To: $phoneNo");
     print("Message: $command");

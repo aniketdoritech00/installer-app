@@ -15,98 +15,128 @@ class CustomBottomNavigationBar extends StatelessWidget {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
 
-    return BottomNavigationBar(
-      currentIndex: selectedIndex,
-      onTap: onItemTapped,
-      type: BottomNavigationBarType.fixed,
-      showUnselectedLabels: true,
-
-      // 🔹 Theme-aware colors
-      selectedItemColor: cs.primary,
-      unselectedItemColor: cs.onSurfaceVariant,
-      backgroundColor: cs.surface,
-
-      // 🔹 Theme-aware text styles
-      selectedLabelStyle: theme.textTheme.labelSmall?.copyWith(
-        fontWeight: FontWeight.w600,
+    // Define your navigation items here for easy management
+    final List<_NavItem> items = [
+      _NavItem(
+        icon: Icons.device_hub_outlined,
+        activeIcon: Icons.device_hub,
+        label: 'Device',
       ),
-      unselectedLabelStyle: theme.textTheme.labelSmall,
+      _NavItem(
+        icon: Icons.alarm_add_outlined,
+        activeIcon: Icons.alarm,
+        label: 'Alarms',
+      ),
+      _NavItem(
+        icon: Icons.health_and_safety_outlined,
+        activeIcon: Icons.health_and_safety,
+        label: 'Health',
+      ),
+      _NavItem(
+        icon: Icons.settings_outlined,
+        activeIcon: Icons.settings,
+        label: 'Settings',
+      ),
+    ];
 
-      items: const [
-        BottomNavigationBarItem(
-          icon: Icon(Icons.device_hub_outlined),
-          activeIcon: Icon(Icons.device_hub),
-          label: 'Device',
+    return SafeArea(
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        decoration: BoxDecoration(
+          color: cs.surface,
+          borderRadius: BorderRadius.circular(30),
+          boxShadow: [
+            BoxShadow(
+              color: cs.shadow.withOpacity(0.08),
+              blurRadius: 20,
+              spreadRadius: 5,
+              offset: const Offset(0, 8),
+            ),
+          ],
         ),
-         BottomNavigationBarItem(
-          icon: Icon(Icons.alarm_add_outlined),
-          activeIcon: Icon(Icons.alarm),
-          label: 'Alarms',
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: List.generate(items.length, (index) {
+            final isSelected = selectedIndex == index;
+            final item = items[index];
+
+            return GestureDetector(
+              onTap: () => onItemTapped(index),
+              behavior: HitTestBehavior.opaque,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 350),
+                curve: Curves.easeOutQuart,
+                padding: EdgeInsets.symmetric(
+                  horizontal: isSelected ? 20 : 12,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? cs.primary.withOpacity(0.12)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Icon with fade & scale animation
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 300),
+                      transitionBuilder: (child, animation) {
+                        return ScaleTransition(
+                          scale: animation,
+                          child: child,
+                        );
+                      },
+                      child: Icon(
+                        isSelected ? item.activeIcon : item.icon,
+                        key: ValueKey<bool>(isSelected),
+                        color: isSelected ? cs.primary : cs.onSurfaceVariant,
+                        size: 26,
+                      ),
+                    ),
+
+                    // Smoothly expanding label
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 350),
+                      curve: Curves.easeOutQuart,
+                      child: isSelected
+                          ? Row(
+                        children: [
+                          const SizedBox(width: 8),
+                          Text(
+                            item.label,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: cs.primary,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ],
+                      )
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
         ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.health_and_safety_outlined),
-          activeIcon: Icon(Icons.health_and_safety),
-          label: 'Health',
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.settings_outlined),
-          activeIcon: Icon(Icons.settings),
-          label: 'Settings',
-        ),
-      ],
+      ),
     );
   }
 }
 
+/// Helper class to keep item data structured
+class _NavItem {
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
 
-// import 'package:flutter/material.dart';
-//
-// class CustomBottomNavigationBar extends StatelessWidget {
-//   final int selectedIndex;
-//   final Function(int) onItemTapped;
-//
-//   const CustomBottomNavigationBar({
-//     super.key,
-//     required this.selectedIndex,
-//     required this.onItemTapped,
-//   });
-//
-//   @override
-//   Widget build(BuildContext context) {
-//     return BottomNavigationBar(
-//       items: const <BottomNavigationBarItem>[
-//         // BottomNavigationBarItem(
-//         //   icon: Icon(Icons.home_outlined),
-//         //   activeIcon: Icon(Icons.home),
-//         //   label: 'Home',
-//         // ),
-//         BottomNavigationBarItem(
-//           icon: Icon(Icons.device_hub_outlined),
-//           activeIcon: Icon(Icons.device_hub),
-//           label: 'Device',
-//         ),
-//         // BottomNavigationBarItem(
-//         //   icon: Icon(Icons.alarm_add_outlined),
-//         //   activeIcon: Icon(Icons.alarm),
-//         //   label: 'Alarms',
-//         // ),
-//         BottomNavigationBarItem(
-//           icon: Icon(Icons.health_and_safety_outlined),
-//           activeIcon: Icon(Icons.health_and_safety),
-//           label: 'Health',
-//         ),
-//         BottomNavigationBarItem(
-//           icon: Icon(Icons.settings_outlined),
-//           activeIcon: Icon(Icons.settings),
-//           label: 'Settings',
-//         ),
-//       ],
-//       currentIndex: selectedIndex,
-//       selectedItemColor: Theme.of(context).colorScheme.primary,
-//       unselectedItemColor: Colors.grey,
-//       showUnselectedLabels: true,
-//       type: BottomNavigationBarType.fixed,
-//       onTap: onItemTapped,
-//     );
-//   }
-// }
+  _NavItem({
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+  });
+}

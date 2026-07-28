@@ -1,4 +1,4 @@
-import 'package:di_cqur/repository/zone_lable_repo.dart';
+import 'package:di_cqur/repository/zone_label_repo.dart';
 
 import '../../../db/db_model/settings_model/zoneMasterModel.dart';
 import '../../../repository/site_repo.dart';

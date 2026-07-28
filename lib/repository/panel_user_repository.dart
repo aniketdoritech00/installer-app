@@ -24,6 +24,7 @@ class PanelUserRepository {
         where: 'id = ?',
         whereArgs: [existingId],
       );
+      print('userdata ${user.toJson()}');
       return existingId; // same id preserved — FK-safe
     }
 

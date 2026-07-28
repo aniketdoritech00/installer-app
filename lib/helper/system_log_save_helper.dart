@@ -13,7 +13,7 @@ import '../service/alarm_vibration_ring.dart';
 import 'save_property_change/passcode_update.dart';
 
 enum ConfigChangeType {
-  systemReset,
+  reset,
   passcodeChanged,
   zoneLabelChanged,
   zonePropertyChanged,
@@ -27,7 +27,7 @@ enum ConfigChangeType {
 }
 
 const Map<ConfigChangeType, String> configKeywords = {
-  ConfigChangeType.systemReset: "SYSTEM RESET.",
+  ConfigChangeType.reset: "RESET",
   ConfigChangeType.passcodeChanged: "PASSCODE CHANGED",
   ConfigChangeType.zoneLabelChanged: "ZONE LABEL CHANGED",
   ConfigChangeType.zonePropertyChanged: "ZONE PROPERTY CHANGED",
@@ -57,11 +57,11 @@ class ConfigurationStatusSaveHelper {
     String body,
     String sender, {
     ControlCubit? controlCubit,
-        AlarmCubit? alarmCubit,
+    AlarmCubit? alarmCubit,
   }) async {
     final configType = detectConfiguration(body);
     final configUpdate = ConfigurationUpdate();
-print("Config type $configType");
+    print("Config type $configType");
     switch (configType) {
       case ConfigChangeType.passcodeChanged:
         await configUpdate.updatePasscode(body, sender);
@@ -99,7 +99,7 @@ print("Config type $configType");
         await configUpdate.updateDelayTime(body, sender);
         break;
 
-      case ConfigChangeType.systemReset:
+      case ConfigChangeType.reset:
         debugPrint("System reset configuration message: $body");
         final id = await AlarmRepository.updateAlertAknowledgedByPhone(sender);
         await alarmCubit?.loadAlerts(id: id);

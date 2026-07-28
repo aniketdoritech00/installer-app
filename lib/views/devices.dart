@@ -1,4 +1,4 @@
-import 'package:di_cqur/constaints/text_containts.dart';
+import 'package:di_cqur/constants/text_containts.dart';
 import 'package:di_cqur/views/control_screen.dart';
 import 'package:di_cqur/views/settings/add_device_form.dart';
 import 'package:di_cqur/widget/floating_action_button.dart';
@@ -53,7 +53,7 @@ class _DevicesState extends State<Devices> {
             if (sites.isEmpty) {
               return Center(
                 child: AppFab(
-                  label: TextConstaints.add_device_form_title,
+                  label: TextConstants.add_device_form_title,
                   onPressed: () {
                     Navigator.push(
                       context,
@@ -68,7 +68,7 @@ class _DevicesState extends State<Devices> {
             }
 
             return ListView.builder(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.only(left: 10,right: 10,top: 10,bottom: 140),
               itemCount: enabledSites.length,
               itemBuilder: (context, index) {
                 final site = enabledSites[index];
@@ -180,19 +180,22 @@ class _DevicesState extends State<Devices> {
       floatingActionButton: BlocBuilder<SiteCubit, SiteState>(
         builder: (context, state) {
           if (state is SiteLoaded && state.sites.isNotEmpty) {
-            return AppFab(
-              label: TextConstaints.add_device_form_title,
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  PageTransition(
-                    type: PageTransitionType.topToBottom,
-                    child: const AddDeviceForm(),
-                  ),
-                ).then((_) {
-                  context.read<SiteCubit>().loadSites();
-                });
-              },
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 80),
+              child: AppFab(
+                label: TextConstants.add_device_form_title,
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    PageTransition(
+                      type: PageTransitionType.topToBottom,
+                      child: const AddDeviceForm(),
+                    ),
+                  ).then((_) {
+                    context.read<SiteCubit>().loadSites();
+                  });
+                },
+              ),
             );
           }
           return const SizedBox.shrink();

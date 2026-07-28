@@ -1,8 +1,7 @@
-import 'package:bloc/bloc.dart';
-import 'package:equatable/equatable.dart';
+
+import 'package:di_cqur/utils/app_exports.dart';
 import '../../model/alarm_model.dart';
 import '../../repository/alarm_repository.dart';
-
 part 'alarm_state.dart';
 
 class AlarmCubit extends Cubit<AlarmState> {
@@ -28,6 +27,18 @@ class AlarmCubit extends Cubit<AlarmState> {
   Future<void> insertAlert(dynamic body, dynamic phone) async {
     try {
       await AlarmRepository.insertAlert(body, phone);
+
+      await loadAlerts();
+    } catch (e) {
+      emit(state.copyWith(message: e.toString()));
+    }
+  }
+
+
+  /// Insert Alert
+  Future<void> deleteAndResetAlert() async {
+    try {
+      await AlarmRepository.deleteAllAlerts();
 
       await loadAlerts();
     } catch (e) {

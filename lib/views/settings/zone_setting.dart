@@ -1,8 +1,7 @@
 import 'dart:ui';
-import 'package:di_cqur/views/settings/widgte/appbar_with_subtitle.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:di_cqur/utils/app_exports.dart';
+import 'package:di_cqur/views/settings/widget/appbar_with_subtitle.dart';
 import '../../cubits/controls/controls_cubit.dart';
 
 class ZoneButtonConfig {
@@ -30,6 +29,7 @@ class ZoneSettings extends StatefulWidget {
     required this.phoneNo,
     required this.zoneNumber,
   });
+
   @override
   State<ZoneSettings> createState() => _ZoneSettingsState();
 }

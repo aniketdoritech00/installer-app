@@ -1,9 +1,11 @@
 import 'package:another_telephony/telephony.dart';
+import 'package:di_cqur/ui/widgets/custom_top_snack_bar.dart';
+import 'package:di_cqur/utils/app_exports.dart';
 import 'package:di_cqur/utils/panel_user_data_reader.dart';
-import 'package:flutter/foundation.dart';
-import 'package:bloc/bloc.dart';
+import 'package:di_cqur/views/settings/show_panel_user_list.dart';
+import 'package:intl/intl.dart';
 import 'package:permission_handler/permission_handler.dart';
-import '../../constaints/dropdowns_list.dart';
+import '../../constants/dropdowns_list.dart';
 import '../../db/db_model/command_log_model.dart';
 import '../../db/db_model/settings_model/panel_user_model.dart';
 import '../../model/panel_code_window_map_model.dart';
@@ -12,7 +14,6 @@ import '../../repository/panel_user_repository.dart';
 import '../../repository/sim_details_repo.dart';
 import '../../repository/site_repo.dart';
 import '../../repository/user_repo.dart';
-import '../command_log/command_log_cubit.dart';
 part 'panel_user_setting_state.dart';
 
 class PanelUserCubit extends Cubit<PanelUserState> {
@@ -22,7 +23,9 @@ class PanelUserCubit extends Cubit<PanelUserState> {
   final SiteRepository siteRepository = SiteRepository();
   final SimDetailRepository simDetailRepository = SimDetailRepository();
   final CommandLogCubit commandLogCubit;
-  final PanelCodeWindowRepository windowRepository = PanelCodeWindowRepository();
+  final PanelCodeWindowRepository windowRepository =
+      PanelCodeWindowRepository();
+  final String simNumber = '';
   PanelUserCubit(this.commandLogCubit) : super(PanelUserInitial());
 
   // ─────────────────────────────────────────────────────────────────
@@ -30,11 +33,11 @@ class PanelUserCubit extends Cubit<PanelUserState> {
   // status: "SEND" | "SUCCESS" | "FAILED" | "SKIPPED"
   // ─────────────────────────────────────────────────────────────────
   Future<void> addCommandLogs(
-      String phoneNo,
-      String command,
-      String status,
-      int userId,
-      ) async {
+    String phoneNo,
+    String command,
+    String status,
+    int userId,
+  ) async {
     commandLogCubit.addLog(
       CommandLog(
         userId: userId,
@@ -113,14 +116,13 @@ class PanelUserCubit extends Cubit<PanelUserState> {
       return smsMessage;
     } else {
       debugPrint("Plain command (no auth)");
-
       smsMessage = command;
-
       debugPrint("Generated plain command: $smsMessage");
       debugPrint("========== detectCommand END ==========");
       return smsMessage;
     }
   }
+
   Future<void> loadUsers(String simNumber) async {
     debugPrint("loadUsers called with simNumber: $simNumber");
 
@@ -140,7 +142,7 @@ class PanelUserCubit extends Cubit<PanelUserState> {
         debugPrint("Users after blank insert: ${users.length}");
       }
 
-      users = users.reversed.toList();
+      // users = users.reversed.toList();
 
       await addCommandLogs(
         simNumber,
@@ -247,12 +249,12 @@ class PanelUserCubit extends Cubit<PanelUserState> {
     buffer.write(userCode != null ? "USP $userCode," : "USP ");
 
     for (final user in users) {
-      if (user.phoneNo.isEmpty) continue;
+      // if (user.phoneNo.isEmpty) continue;
       buffer.write(
         "${user.name ?? ''},"
-            "${user.phoneNo},"
-            "${user.userTypeIndex ?? 0},"
-            "${user.receiverGroup ?? '0'}%",
+        "${user.phoneNo},"
+        "${user.userTypeIndex ?? 0},"
+        "${user.receiverGroup ?? '0'}%",
       );
     }
 
@@ -321,6 +323,7 @@ class PanelUserCubit extends Cubit<PanelUserState> {
     required String simNumber,
     required String code,
     Duration delay = const Duration(milliseconds: 200),
+    required BuildContext context,
   }) async {
     try {
       emit(PanelUserLoading());
@@ -341,6 +344,11 @@ class PanelUserCubit extends Cubit<PanelUserState> {
       // await addCommandLogs(simNumber, "TEST_USP_ALL → DONE", "SUCCESS", 1);
 
       final updatedUsers = await repository.getAllUsersBySimNumber(simNumber);
+      AppSnackBar.show(
+        context,
+        message: "User fetch request sent successfully. Please wait for the panel response.",
+        type: SnackType.success,
+      );
       emit(PanelUserLoaded(updatedUsers));
     } catch (e, stackTrace) {
       debugPrint("Error in sendTestUSPForAllCodes: $e\n$stackTrace");
@@ -361,8 +369,6 @@ class PanelUserCubit extends Cubit<PanelUserState> {
     try {
       emit(PanelUserLoading());
       await addCommandLogs(simNumber, "${users.length} users)", "SEND", 1);
-
-      // for (final int code in DropdownsList.panelUserCodes) {
       final String paddedCode = userGroupCode.toString().padLeft(2, '0');
       final String command = buildUSPCommand(
         userCode: paddedCode,
@@ -380,6 +386,8 @@ class PanelUserCubit extends Cubit<PanelUserState> {
       for (final user in users) {
         await repository.insertUser(user);
       }
+
+      debugPrint("save all users ${users.length} users [$paddedCode]: $command");
       await addCommandLogs(simNumber, "${users.length} users)", "SUCCESS", 1);
 
       final updatedUsers = await repository.getAllUsersBySimNumber(simNumber);
@@ -464,10 +472,10 @@ class PanelUserCubit extends Cubit<PanelUserState> {
   //   }
   // }
   Future<void> addPanelUsersBulk(
-      String simNumber,
-      List<PanelUserDataReader> users, {
-        required int getCode, // windowStart, e.g. from ParsedUSPData.code
-      }) async {
+    String simNumber,
+    List<PanelUserDataReader> users, {
+    required int getCode, // windowStart, e.g. from ParsedUSPData.code
+  }) async {
     try {
       emit(PanelUserLoading());
       await addCommandLogs(
@@ -480,11 +488,14 @@ class PanelUserCubit extends Cubit<PanelUserState> {
       // Insert users, capturing DB row ids in slot order (0..4).
       final List<int?> slotIds = List.filled(5, null);
       for (int i = 0; i < users.length && i < 5; i++) {
-        final insertedId = await repository.insertUser(users[i].toModel(simNumber));
+        final insertedId = await repository.insertUser(
+          users[i].toModel(simNumber),
+        );
         slotIds[i] = insertedId;
       }
 
       // Record which main-table rows this GET code currently maps to.
+      print('getcode data is $getCode');
       await windowRepository.upsertWindow(
         PanelCodeWindowMap(
           panelSimNumber: simNumber,
@@ -498,6 +509,7 @@ class PanelUserCubit extends Cubit<PanelUserState> {
         ),
       );
 
+
       await addCommandLogs(
         simNumber,
         "ADD_PANEL_USERS_BULK → DB INSERT (${users.length} users)",
@@ -507,12 +519,19 @@ class PanelUserCubit extends Cubit<PanelUserState> {
 
       final updatedUsers = await repository.getAllUsersBySimNumber(simNumber);
       emit(PanelUserLoaded(updatedUsers));
+      final String formattedTime = DateFormat('hh:mm:ss a').format(DateTime.now());
+      PanelUserUpdateService().notifyUserUpdated(
+        userIndex: getCode,
+        updatedTime: formattedTime,
+        simNumber: simNumber,
+      );
     } catch (e, stackTrace) {
       debugPrint("Error in addPanelUsersBulk: $e\n$stackTrace");
       await addCommandLogs(simNumber, "ADD_PANEL_USERS_BULK", "FAILED: $e", 1);
       emit(PanelUserError(e.toString()));
     }
   }
+
   // ─────────────────────────────────────────────────────────────────
   // DELETE USER
   // ─────────────────────────────────────────────────────────────────
@@ -538,18 +557,11 @@ class PanelUserCubit extends Cubit<PanelUserState> {
       emit(PanelUserError(e.toString()));
     }
   }
+
   Future<void> clearAllUsers() async {
-
-
     try {
-
-
       await repository.clearAll();
       debugPrint("User deleted from DB");
-
-
-
-
     } catch (e, stackTrace) {
       debugPrint("Error in deleteUser: $e\n$stackTrace");
 

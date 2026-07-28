@@ -1,4 +1,4 @@
-import 'package:di_cqur/constaints/text_containts.dart';
+import 'package:di_cqur/constants/text_containts.dart';
 import 'package:di_cqur/views/control_screen.dart';
 import 'package:di_cqur/views/settings/add_device_form.dart';
 import 'package:di_cqur/widget/floating_action_button.dart';
@@ -213,7 +213,7 @@ class _DisabledDevicesState extends State<DisabledDevices> {
             if (sites.isEmpty) {
               return Center(
                 child: AppFab(
-                  label: TextConstaints.add_device_form_title,
+                  label: TextConstants.add_device_form_title,
                   onPressed: () {
                     Navigator.push(
                       context,
@@ -296,7 +296,7 @@ class _DisabledDevicesState extends State<DisabledDevices> {
         builder: (context, state) {
           if (state is SiteLoaded && state.sites.isNotEmpty) {
             return AppFab(
-              label: TextConstaints.add_device_form_title,
+              label: TextConstants.add_device_form_title,
               onPressed: () {
                 Navigator.push(
                   context,

@@ -1,5 +1,6 @@
 import 'package:di_cqur/cubits/controls/controls_cubit.dart';
 import 'package:di_cqur/shared_preference/app_preferences.dart';
+import 'package:di_cqur/utils/app_exports.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -74,65 +75,67 @@ class _SetAlarmTimePageState extends State<SetAlarmTimePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text("Set Alarm Time")),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            TextField(
-              controller: _alarmTimeController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: "Alarm Time (Minutes)",
-                border: OutlineInputBorder(),
-              ),
-              onChanged: (value) {
-                int val = int.tryParse(value) ?? 10;
-
-                if (val < 0) val = 0;
-                if (val > 120) val = 120;
-
-                setState(() {
-                  _alarmTime = val;
-                  _alarmTimeController.text = val.toString();
-                  _alarmTimeController.selection = TextSelection.fromPosition(
-                    TextPosition(offset: _alarmTimeController.text.length),
-                  );
-                });
-              },
-            ),
-
-            const SizedBox(height: 20),
-
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                IconButton(
-                  onPressed: _decrementAlarmTime,
-                  icon: const Icon(Icons.remove),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            children: [
+              TextField(
+                controller: _alarmTimeController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: "Alarm Time (Minutes)",
+                  border: OutlineInputBorder(),
                 ),
-                Text(
-                  _alarmTime.toString(),
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
+                onChanged: (value) {
+                  int val = int.tryParse(value) ?? 10;
+        
+                  if (val < 0) val = 0;
+                  if (val > 120) val = 120;
+        
+                  setState(() {
+                    _alarmTime = val;
+                    _alarmTimeController.text = val.toString();
+                    _alarmTimeController.selection = TextSelection.fromPosition(
+                      TextPosition(offset: _alarmTimeController.text.length),
+                    );
+                  });
+                },
+              ),
+        
+              const SizedBox(height: 20),
+        
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  IconButton(
+                    onPressed: _decrementAlarmTime,
+                    icon: const Icon(Icons.remove),
                   ),
-                ),
-                IconButton(
-                  onPressed: _incrementAlarmTime,
-                  icon: const Icon(Icons.add),
-                ),
-              ],
-            ),
-            const Spacer(),
-            SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: ElevatedButton(
-                onPressed: _saveAlarmTime,
-                child: const Text("Save Alarm Time"),
+                  Text(
+                    _alarmTime.toString(),
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: _incrementAlarmTime,
+                    icon: const Icon(Icons.add),
+                  ),
+                ],
               ),
-            ),
-          ],
+              const Spacer(),
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton(
+                  onPressed: _saveAlarmTime,
+                  child: const Text("Save Alarm Time"),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

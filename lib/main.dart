@@ -1,25 +1,11 @@
 import 'package:di_cqur/cubits/audit_logs/audit_log_cubit.dart';
-import 'package:di_cqur/permission_handler.dart';
-import 'package:di_cqur/repository/device_status_log.dart';
-import 'package:di_cqur/repository/sim_details_repo.dart';
+import 'package:di_cqur/cubits/zone_label/zone_label_cubit.dart';
 import 'package:di_cqur/repository/user_repo.dart';
-import 'package:di_cqur/service/alert_notification_service.dart';
-import 'package:di_cqur/service/sms_listing_service.dart';
-import 'package:di_cqur/shared_preference/app_preferences.dart';
+import 'package:di_cqur/utils/app_bloc_observer.dart';
+import 'package:di_cqur/utils/app_exports.dart';
 import 'package:di_cqur/views/main_screen.dart';
-import 'package:di_cqur/views/splash.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_overlay_window/flutter_overlay_window.dart';
-
-import 'app_theme.dart';
-import 'constaints/app_navigation_key.dart';
-import 'core/app_config.dart';
-import 'core/schedule_prefs.dart';
 import 'cubits/alarm/alarm_cubit.dart';
-import 'cubits/audit_logs/audit_log_cubit.dart';
-import 'cubits/command_log/command_log_cubit.dart';
 import 'cubits/controls/controls_cubit.dart';
 import 'cubits/device_status/device_status_cubit.dart';
 import 'cubits/panel_user_setting/panel_user_setting_cubit.dart';
@@ -27,9 +13,6 @@ import 'cubits/sim_detail/sim_detail_cubit.dart';
 import 'cubits/site/site_cubit.dart';
 import 'cubits/theme_cubit/theme_cubit.dart';
 import 'cubits/user/user_cubit.dart';
-import 'cubits/zone_lable/zone_lable_cubit.dart';
-import 'db/db_helper/helper.dart';
-import 'db/db_helper/load_db.dart';
 
 
 @pragma("vm:entry-point")
@@ -135,6 +118,7 @@ class _OverlayAlertScreenState extends State<OverlayAlertScreen> {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  Bloc.observer = AppBlocObserver();
   AppPreferences.init();
   //final simDetailCubit = SimDetailCubit();
   /// check if overlay permission is granted
@@ -161,7 +145,6 @@ void main() async {
         BlocProvider(create: (_) => DeviceStatusCubit()..loadAll()),
         BlocProvider(create: (_) => CommandLogCubit()),
         BlocProvider(create: (context) => ControlCubit(CommandLogCubit())),
-
         BlocProvider(create: (_) => AuditLogCubit()),
         BlocProvider(create: (context) => SiteCubit()..loadSites()),
         BlocProvider(create: (_) => SimDetailCubit()),
