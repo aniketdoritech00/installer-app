@@ -23,21 +23,26 @@ class _AlarmsState extends State<Alarms> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Theme.of(context).colorScheme.background,
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        title: const Text(
+        title:  Text(
           "Alarm Alerts",
-          style: TextStyle(fontWeight: FontWeight.w600, letterSpacing: 1.2),
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: Theme.of(context).colorScheme.onSurface,
+            letterSpacing: 0.5,),
         ),
-        centerTitle: true,
         elevation: 0,
+        backgroundColor: Colors.transparent,
+        centerTitle: true,
         actions: [
-          IconButton.outlined(
-            onPressed: () async {
-              await context.read<AlarmCubit>().deleteAndResetAlert();
-            },
-            icon: const Icon(Icons.delete),
-          ),
+          // IconButton.outlined(
+          //   onPressed: () async {
+          //     await context.read<AlarmCubit>().deleteAndResetAlert();
+          //   },
+          //   icon: const Icon(Icons.delete),
+          // ),
         ],
       ),
       body: BlocBuilder<AlarmCubit, AlarmState>(

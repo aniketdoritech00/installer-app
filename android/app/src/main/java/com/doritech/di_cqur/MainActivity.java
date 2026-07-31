@@ -232,6 +232,8 @@ public class MainActivity extends FlutterFragmentActivity {
             }
         });
         // =====================================================================
+        // ===== ADDED: SIM select + SMS send channel =====
+        SimSmsHandler.register(flutterEngine, this);
     }
 
     @Override

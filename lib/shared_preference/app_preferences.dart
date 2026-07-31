@@ -68,15 +68,39 @@ class AppPreferences {
     return pref.getString(key) ?? defaultValue;
   }
 
+  static const _selectedSimSubId = 'selected_sim_sub_id';
+  static int? _cachedSubId;
+
+  /// Call this from your SIM selection UI when user picks a SIM.
+  static Future<void> setSelectedSim(int subId) async {
+    _cachedSubId = subId;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_selectedSimSubId, subId);
+  }
+
+  /// Call this from anywhere you need to know which SIM is selected.
+  static Future<int?> getSelectedSubId() async {
+    if (_cachedSubId != null) return _cachedSubId;
+    final prefs = await SharedPreferences.getInstance();
+    _cachedSubId = prefs.getInt(_selectedSimSubId);
+    return _cachedSubId;
+  }
+
+  static Future<void> clear() async {
+    _cachedSubId = null;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_selectedSimSubId);
+  }
+
+
+
   // ---------------- REMOVE ----------------
 
   static Future<bool> remove(String key) async {
     return _instance.remove(key);
   }
 
-  static Future<bool> clear() async {
-    return _instance.clear();
-  }
+
 }
 
 class PreferenceKeys {

@@ -170,22 +170,38 @@ class SiteRepository {
 
   Future<SiteMasterModel?> getByPhone(String phone) async {
     debugPrint("Site get by phone start with $phone");
+    final normalizedInput = normalizePhone(phone);
 
-    final data = await getSingleByField(
+    var data = await getSingleByField(
       table: tableName,
       column: 'sim_number',
       value: phone,
     );
 
-    debugPrint("Query Result = $data");
-
-    if (data == null) {
-      debugPrint("No site found (null result)");
-      return null;
+    if (data == null && normalizedInput.isNotEmpty && normalizedInput != phone) {
+      data = await getSingleByField(
+        table: tableName,
+        column: 'sim_number',
+        value: normalizedInput,
+      );
     }
 
-    if (data.isEmpty) {
-      debugPrint("No site found (empty result)");
+    if (data == null) {
+      final db = await AppDatabase.instance.database;
+      final allSites = await db.query(tableName);
+      for (final row in allSites) {
+        final sim = row['sim_number']?.toString() ?? '';
+        if (normalizePhone(sim) == normalizedInput) {
+          data = row;
+          break;
+        }
+      }
+    }
+
+    debugPrint("Query Result = $data");
+
+    if (data == null || data.isEmpty) {
+      debugPrint("No site found (null result)");
       return null;
     }
 

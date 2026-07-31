@@ -20,8 +20,14 @@ class AddNewUsersPage extends StatefulWidget {
 class _AddNewUsersPageState extends State<AddNewUsersPage> {
   static const int maxUsers = 5;
   final List<UserFormModel> users = [];
-  final List<String> userRoles = ["DISABLE", "ADMIN", "INSTALLER", "RECEIVER"];
-  final List<int> numberOptions = [0, 1, 2, 3];
+  final List<String> userRoles = [
+    "DISABLE",
+    "ADMIN",
+    "ONLY_ARM",
+    "ONLY_DISARM",
+    'ARM_DISARM',
+  ];
+  final List<int> numberOptions = [0, 1, 2, 3, 4, 5];
 
   bool _loadedFromDb = false;
   StreamSubscription<PanelUserUpdateEvent>? _liveUpdateSub;
@@ -61,63 +67,43 @@ class _AddNewUsersPageState extends State<AddNewUsersPage> {
 
   void _populateFromDb(List<PanelUserModel> dbUsers) {
     debugPrint('_populateFromDb called');
-    debugPrint('Total DB users: ${dbUsers.length}');
-    debugPrint('Current panelId: ${widget.panelId}');
-
     final blockStart = widget.panelId * maxUsers;
-    final blockEnd = blockStart + maxUsers - 1; // inclusive
+    final blockEnd = blockStart + maxUsers - 1;
 
-    final filteredUsers =
-        dbUsers
-            .where(
-              (u) =>
-                  u.panelCode != null &&
-                  u.panelCode! >= blockStart &&
-                  u.panelCode! <= blockEnd,
-            )
-            .toList()
-          ..sort((a, b) => (a.panelCode ?? 0).compareTo(b.panelCode ?? 0));
-
-    debugPrint(
-      'Filtered users count: ${filteredUsers.length} (block $blockStart-$blockEnd)',
+    // Initialize exactly 5 forms (maxUsers)
+    final List<UserFormModel> newForms = List.generate(
+      maxUsers,
+      (index) => UserFormModel(),
     );
 
-    for (final u in filteredUsers) {
-      debugPrint(
-        'User -> panelCode: ${u.panelCode}, '
-        'name: ${u.name}, '
-        'phone: ${u.phoneNo}, '
-        'userType: ${u.userType}, '
-        'senderValue: ${u.userTypeIndex}, '
-        'receiverGroup: ${u.receiverGroup}',
-      );
+    // Map database users to their relative positions (0-4)
+    for (final u in dbUsers) {
+      if (u.panelCode != null &&
+          u.panelCode! >= blockStart &&
+          u.panelCode! <= blockEnd) {
+        final relativeIndex = u.panelCode! - blockStart;
+        if (relativeIndex >= 0 && relativeIndex < maxUsers) {
+          final form = newForms[relativeIndex];
+          form.name.text = u.name ?? '';
+          form.phone.text = u.phoneNo;
+          form.userType = (u.userType != null && userRoles.contains(u.userType))
+              ? u.userType
+              : null;
+          form.senderValue = (u.userTypeIndex ?? 0).clamp(0, 5);
+          form.receiverValue = (int.tryParse(u.receiverGroup ?? '0') ?? 0)
+              .clamp(0, 6);
+        }
+      }
     }
 
-    final newForms = filteredUsers.map((u) {
-      final form = UserFormModel();
-      form.name.text = u.name ?? '';
-      form.phone.text = u.phoneNo;
-      form.userType = (u.userType != null && userRoles.contains(u.userType))
-          ? u.userType
-          : null;
-      form.senderValue = (u.userTypeIndex ?? 0).clamp(0, 3);
-      form.receiverValue = (int.tryParse(u.receiverGroup ?? '0') ?? 0).clamp(
-        0,
-        3,
-      );
-      return form;
-    }).toList();
-
     setState(() {
+      // Dispose old forms to prevent leaks
+      for (final u in users) {
+        u.dispose();
+      }
       users
         ..clear()
         ..addAll(newForms);
-
-      if (users.isEmpty) {
-        debugPrint('No users found, adding blank form');
-        users.add(UserFormModel());
-      }
-
       debugPrint('Final users list count: ${users.length}');
     });
   }
@@ -188,8 +174,12 @@ class _AddNewUsersPageState extends State<AddNewUsersPage> {
           panelSimNumber: widget.simNumber.trim(),
           name: u.name.text.trim(),
           phoneNo: u.phone.text.trim(),
-          userType: u.userType,
-          userTypeIndex: (userRoles.indexOf((u.userType ?? '0'))).clamp(0, 3),
+          userType: widget.panelId == 0 && entry.key == 0
+              ? userRoles[1]
+              : u.userType,
+          userTypeIndex: widget.panelId == 0 && entry.key == 0
+              ? 1
+              : (userRoles.indexOf((u.userType ?? '0'))).clamp(0, 5),
           receiverGroup: u.receiverValue.toString(),
           createdAt: DateTime.now().toString(),
         );
@@ -732,7 +722,7 @@ class _AddNewUsersPageState extends State<AddNewUsersPage> {
                 ),
               ),
               DropdownMenuItem(
-                value: "INSTALLER",
+                value: "ONLY_ARM",
                 child: Row(
                   children: [
                     Icon(
@@ -741,12 +731,26 @@ class _AddNewUsersPageState extends State<AddNewUsersPage> {
                       size: 20,
                     ),
                     12.horizontalSpace,
-                    const Text("Installer"),
+                    const Text("ONLY ARM"),
                   ],
                 ),
               ),
               DropdownMenuItem(
-                value: "RECEIVER",
+                value: "ONLY_DISARM",
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.build_outlined,
+                      color: scheme.secondary,
+                      size: 20,
+                    ),
+                    12.horizontalSpace,
+                    const Text("ONLY DISARM"),
+                  ],
+                ),
+              ),
+              DropdownMenuItem(
+                value: "ARM_DISARM",
                 child: Row(
                   children: [
                     Icon(
@@ -755,7 +759,7 @@ class _AddNewUsersPageState extends State<AddNewUsersPage> {
                       size: 20,
                     ),
                     12.horizontalSpace,
-                    const Text("Receiver"),
+                    const Text("ARM + DISARM"),
                   ],
                 ),
               ),
@@ -790,7 +794,7 @@ class _AddNewUsersPageState extends State<AddNewUsersPage> {
               return DropdownMenuItem<int>(
                 value: value,
                 child: Text(
-                  "Receiver group ( $value )",
+                  "Group $value",
                   style: const TextStyle(fontWeight: FontWeight.w500),
                 ),
               );

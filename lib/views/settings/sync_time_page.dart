@@ -1,4 +1,4 @@
-import 'package:di_cqur/core/app_prefs.dart';
+import 'package:di_cqur/core/app_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'dart:async';
@@ -30,9 +30,9 @@ class _SyncTimePageState extends State<SyncTimePage> {
     _loadSyncPreference();
   }
   Future<void> _loadSyncPreference() async {
-    final value = await AppPrefs.getSyncTime(widget.simNumber);
+    final value = await AppPreferences.getSyncTime(widget.simNumber);
 
-    if (value == null || value.isEmpty) return;
+    if (value.isEmpty) return;
 
     final parts = value.split(',');
 
@@ -113,7 +113,7 @@ class _SyncTimePageState extends State<SyncTimePage> {
       });
 
       cubit.syncTime(widget.simNumber, syncDetails);
-      await AppPrefs.setSyncTime(widget.simNumber , syncDetails);
+      await AppPreferences.setSyncTime(widget.simNumber , syncDetails);
       _showSyncSuccess(syncDetails);
     });
   }

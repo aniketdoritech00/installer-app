@@ -1,3 +1,4 @@
+import 'package:di_cqur/service/sim_sms_service.dart';
 import 'package:flutter/material.dart';
 import 'package:another_telephony/telephony.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -98,10 +99,17 @@ class _SendCommandPageState extends State<SendCommandPage> {
     }
 
     try {
-      await _telephony.sendSms(
-        to: widget.phoneNo,
+      await SimSmsService.sendSms(
+        phoneNumber: widget.phoneNo,
         message: finalMessage,
+        statusListener: (status) {
+          print('sms sent status => $status');
+        },
       );
+      // await _telephony.sendSms(
+      //   to: widget.phoneNo,
+      //   message: finalMessage,
+      // );
 
       setState(() {
         _sendStatus = "Command sent. Waiting for response...";

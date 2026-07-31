@@ -173,7 +173,7 @@ class AppInputFormatters {
   static List<TextInputFormatter> delayCount = [
     FilteringTextInputFormatter.digitsOnly,
     LengthLimitingTextInputFormatter(3),
-    MaxValueFormatter(225), // ✅ updated
+    MaxValueFormatter(255), // ✅ updated
   ];
   static List<TextInputFormatter> mobileFormatter = [
     FilteringTextInputFormatter.digitsOnly,

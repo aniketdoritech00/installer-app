@@ -37,7 +37,7 @@ class _SetAlarmTimePageState extends State<SetAlarmTimePage> {
   }
 
   void _incrementAlarmTime() {
-    if (_alarmTime < 120) {
+    if (_alarmTime < 255) {
       setState(() {
         _alarmTime++;
         _alarmTimeController.text = _alarmTime.toString();
@@ -91,7 +91,7 @@ class _SetAlarmTimePageState extends State<SetAlarmTimePage> {
                   int val = int.tryParse(value) ?? 10;
         
                   if (val < 0) val = 0;
-                  if (val > 120) val = 120;
+                  if (val > 255) val = 255;
         
                   setState(() {
                     _alarmTime = val;

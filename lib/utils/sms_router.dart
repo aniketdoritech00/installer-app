@@ -37,7 +37,7 @@ Future<void> processIncomingSms(
   print("Type of message ->>>>>>>>>>>>>>>>>>>$type");
   switch (type) {
     case SmsCategory.healthStatus:
-      print("Save sms helth called inside processIncoming sms");
+      print("Save sms health called inside processIncoming sms");
       StatusSaveHelper().healthStatus(body, sender, cubit: cubit);
       break;
     case SmsCategory.systemStatus:

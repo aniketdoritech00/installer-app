@@ -5,11 +5,13 @@ import 'package:di_cqur/cubits/alarm/alarm_cubit.dart';
 import 'package:di_cqur/repository/site_repo.dart';
 import 'package:di_cqur/repository/user_repo.dart';
 import 'package:di_cqur/service/alarm_handle.dart';
+import 'package:di_cqur/service/sim_sms_service.dart';
+import 'package:di_cqur/service/sms_listing_service.dart';
 import 'package:di_cqur/shared_preference/control_status_prefs.dart';
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-import '../../core/app_prefs.dart';
+import '../../core/app_preferences.dart';
 import '../../db/db_model/command_log_model.dart';
 import '../../db/db_model/device_status_model.dart';
 import '../../repository/device_status_log.dart';
@@ -106,6 +108,7 @@ class ControlCubit extends Cubit<ControlState> {
 
     //  Get SIM
     final sim = await simDetailRepository.getById();
+    print("Sim Details -> ${sim?.number} ${sim?.subscriptionId}");
     if (sim == null || sim.number == null || sim.number!.isEmpty) {
       emit(state.copyWith(isLoading: false, errorMessage: 'SIM not found'));
       return null;
@@ -131,7 +134,7 @@ class ControlCubit extends Cubit<ControlState> {
     //   return smsMessage;
     // } else
     if (requiresPin || passcodeMode) {
-      smsMessage = !passcodeMode
+      smsMessage = passcodeMode
           ? ("$userIdPin$panelPin $command")
           : "$panelPin $command";
       return smsMessage;
@@ -255,7 +258,7 @@ class ControlCubit extends Cubit<ControlState> {
       this.userId = userId;
       _pendingCommand = command;
       _commandSentAt = DateTime.now();
-
+      print('send by reset> $command');
       await _sendSMS(phoneNo, command);
 
       emit(
@@ -314,17 +317,32 @@ class ControlCubit extends Cubit<ControlState> {
 
   Future<void> _sendSMS(String phoneNo, String command) async {
     if (!await _hasSmsPermission()) return;
-    final _command = await detectCommand(command, phoneNo);
+    print("Message:> $command");
+    String? _command = await detectCommand(command, phoneNo);
     print(" Sending SMS...");
     print("To: $phoneNo");
-    print("Message: $command");
+    print("Final message: $_command");
     print("Time: ${DateTime.now()}");
-    await addCommandLogs(phoneNo, command, "Send", 1);
-    await _telephony.sendSms(
-      to: phoneNo,
-      message: _command ?? command,
-      statusListener: _smsStatusListener,
+
+    print("Message1: $_command");
+    if (_command == null || _command.trim().isEmpty) {
+      print('No command to send — aborting SMS');
+      return;
+    }
+    await SimSmsService.sendSms(
+      phoneNumber: phoneNo,
+      message: _command ?? '',
+      statusListener: (status) {
+        print('sms sent status => $status');
+      },
     );
+
+    await addCommandLogs(phoneNo, command, "Send", 1);
+    // await _telephony.sendSms(
+    //   to: phoneNo,
+    //   message: _command ?? command,
+    //   statusListener: _smsStatusListener,
+    // );
   }
 
   void _smsStatusListener(SendStatus status) {
@@ -387,7 +405,7 @@ class ControlCubit extends Cubit<ControlState> {
 
    */
   Future<bool> loadHooterStatus() async {
-    final systemStatus = await AppPrefs.getSystemStatus("38746237");
+    final systemStatus = await AppPreferences.getSystemStatus("38746237");
     if (systemStatus.toUpperCase() == "ARM") {
       return true;
     } else {

@@ -53,34 +53,4 @@ class SyncLogCubit extends Cubit<SyncLogState> {
       emit(SyncLogError("Clear Error: ${e.toString()}"));
     }
   }
-
-  // Future<void> _sendSMS(String phoneNo, String command) async {
-  //   if (!await _hasSmsPermission()) return;
-  //   final SimDetailModel? simDetailModel = await simDetailRepository.getSim();
-  //   // if (simDetailModel?.subscriptionId != null) {
-  //
-  //   final subId = simDetailModel?.subscriptionId;
-  //   if (subId == null) {
-  //     emit(
-  //       state.copyWith(
-  //         isLoading: false,
-  //         status: "Select Sim first",
-  //         statusColor: Colors.red,
-  //         buttonIndex: -1,
-  //         errorMessage: 'Please select sim card.',
-  //       ),
-  //     );
-  //     return;
-  //   }
-  //   await _telephony
-  //       .sendSms(
-  //     to: phoneNo,
-  //     message: command,
-  //     subscriptionId: subId,
-  //     statusListener: _smsStatusListener,
-  //   )
-  //       .then((_) {
-  //     _startListeningSms();
-  //   });
-  // }
 }

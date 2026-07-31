@@ -63,15 +63,6 @@ public class LockScreenAlertActivity extends Activity {
             startActivity(intent);
             finish();
         });
-//        findViewById(R.id.btnViewInApp).setOnClickListener(v -> {
-//            stopAlarmNotification();
-//            Intent intent = new Intent(this, MainActivity.class);
-//            intent.putExtra("open_alert", true);
-//            intent.putExtra("body", getIntent().getStringExtra("body"));
-//            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-//            startActivity(intent);
-//            finish();
-//        });
     }
 
     private static MediaPlayer mediaPlayer;

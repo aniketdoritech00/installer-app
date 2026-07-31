@@ -1,4 +1,5 @@
 import 'package:another_telephony/telephony.dart';
+import 'package:di_cqur/service/sim_sms_service.dart';
 import 'package:di_cqur/ui/widgets/custom_top_snack_bar.dart';
 import 'package:di_cqur/utils/app_exports.dart';
 import 'package:di_cqur/utils/panel_user_data_reader.dart';
@@ -235,7 +236,14 @@ class PanelUserCubit extends Cubit<PanelUserState> {
     }
     debugPrint("SMS final Command :->  $finalCommand");
     await addCommandLogs(phoneNo, finalCommand ?? "NA", "SEND", 1);
-    await _telephony.sendSms(to: phoneNo, message: finalCommand ?? command);
+    await SimSmsService.sendSms(
+      phoneNumber: phoneNo,
+      message: finalCommand ?? command,
+      statusListener: (status) {
+        print('sms sent status => $status');
+      },
+    );
+    // await _telephony.sendSms(to: phoneNo, message: finalCommand ?? command);
   }
 
   // ─────────────────────────────────────────────────────────────────

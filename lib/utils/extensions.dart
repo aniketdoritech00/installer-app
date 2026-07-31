@@ -24,3 +24,4 @@ extension DimensionsExtension on num {
 
   EdgeInsets get vertical => EdgeInsets.symmetric(vertical: toDouble());
 }
+

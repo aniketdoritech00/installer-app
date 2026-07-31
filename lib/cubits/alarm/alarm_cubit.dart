@@ -64,11 +64,9 @@ class AlarmCubit extends Cubit<AlarmState> {
         alert.toIso8601String(),'Request Sent'
 
       );
-
       final updatedMessages = Map<int, String>.from(state.sendMessages);
-
       updatedMessages[id] = "Request Sent";
-      print("Message emmited ${updatedMessages}");
+      print("Message emmited $updatedMessages");
       emit(state.copyWith(sendMessages: updatedMessages));
     } catch (e) {
       emit(state.copyWith(message: e.toString()));

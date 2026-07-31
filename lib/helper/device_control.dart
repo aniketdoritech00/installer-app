@@ -1,6 +1,6 @@
 import 'package:di_cqur/shared_preference/control_status_prefs.dart';
 
-import '../core/app_prefs.dart';
+import '../core/app_preferences.dart';
 import '../cubits/controls/controls_cubit.dart';
 
 class DeviceControl {
@@ -10,7 +10,7 @@ class DeviceControl {
     // Save the SMS/control value to SharedPreferences
     // await _prefs.saveString(body);
 
-    await AppPrefs.setSystemStatus(phone, body);
+    await AppPreferences.setSystemStatus(phone, body);
     print("Saved value to SharedPreferences: $body");
 
     // If cubit is passed (foreground), refresh the UI

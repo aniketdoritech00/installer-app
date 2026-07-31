@@ -1,9 +1,10 @@
-import 'dart:ui';
 import 'package:di_cqur/utils/app_exports.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../cubits/controls/controls_cubit.dart';
 import '../db/db_model/settings_model/zone_status_check.dart';
 import '../repository/zone_status_repo.dart';
-import '../widget/switch_row_tile.dart';
 
 class ControlScreen extends StatefulWidget {
   final String phoneNo;
@@ -14,134 +15,19 @@ class ControlScreen extends StatefulWidget {
     required this.phoneNo,
     required this.deviceName,
   });
+
   @override
   State<ControlScreen> createState() => _ControlScreenState();
-
 }
+
 class _ControlScreenState extends State<ControlScreen> {
-  String? controlStatus;
   String _selectedButton = '';
-  bool isHooterOn = true;
-  bool isZoneOn = true;
-  bool isArmed = false;
   List<ZoneSetting> zones = [];
+
   @override
   void initState() {
-    final cubit = context.read<ControlCubit>();
-    cubit.loadStatus(); // load once here
-    //loadAlarmFlag();
-   // loadZones();
     super.initState();
-  }
-
-  // Future<void> loadZones() async {
-  //   final result = await ZoneLoaderService.loadZones(widget.phoneNo);
-  //
-  //   setState(() {
-  //     zones = result;
-  //   });
-  // }
-
-  // Future<void> loadAlarmFlag() async {
-  //  // final value = await AppPrefs.getAlarmFlag();
-  //
-  //   setState(() {
-  //     isHooterOn = value;
-  //   });
-  // }
-
-  Widget _glassButton(
-    BuildContext context,
-    String label,
-    IconData icon,
-    Color color,
-    VoidCallback onTap,
-    bool isDark,
-    bool isSelected,
-  ) {
-    bool isPressed = _selectedButton == label;
-
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _selectedButton = label),
-      onTapUp: (_) => Future.delayed(
-        const Duration(milliseconds: 400),
-        () => setState(() => _selectedButton = ''),
-      ),
-      onTapCancel: () => setState(() => _selectedButton = ''),
-      onTap: onTap,
-      child: AnimatedScale(
-        duration: const Duration(milliseconds: 150),
-        scale: isPressed ? 0.95 : 1.0,
-        child: AnimatedOpacity(
-          duration: const Duration(milliseconds: 200),
-          opacity: isPressed ? 0.85 : 1.0,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(20),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? color.commonOpacity(0.9)
-                      : isDark
-                      ? Colors.white.commonOpacity(0.08)
-                      : Colors.white.commonOpacity(0.9),
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.commonOpacity(0.35),
-                      blurRadius: 18,
-                      offset: const Offset(4, 8),
-                    ),
-                    BoxShadow(
-                      color: Colors.white.commonOpacity(0.15),
-                      blurRadius: 6,
-                      spreadRadius: 2,
-                      offset: const Offset(2, 4),
-                    ),
-                    isDark
-                        ? const BoxShadow(
-                            color: Colors.black26,
-                            blurRadius: 25,
-                            offset: Offset(0, 10),
-                          )
-                        : BoxShadow(
-                            color: Colors.white.withOpacity(0.6),
-                            blurRadius: 10,
-                            offset: const Offset(-4, -4),
-                          ),
-                  ],
-                ),
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        icon,
-                        size: 38,
-                        color: isSelected ? Colors.white : color,
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        label,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: isSelected
-                              ? Colors.white
-                              : (isDark ? Colors.white : Colors.black87),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    context.read<ControlCubit>().loadStatus();
   }
 
   Future<void> openZoneSettings() async {
@@ -154,42 +40,359 @@ class _ControlScreenState extends State<ControlScreen> {
       for (var zone in result) {
         await ZoneStatusRepository().insertZone(zone);
       }
-
       setState(() {
         zones = result;
       });
     }
   }
 
-  Widget _statusCard(ControlState state, bool isDark, ColorScheme colors) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-        child: Container(
-          padding: const EdgeInsets.all(20),
-          margin: EdgeInsets.only(top: 20),
-          decoration: BoxDecoration(
-            color: isDark
-                ? Colors.white.commonOpacity(0.15)
-                : Colors.white.commonOpacity(0.9),
-            border: Border.all(
-              color: isDark
-                  ? Colors.white.commonOpacity(0.3)
-                  : Colors.black.commonOpacity(0.1),
-              width: 0.2,
-            ),
-            borderRadius: BorderRadius.circular(20)
-          ),
-          child: Column(
-            children: [
-              Text(
-                widget.deviceName.toUpperCase(),
-                style: TextStyle(
-                  color: isDark ? Colors.white70 : colors.onBackground,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return BlocConsumer<ControlCubit, ControlState>(
+      listener: (context, state) {
+        if (state.errorMessage != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Row(
+                  children: [
+                    const Icon(Icons.error_outline_rounded, color: Colors.white),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text(state.errorMessage!)),
+                  ],
                 ),
+                backgroundColor: Colors.red.shade800,
+                behavior: SnackBarBehavior.floating,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            );
+          });
+        }
+      },
+      builder: (context, state) {
+        final cubit = context.read<ControlCubit>();
+
+        final actions = {
+          'Panic': () {
+            HapticFeedback.heavyImpact();
+            cubit.panic(widget.phoneNo);
+          },
+          'Reset': () {
+            HapticFeedback.mediumImpact();
+            cubit.reset(widget.phoneNo);
+          },
+        };
+
+        return Scaffold(
+          backgroundColor: colors.background,
+          appBar: AppBar(
+            leading: IconButton(
+              icon: Icon(Icons.arrow_back_ios_new_rounded, color: colors.onSurface, size: 22),
+              onPressed: () {
+                HapticFeedback.lightImpact();
+                Navigator.pop(context);
+              },
+            ),
+            title: Text(
+              'Control Panel',
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: colors.onSurface,
+              ),
+            ),
+            elevation: 0,
+            backgroundColor: Colors.transparent,
+            centerTitle: true,
+          ),
+          body: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 15),
+                _buildHeroCard(colors),
+                const SizedBox(height: 24),
+
+                // Action Buttons Row
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildActionButton(
+                        label: 'Panic',
+                        icon: Icons.warning_amber_rounded,
+                        color: Colors.redAccent,
+                        onTap: actions['Panic']!,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: _buildActionButton(
+                        label: 'Reset',
+                        icon: Icons.restart_alt_rounded,
+                        color: colors.primary,
+                        onTap: actions['Reset']!,
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 32),
+                _buildSectionHeader('System Controls', colors),
+
+                // Grouped Switches
+                Container(
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: colors.outlineVariant.commonOpacity(0.6)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: colors.shadow.commonOpacity(0.03),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(15),
+                    child: Column(
+                      children: [
+                        _buildSwitchTile(
+                          title: 'ARM / DISARM',
+                          subtitle: state.isArmed ? 'System is Armed' : 'System is Disarmed',
+                          icon: !state.isArmed ? Icons.security_rounded : Icons.gpp_good_outlined,
+                          iconColor: !state.isArmed ? Colors.red : Colors.green,
+                          value: state.isArmed,
+                          onChanged: (val) {
+                            HapticFeedback.selectionClick();
+                            if (val) {
+                              cubit.arm(widget.phoneNo);
+                            } else {
+                              cubit.disarm(widget.phoneNo);
+                            }
+                          },
+                        ),
+                        Divider(height: 1, color: colors.outlineVariant.commonOpacity(0.5), indent: 56),
+                        _buildSwitchTile(
+                          title: 'Hooter Control',
+                          subtitle: state.isHooterOn ? 'Hooter is ON' : 'Hooter is OFF',
+                          icon: state.isHooterOn ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+                          iconColor: state.isHooterOn ? Colors.orange : colors.onSurfaceVariant,
+                          value: state.isHooterOn,
+                          onChanged: (val) {
+                            HapticFeedback.selectionClick();
+                            cubit.hooterOnOff(widget.phoneNo, val);
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 40),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // UI Components
+  // ---------------------------------------------------------------------------
+
+  Widget _buildHeroCard(ColorScheme colors) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Colors.blue.shade700, Colors.blue.shade400],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.blue.commonOpacity(0.3),
+            blurRadius: 15,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white.commonOpacity(0.2),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Icon(Icons.router_rounded, color: Colors.white, size: 32),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  widget.deviceName.toUpperCase(),
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                    letterSpacing: 0.5,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  "SIM: ${widget.phoneNo}",
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Colors.white.commonOpacity(0.9),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActionButton({
+    required String label,
+    required IconData icon,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    bool isPressed = _selectedButton == label;
+    final colors = Theme.of(context).colorScheme;
+
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _selectedButton = label),
+      onTapUp: (_) => Future.delayed(const Duration(milliseconds: 150), () => setState(() => _selectedButton = '')),
+      onTapCancel: () => setState(() => _selectedButton = ''),
+      onTap: onTap,
+      child: AnimatedScale(
+        duration: const Duration(milliseconds: 100),
+        scale: isPressed ? 0.94 : 1.0,
+        child: AnimatedOpacity(
+          duration: const Duration(milliseconds: 100),
+          opacity: isPressed ? 0.8 : 1.0,
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: color.commonOpacity(0.3), width: 1.5),
+              boxShadow: [
+                BoxShadow(
+                  color: color.commonOpacity(0.1),
+                  blurRadius: 15,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: color.commonOpacity(0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, size: 32, color: color),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: colors.onSurface,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader(String title, ColorScheme colors) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 12, bottom: 12),
+      child: Text(
+        title.toUpperCase(),
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 1.2,
+          color: colors.onSurfaceVariant.commonOpacity(0.8),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSwitchTile({
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color iconColor,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => onChanged(!value),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: iconColor.commonOpacity(0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, color: iconColor, size: 22),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: colors.onSurface),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+              Switch.adaptive(
+                value: value,
+                onChanged: onChanged,
+                activeColor: colors.primary,
               ),
             ],
           ),
@@ -198,785 +401,93 @@ class _ControlScreenState extends State<ControlScreen> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return BlocConsumer<ControlCubit, ControlState>(
-      listener: (context, state) {
-        if (state.errorMessage != null) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(state.errorMessage!),
-                backgroundColor: Colors.red,
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
-          });
-        }
-      },
-      builder: (context, state) {
-        final cubit = context.read<ControlCubit>();
-        final colors = Theme.of(context).colorScheme;
-        final isDark = Theme.of(context).brightness == Brightness.dark;
-
-        final buttonColors = {'Panic': Colors.red, 'Reset': colors.primary};
-
-        final icons = {
-          'Panic': Icons.warning_amber_rounded,
-          'Reset': Icons.restart_alt,
-        };
-
-        final actions = {
-          'Panic': () => cubit.panic(widget.phoneNo),
-          'Reset': () => cubit.reset(widget.phoneNo),
-        };
-
-        return Scaffold(
-          extendBodyBehindAppBar: true,
-          appBar: AppBar(
-            title: Text("Control Panel"),
-            // backgroundColor: Colors.transparent,
-            elevation: 0,
-            // actions: [
-            //   IconButton(
-            //     icon: const Icon(Icons.settings),
-            //     onPressed: () async {
-            //       await openZoneSettings();
-            //     },
-            //   ),
-            // ],
-          ),
-          body: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: isDark
-                    ? [
-                        colors.primaryContainer.commonOpacity(0.6),
-                        colors.background,
-                      ]
-                    : [const Color(0xFFE3F2FD), Colors.white],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-            ),
-
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 100, 16, 16),
-              child: CustomScrollView(
-                slivers: [
-                  SliverToBoxAdapter(child: _statusCard(state, isDark, colors)),
-
-                  const SliverToBoxAdapter(child: SizedBox(height: 20)),
-
-                  /// BUTTON GRID
-                  SliverGrid(
-                    delegate: SliverChildBuilderDelegate((context, index) {
-                      final label = buttonColors.keys.elementAt(index);
-                      return _glassButton(
-                        context,
-                        label,
-                        icons[label]!,
-                        buttonColors[label]!,
-                        actions[label]!,
-                        isDark,
-                        _selectedButton == label,
-                      );
-                    }, childCount: buttonColors.length),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          mainAxisSpacing: 18,
-                          crossAxisSpacing: 18,
-                        ),
-                  ),
-
-                  const SliverToBoxAdapter(child: SizedBox(height: 24)),
-
-                  /// SWITCH SECTION
-                  SliverToBoxAdapter(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SwitchRowTile(
-                          title: 'ARM / DISARM',
-                          subtitle: state.isArmed
-                              ? 'System Armed'
-                              : 'System Disarmed',
-                          icon: Icons.security,
-                          value: state.isArmed,
-                          onChanged: (val) async {
-                            //setState(() => state.isArmed  = val);
-
-                            // final cubit = context.read<ControlCubit>();
-
-                            if (val) {
-                              //  ARM
-                              context.read<ControlCubit>().arm(widget.phoneNo);
-                            } else {
-                              // DISARM
-                              cubit.disarm(widget.phoneNo);
-                            }
-                          },
-                          showBackground: true,
-                        ),
-                        SwitchRowTile(
-                          title: 'Hooter Control',
-                          subtitle: state.isHooterOn
-                              ? 'Hooter ON'
-                              : 'Hooter OFF',
-                          icon: state.isHooterOn
-                              ? Icons.volume_up
-                              : Icons.volume_off,
-                          value: state.isHooterOn,
-                          onChanged: (val) async {
-                            //  setState(() => isHooterOn = val);
-
-                            // final cubit = context.read<ControlCubit>();
-
-                            //  Keep your original API
-                            context.read<ControlCubit>().hooterOnOff(
-                              widget.phoneNo,
-                              val,
-                            );
-
-                          //   await AppPrefs.setAlarmFlag(val);
-                          },
-                          showBackground: true,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  // import 'dart:ui';
-  // import 'package:di_cqur/service/zone_loader_service.dart';
-  // import 'package:flutter/material.dart';
-  // import 'package:flutter_bloc/flutter_bloc.dart';
-  //
-  // import '../core/app_prefs.dart';
-  // import '../cubits/controls/controls_cubit.dart';
-  // import '../db/db_model/settings_model/zone_status_check.dart';
-  // import '../repository/site_repo.dart';
-  // import '../repository/zone_label_repo.dart';
-  // import '../repository/zone_status_repo.dart';
-  // import '../shared_preference/control_status_prefs.dart';
-  // import '../widget/switch_row_tile.dart';
-  // class ControlScreen extends StatefulWidget {
-  //   final String phoneNo;
-  //   final String deviceName;
-  //
-  //   const ControlScreen({super.key, required this.phoneNo , required this.deviceName});
-  //   @override
-  //   State<ControlScreen> createState() => _ControlScreenState();
-  // }
-  //
-  // class _ControlScreenState extends State<ControlScreen> {
-  //   String? controlStatus;
-  //   String _selectedButton = '';
-  //   bool isHooterOn = true;
-  //   bool isZoneOn = true;
-  //   bool isArmed = false;
-  //   List<ZoneSetting> zones = [];
-  //   @override
-  //   void initState() {
-  //     final cubit = context.read<ControlCubit>();
-  //     cubit.loadStatus(); // load once here
-  //     loadAlarmFlag();
-  //     loadZones();
-  //     super.initState();
-  //   }
-  //
-  //   Future<void> loadZones() async {
-  //     final result = await ZoneLoaderService.loadZones(widget.phoneNo);
-  //
-  //     setState(() {
-  //       zones = result;
-  //     });
-  //   }
-  //
-  //   Future<void> loadAlarmFlag() async {
-  //     final value = await AppPrefs.getAlarmFlag();
-  //
-  //     setState(() {
-  //       isHooterOn = value;
-  //     });
-  //   }
-  //
-  //   Widget _glassButton(
-  //     BuildContext context,
-  //     String label,
-  //     IconData icon,
-  //     Color color,
-  //     VoidCallback onTap,
-  //     bool isDark,
-  //     bool isSelected,
-  //   ) {
-  //     bool isPressed = _selectedButton == label;
-  //
-  //     return GestureDetector(
-  //       onTapDown: (_) => setState(() => _selectedButton = label),
-  //       onTapUp: (_) => Future.delayed(
-  //         const Duration(milliseconds: 400),
-  //         () => setState(() => _selectedButton = ''),
-  //       ),
-  //       onTapCancel: () => setState(() => _selectedButton = ''),
-  //       onTap: onTap,
-  //       child: AnimatedScale(
-  //         duration: const Duration(milliseconds: 150),
-  //         scale: isPressed ? 0.95 : 1.0,
-  //         child: AnimatedOpacity(
-  //           duration: const Duration(milliseconds: 200),
-  //           opacity: isPressed ? 0.85 : 1.0,
-  //           child: ClipRRect(
-  //             borderRadius: BorderRadius.circular(20),
-  //             child: BackdropFilter(
-  //               filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-  //               child: Container(
-  //                 padding: const EdgeInsets.all(16),
-  //                 decoration: BoxDecoration(
-  //                   color: isSelected
-  //                       ? color.withOpacity(0.9)
-  //                       : isDark
-  //                       ? Colors.white.withOpacity(0.08)
-  //                       : Colors.white.withOpacity(0.9),
-  //                   borderRadius: BorderRadius.circular(20),
-  //                   boxShadow: [
-  //                     BoxShadow(
-  //                       color: Colors.black.withOpacity(0.35),
-  //                       blurRadius: 18,
-  //                       offset: const Offset(4, 8),
-  //                     ),
-  //                     BoxShadow(
-  //                       color: Colors.white.withOpacity(0.15),
-  //                       blurRadius: 6,
-  //                       spreadRadius: 2,
-  //                       offset: const Offset(2, 4),
-  //                     ),
-  //                     isDark
-  //                         ? const BoxShadow(
-  //                             color: Colors.black26,
-  //                             blurRadius: 25,
-  //                             offset: Offset(0, 10),
-  //                           )
-  //                         : BoxShadow(
-  //                             color: Colors.white.withOpacity(0.6),
-  //                             blurRadius: 10,
-  //                             offset: const Offset(-4, -4),
-  //                           ),
-  //                   ],
-  //                 ),
-  //                 child: Center(
-  //                   child: Column(
-  //                     mainAxisSize: MainAxisSize.min,
-  //                     children: [
-  //                       Icon(
-  //                         icon,
-  //                         size: 38,
-  //                         color: isSelected ? Colors.white : color,
-  //                       ),
-  //                       const SizedBox(height: 10),
-  //                       Text(
-  //                         label,
-  //                         style: TextStyle(
-  //                           fontSize: 16,
-  //                           fontWeight: FontWeight.w600,
-  //                           color: isSelected
-  //                               ? Colors.white
-  //                               : (isDark ? Colors.white : Colors.black87),
-  //                         ),
-  //                       ),
-  //                     ],
-  //                   ),
-  //                 ),
-  //               ),
-  //             ),
-  //           ),
-  //         ),
-  //       ),
-  //     );
-  //   }
-  //
-  //   Future<void> openZoneSettings() async {
-  //     final result = await showZoneSettingBottomSheet(
-  //       context: context,
-  //       zones: zones,
-  //     );
-  //
-  //     if (result != null) {
-  //       for (var zone in result) {
-  //         await ZoneStatusRepository().insertZone(zone);
-  //       }
-  //
-  //       setState(() {
-  //         zones = result;
-  //       });
-  //     }
-  //   }
-  //
-  //   Widget _statusCard(ControlState state, bool isDark, ColorScheme colors) {
-  //     return ClipRRect(
-  //       borderRadius: BorderRadius.circular(20),
-  //       child: BackdropFilter(
-  //         filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-  //         child: Container(
-  //           padding: const EdgeInsets.all(20),
-  //           decoration: BoxDecoration(
-  //             color: isDark
-  //                 ? Colors.white.withOpacity(0.15)
-  //                 : Colors.white.withOpacity(0.9),
-  //             border: Border.all(
-  //               color: isDark
-  //                   ? Colors.white.withOpacity(0.3)
-  //                   : Colors.black.withOpacity(0.1),
-  //               width: 0.2,
-  //             ),
-  //           ),
-  //           child: Column(
-  //             children: [
-  //               Text(
-  //                 widget.deviceName.toUpperCase(),
-  //                 style: TextStyle(
-  //                   color: isDark ? Colors.white70 : colors.onBackground,
-  //                   fontWeight: FontWeight.bold,
-  //                   fontSize: 18,
-  //                 ),
-  //               ),
-  //               // Row(
-  //               //   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-  //               //   children: [
-  //               //     Icon(Icons.lock_open, size: 40, color: state.statusColor),
-  //               //     Column(
-  //               //       crossAxisAlignment: CrossAxisAlignment.start,
-  //               //       children: [
-  //               //         Text(
-  //               //           "SYSTEM STATUS",
-  //               //           style: TextStyle(
-  //               //             color: isDark ? Colors.white70 : colors.onBackground,
-  //               //             fontWeight: FontWeight.bold,
-  //               //             fontSize: 18,
-  //               //           ),
-  //               //         ),
-  //               //
-  //               //         Text(
-  //               //           "${state.isLoading ? 'Loading...' : state.status}",
-  //               //           style: TextStyle(
-  //               //             color: state.statusColor,
-  //               //             fontWeight: FontWeight.w600,
-  //               //           ),
-  //               //         ),
-  //               //       ],
-  //               //     ),
-  //               //   ],
-  //               // ),
-  //             ],
-  //           ),
-  //         ),
-  //       ),
-  //     );
-  //   }
-  //
-  //   @override
-  //   Widget build(BuildContext context) {
-  //     return BlocConsumer<ControlCubit, ControlState>(
-  //       listener: (context, state) {
-  //         if (state.errorMessage != null) {
-  //           WidgetsBinding.instance.addPostFrameCallback((_) {
-  //             ScaffoldMessenger.of(context).showSnackBar(
-  //               SnackBar(
-  //                 content: Text(state.errorMessage!),
-  //                 backgroundColor: Colors.red,
-  //                 behavior: SnackBarBehavior.floating,
-  //               ),
-  //             );
-  //           });
-  //         }
-  //       },
-  //       builder: (context, state) {
-  //         final cubit = context.read<ControlCubit>();
-  //         final colors = Theme.of(context).colorScheme;
-  //         final isDark = Theme.of(context).brightness == Brightness.dark;
-  //
-  //         final buttonColors = {
-  //           // 'Arm': Colors.green,
-  //           // 'Disarm': Colors.blue,
-  //           'Panic': Colors.red,
-  //           'Reset': colors.primary,
-  //         };
-  //
-  //         final icons = {
-  //           // 'Arm': Icons.lock,
-  //           // 'Disarm': Icons.lock_open,
-  //           'Panic': Icons.warning_amber_rounded,
-  //           'Reset': Icons.restart_alt,
-  //         };
-  //
-  //         final actions = {
-  //           // 'Arm': () => cubit.arm(widget.phoneNo),
-  //           // 'Disarm': () => cubit.disarm(widget.phoneNo),
-  //           'Panic': () => cubit.panic(widget.phoneNo),
-  //           'Reset': () => cubit.reset(widget.phoneNo),
-  //         };
-  //
-  //         return Scaffold(
-  //           extendBodyBehindAppBar: true,
-  //           appBar: AppBar(
-  //             title: Text("Control Panel"),
-  //             // backgroundColor: Colors.transparent,
-  //             elevation: 0,
-  //             actions: [
-  //               IconButton(
-  //                 icon: const Icon(Icons.settings),
-  //                 onPressed: () async {
-  //                   await openZoneSettings();
-  //                   // final result = await showZoneSettingBottomSheet(
-  //                   //   context: context,
-  //                   //   zones: zones,
-  //                   // );
-  //
-  //                   // if (result != null) {
-  //                   //   for (final z in result) {
-  //                   //     debugPrint('Zone ${z.index} (${z.name}) → ${z.enabled}');
-  //                   //   }
-  //                   // }
-  //                 },
-  //               ),
-  //             ],
-  //           ),
-  //           body: Container(
-  //             decoration: BoxDecoration(
-  //               gradient: LinearGradient(
-  //                 colors: isDark
-  //                     ? [
-  //                         colors.primaryContainer.withOpacity(0.6),
-  //                         colors.background,
-  //                       ]
-  //                     : [const Color(0xFFE3F2FD), Colors.white],
-  //                 begin: Alignment.topLeft,
-  //                 end: Alignment.bottomRight,
-  //               ),
-  //             ),
-  //             child: Padding(
-  //               padding: const EdgeInsets.fromLTRB(16, 100, 16, 16),
-  //               child: CustomScrollView(
-  //                 slivers: [
-  //                   SliverToBoxAdapter(child: _statusCard(state, isDark, colors)),
-  //
-  //                   const SliverToBoxAdapter(child: SizedBox(height: 20)),
-  //
-  //                   /// BUTTON GRID
-  //                   SliverGrid(
-  //                     delegate: SliverChildBuilderDelegate((context, index) {
-  //                       final label = buttonColors.keys.elementAt(index);
-  //                       return _glassButton(
-  //                         context,
-  //                         label,
-  //                         icons[label]!,
-  //                         buttonColors[label]!,
-  //                         actions[label]!,
-  //                         isDark,
-  //                         _selectedButton == label,
-  //                       );
-  //                     }, childCount: buttonColors.length),
-  //                     gridDelegate:
-  //                         const SliverGridDelegateWithFixedCrossAxisCount(
-  //                           crossAxisCount: 2,
-  //                           mainAxisSpacing: 18,
-  //                           crossAxisSpacing: 18,
-  //                         ),
-  //                   ),
-  //
-  //                   const SliverToBoxAdapter(child: SizedBox(height: 24)),
-  //
-  //                   /// SWITCH SECTION
-  //                   SliverToBoxAdapter(
-  //                     child: Column(
-  //                       crossAxisAlignment: CrossAxisAlignment.start,
-  //                       children: [
-  //                         // Text(
-  //                         //   'System Controls',
-  //                         //   style: TextStyle(
-  //                         //     fontSize: 18,
-  //                         //     fontWeight: FontWeight.w600,
-  //                         //   ),
-  //                         // ),
-  //                         // const SizedBox(height: 8),
-  //                         // Text(
-  //                         //   'Toggle system features and zones',
-  //                         //   style: TextStyle(color: Colors.grey, fontSize: 13),
-  //                         // ),
-  //                         // const SizedBox(height: 16),
-  //                         SwitchRowTile(
-  //                           title: 'ARM / DISARM',
-  //                           subtitle: isArmed ? 'System Armed' : 'System Disarmed',
-  //                           icon: Icons.security,
-  //                           value: isArmed,
-  //                           onChanged: (val) async {
-  //                             setState(() => isArmed = val);
-  //
-  //                             final cubit = context.read<ControlCubit>();
-  //
-  //                             if (val) {
-  //                               //  ARM
-  //                               cubit.arm(widget.phoneNo);
-  //                             } else {
-  //                               // DISARM
-  //                               cubit.disarm(widget.phoneNo);
-  //                             }
-  //                           },
-  //                           showBackground: true,
-  //                         ),
-  //                         SwitchRowTile(
-  //                           title: 'Hooter Control',
-  //                           subtitle: isHooterOn ? 'Hooter ON' : 'Hooter OFF',
-  //                           icon: isHooterOn
-  //                               ? Icons.volume_up
-  //                               : Icons.volume_off,
-  //                           value: isHooterOn,
-  //                           onChanged: (val) async {
-  //                             setState(() => isHooterOn = val);
-  //
-  //                             final cubit = context.read<ControlCubit>();
-  //
-  //                             // 🔥 Keep your original API
-  //                             cubit.hooterOnOff(widget.phoneNo, val);
-  //
-  //                             await AppPrefs.setAlarmFlag(val);
-  //                           },
-  //                           showBackground: true,
-  //                         ),
-  //
-  //                         // SwitchRowTile(
-  //                         //   title: 'Zone Management',
-  //                         //   subtitle: 'Toggle individual zones',
-  //                         //   icon: Icons.location_city,
-  //                         //   value: isZoneOn,
-  //                         //   onChanged: (val) {
-  //                         //     setState(() => isZoneOn = val);
-  //                         //     cubit.reset(widget.phoneNo);
-  //                         //
-  //                         //   } ,
-  //                         //   showBackground: true,
-  //                         // ),
-  //                         const SizedBox(height: 40),
-  //                       ],
-  //                     ),
-  //                   ),
-  //                 ],
-  //               ),
-  //
-  //               // Column(
-  //               //   children: [
-  //               //     // Status Card
-  //               //     ClipRRect(
-  //               //       borderRadius: BorderRadius.circular(20),
-  //               //       child: BackdropFilter(
-  //               //         filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-  //               //         child: Container(
-  //               //           padding: const EdgeInsets.all(20),
-  //               //           decoration: BoxDecoration(
-  //               //             color: isDark
-  //               //                 ? Colors.white.withOpacity(0.15)
-  //               //                 : Colors.white.withOpacity(0.9),
-  //               //             border: Border.all(
-  //               //               color: isDark
-  //               //                   ? Colors.white.withOpacity(0.3)
-  //               //                   : Colors.black.withOpacity(0.1),
-  //               //               width: 0.2,
-  //               //             ),
-  //               //           ),
-  //               //           child: Row(
-  //               //             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-  //               //             children: [
-  //               //               Icon(Icons.lock_open, size: 40, color: state.statusColor),
-  //               //               Column(
-  //               //                 crossAxisAlignment: CrossAxisAlignment.start,
-  //               //                 children: [
-  //               //                   Text(
-  //               //                     "SYSTEM STATUS",
-  //               //                     style: TextStyle(
-  //               //                       color: isDark ? Colors.white70 : colors.onBackground,
-  //               //                       fontWeight: FontWeight.bold,
-  //               //                       fontSize: 18,
-  //               //                     ),
-  //               //                   ),
-  //               //                   Text(
-  //               //                     state.status,
-  //               //                     style: TextStyle(
-  //               //                       color: state.statusColor,
-  //               //                       fontWeight: FontWeight.w600,
-  //               //                     ),
-  //               //                   ),
-  //               //                 ],
-  //               //               ),
-  //               //             ],
-  //               //           ),
-  //               //         ),
-  //               //       ),
-  //               //     ),
-  //               //     const SizedBox(height: 20),
-  //               //
-  //               //     // Button Grid
-  //               //     Expanded(
-  //               //       child: GridView.count(
-  //               //         crossAxisCount: 2,
-  //               //         mainAxisSpacing: 18,
-  //               //         crossAxisSpacing: 18,
-  //               //         children: buttonColors.keys.map((label) {
-  //               //           return _glassButton(
-  //               //             context,
-  //               //             label,
-  //               //             icons[label]!,
-  //               //             buttonColors[label]!,
-  //               //             actions[label]!,
-  //               //             isDark,
-  //               //             _selectedButton == label,
-  //               //           );
-  //               //         }).toList(),
-  //               //       ),
-  //               //     ),
-  //               //     if (state.isLoading)
-  //               //       const Padding(
-  //               //         padding: EdgeInsets.all(12),
-  //               //         child: CircularProgressIndicator(color: Colors.white),
-  //               //       ),
-  //               //     const SizedBox(height: 20),
-  //               //     // Switch Controls Section
-  //               //     Text(
-  //               //       'System Controls',
-  //               //       style: TextStyle(
-  //               //         fontSize: 18,
-  //               //         fontWeight: FontWeight.w600,
-  //               //         color: Colors.grey.shade800,
-  //               //       ),
-  //               //     ),
-  //               //     const SizedBox(height: 8),
-  //               //     Text(
-  //               //       'Toggle system features and zones',
-  //               //       style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
-  //               //     ),
-  //               //
-  //               //     const SizedBox(height: 16),
-  //               //
-  //               //     SwitchRowTile(
-  //               //       title: 'Hooter Control',
-  //               //       subtitle: 'Enable/disable alarm sound',
-  //               //       icon: Icons.speaker_phone_sharp,
-  //               //       value: isHooterOn,
-  //               //       onChanged: (val) {
-  //               //         setState(() => isHooterOn = val);
-  //               //       },
-  //               //       showBackground: true,
-  //               //     ),
-  //               //
-  //               //     SwitchRowTile(
-  //               //       title: 'Zone Management',
-  //               //       subtitle: 'Toggle individual zones',
-  //               //       icon: Icons.location_city,
-  //               //       value: isZoneOn,
-  //               //       onChanged: (val) {
-  //               //         setState(() => isZoneOn = val);
-  //               //       },
-  //               //       showBackground: true,
-  //               //     ),
-  //               //   ],
-  //               // ),
-  //             ),
-  //           ),
-  //         );
-  //       },
-  //     );
-  //   }
+  // ---------------------------------------------------------------------------
+  // Zone Settings Bottom Sheet
+  // ---------------------------------------------------------------------------
 
   Future<List<ZoneSetting>?> showZoneSettingBottomSheet({
     required BuildContext context,
     required List<ZoneSetting> zones,
   }) {
-    // Create a mutable copy so original list is untouched
     final List<ZoneSetting> localZones = zones
-        .map(
-          (z) => ZoneSetting(
-            index: z.index,
-            name: z.name,
-            enabled: z.enabled,
-            simNumber: widget.phoneNo,
-          ),
-        )
+        .map((z) => ZoneSetting(
+      index: z.index,
+      name: z.name,
+      enabled: z.enabled,
+      simNumber: widget.phoneNo,
+    ))
         .toList();
 
     return showModalBottomSheet<List<ZoneSetting>>(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      backgroundColor: Colors.transparent,
       builder: (context) {
         final theme = Theme.of(context);
         final colors = theme.colorScheme;
 
-        return SafeArea(
-          top: false,
-          child: StatefulBuilder(
-            builder: (context, setState) {
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                child: Column(
+        return Container(
+          decoration: BoxDecoration(
+            color: colors.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          child: SafeArea(
+            top: false,
+            child: StatefulBuilder(
+              builder: (context, setModalState) {
+                return Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Header
+                    // Drag Handle
                     Container(
                       width: 40,
-                      height: 4,
-                      margin: const EdgeInsets.only(bottom: 12),
+                      height: 5,
+                      margin: const EdgeInsets.only(bottom: 20),
                       decoration: BoxDecoration(
-                        color: colors.outline,
-                        borderRadius: BorderRadius.circular(4),
+                        color: colors.outlineVariant.commonOpacity(0.5),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                     ),
-
-                    Text('Zone Settings', style: theme.textTheme.titleLarge),
-
+                    Text(
+                      'Zone Settings',
+                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: colors.onSurface),
+                    ),
                     const SizedBox(height: 16),
 
-                    // Zone list
-                    Flexible(
-                      child: ListView.separated(
-                        shrinkWrap: true,
-                        itemCount: localZones.length,
-                        separatorBuilder: (_, __) => const Divider(height: 1),
-                        itemBuilder: (context, i) {
-                          final zone = localZones[i];
-
-                          return ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor: colors.primary.withOpacity(0.1),
-                              child: Text(
-                                zone.index.toString(),
-                                style: TextStyle(color: colors.primary),
+                    if (localZones.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(32.0),
+                        child: Text("No zones available", style: TextStyle(color: colors.onSurfaceVariant)),
+                      )
+                    else
+                      Flexible(
+                        child: ListView.separated(
+                          shrinkWrap: true,
+                          itemCount: localZones.length,
+                          separatorBuilder: (_, __) => Divider(height: 1, color: colors.outlineVariant.commonOpacity(0.3)),
+                          itemBuilder: (context, i) {
+                            final zone = localZones[i];
+                            return ListTile(
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              leading: CircleAvatar(
+                                backgroundColor: colors.primary.commonOpacity(0.1),
+                                child: Text(zone.index.toString(), style: TextStyle(color: colors.primary, fontWeight: FontWeight.bold)),
                               ),
-                            ),
-                            title: Text(zone.name),
-                            trailing: Switch(
-                              value: zone.enabled,
-                              activeColor: colors.primary,
-                              onChanged: (value) {
-                                setState(() {
-                                  zone.enabled = value;
-                                });
-                              },
-                            ),
-                          );
-                        },
+                              title: Text(zone.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                              trailing: Switch.adaptive(
+                                value: zone.enabled,
+                                activeColor: colors.primary,
+                                onChanged: (value) {
+                                  setModalState(() => zone.enabled = value);
+                                },
+                              ),
+                            );
+                          },
+                        ),
                       ),
-                    ),
 
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 24),
 
                     // Actions
                     Row(
@@ -984,22 +495,33 @@ class _ControlScreenState extends State<ControlScreen> {
                         Expanded(
                           child: OutlinedButton(
                             onPressed: () => Navigator.pop(context),
-                            child: const Text('Cancel'),
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                            child: const Text('Cancel', style: TextStyle(fontWeight: FontWeight.bold)),
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 16),
                         Expanded(
                           child: ElevatedButton(
                             onPressed: () => Navigator.pop(context, localZones),
-                            child: const Text('Save'),
+                            style: ElevatedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              backgroundColor: colors.primary,
+                              foregroundColor: colors.onPrimary,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              elevation: 0,
+                            ),
+                            child: const Text('Save Changes', style: TextStyle(fontWeight: FontWeight.bold)),
                           ),
                         ),
                       ],
                     ),
                   ],
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
         );
       },

@@ -61,7 +61,7 @@ class _SiteSettingsDetailsState extends State<SiteSettingsDetails> {
               _buildMetricCard(
                 icon: Icons.settings_input_antenna, // better for zones / system
                 title: 'Zone Settings',
-                value: 'Configure zoness',
+                value: 'Configure zones',
                 onTap: () {
                   final intZoneNumber = int.tryParse(widget.site.numberOfZone);
 

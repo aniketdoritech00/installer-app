@@ -34,9 +34,15 @@ class _SetDelayPageState extends State<SetDelayPage> {
   }
 
   void _getData() async {
-     _entryDelay = await AppPreferences.get('${PreferenceKeys.entryDelay}${widget.simNumber}', 60);
+    _entryDelay = await AppPreferences.get(
+      '${PreferenceKeys.entryDelay}${widget.simNumber}',
+      90,
+    );
 
-     _exitDelay = await AppPreferences.get('${PreferenceKeys.entryExit}${widget.simNumber}', 60);
+    _exitDelay = await AppPreferences.get(
+      '${PreferenceKeys.entryExit}${widget.simNumber}',
+      90,
+    );
 
     print("delay =========> $_entryDelay $_exitDelay");
 
@@ -93,20 +99,19 @@ class _SetDelayPageState extends State<SetDelayPage> {
                   border: OutlineInputBorder(),
                 ),
                 onChanged: (value) {
-        
                   setState(() {
-                    _entryDelay = int.tryParse(value)??00;
-        
-        
-                    _entryDelayController.selection = TextSelection.fromPosition(
+                    _entryDelay = int.tryParse(value) ?? 00;
+
+                    _entryDelayController
+                        .selection = TextSelection.fromPosition(
                       TextPosition(offset: _entryDelayController.text.length),
                     );
                   });
                 },
               ),
-        
+
               const SizedBox(height: 20),
-        
+
               /// EXIT DELAY
               TextField(
                 controller: _exitDelayController,
@@ -117,20 +122,19 @@ class _SetDelayPageState extends State<SetDelayPage> {
                   border: OutlineInputBorder(),
                 ),
                 onChanged: (value) {
-        
-                  _exitDelay = int.tryParse(value)??00;
-        
+                  _exitDelay = int.tryParse(value) ?? 00;
+
                   _exitDelayController.value = TextEditingValue(
                     text: value,
                     selection: TextSelection.collapsed(offset: value.length),
                   );
-        
+
                   setState(() {});
                 },
               ),
-        
+
               const Spacer(),
-        
+
               SizedBox(
                 width: double.infinity,
                 height: 50,

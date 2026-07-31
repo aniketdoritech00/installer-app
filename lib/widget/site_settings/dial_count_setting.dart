@@ -20,8 +20,8 @@ class _DialSettingsPageState extends State<DialSettingsPage> {
   final TextEditingController _dialCountController = TextEditingController();
   final TextEditingController _retryCountController = TextEditingController();
 
-  int _dialCount = 0;
-  int _retryCount = 0;
+  int _dialCount = 2;
+  int _retryCount = 5;
   bool _isLoading = false;
   bool _isSaving = false;
 

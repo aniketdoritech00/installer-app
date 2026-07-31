@@ -28,8 +28,9 @@ class PanelUserDataReader {
     final List<String> userRoles = [
       "DISABLE",
       "ADMIN",
-      "INSTALLER",
-      "RECEIVER",
+      "ONLY_ARM",
+      "ONLY_DISARM",
+      "ARM_DISARM",
     ];
 
     String resolvedRole;
@@ -73,6 +74,10 @@ ParsedUSPData parseUSPData(String input) {
   debugPrint("=== [parseUSPData] Started ===");
 
   input = input.trim();
+  // Strip optional "USP " prefix if present at the start
+  if (input.toUpperCase().startsWith("USP ")) {
+    input = input.substring(4).trim();
+  }
   debugPrint("Raw input payload (Trimmed): '$input'");
 
   String code = "";
