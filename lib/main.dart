@@ -178,22 +178,32 @@ class _MyAppState extends State<MyApp> {
   Future<void> _checkInitialLaunchAlert() async {
     final result = await _channel.invokeMethod<String>('getInitialAlert');
     if (result != null) {
-      navigatorKey.currentState?.push(
-        MaterialPageRoute(builder: (_) => const MainScreen(initialIndex: 1)),
-      );
+      debugPrint("Cold start alert detected: $result");
+      // Store the payload so SplashScreen can handle it after auth
+      coldStartAlertPayload = result;
     }
   }
+
+  void _performNavigation() {
+    if (navigatorKey.currentState != null) {
+      debugPrint("Navigator ready, pushing MainScreen...");
+      navigatorKey.currentState?.pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const MainScreen(initialIndex: 1)),
+        (route) => false,
+      );
+    } else {
+      debugPrint("Navigator not ready yet, retrying in 500ms...");
+      Future.delayed(const Duration(milliseconds: 500), _performNavigation);
+    }
+  }
+
   void _setupAlertListener() {
     _channel.setMethodCallHandler((call) async {
       if (call.method == 'openAlertPage') {
         final message = call.arguments as String;
-        // Use the navigator key, not local context —
-        // works even right after a cold start
-
-        navigatorKey.currentState?.pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const MainScreen(initialIndex: 1)),
-          (route) => false,
-        );
+        debugPrint("Foreground alert received via MethodChannel: $message");
+        
+        _performNavigation();
       }
     });
   }

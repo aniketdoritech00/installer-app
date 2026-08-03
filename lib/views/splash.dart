@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:page_transition/page_transition.dart';
 
+import '../constants/app_navigation_key.dart';
 import '../cubits/alarm/alarm_cubit.dart';
 import '../cubits/controls/controls_cubit.dart';
 import '../cubits/panel_user_setting/panel_user_setting_cubit.dart';
@@ -87,11 +88,18 @@ class _SplashScreenState extends State<SplashScreen> {
         body: _showBiometric
             ? AuthGatewayScreen(
           onAuthSuccess: () {
+            // Check if we launched from a cold-start alert
+            final int targetIndex = (coldStartAlertPayload != null) ? 1 : 0;
+            if (coldStartAlertPayload != null) {
+              debugPrint("Navigating to Alarms tab due to cold-start alert");
+              coldStartAlertPayload = null; // consume it
+            }
+
             Navigator.pushReplacement(
               context,
               PageTransition(
                 type: PageTransitionType.rightToLeft,
-                child: const MainScreen(),
+                child: MainScreen(initialIndex: targetIndex),
               ),
             );
           },

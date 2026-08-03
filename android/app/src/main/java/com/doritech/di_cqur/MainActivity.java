@@ -167,14 +167,18 @@ public class MainActivity extends FlutterFragmentActivity {
     private void handleOpenAlertExtra(Intent intent, boolean isColdStart) {
         if (intent == null) return;
         boolean openAlert = intent.getBooleanExtra("open_alert", false);
+        android.util.Log.d("ALARM_DEBUG", "handleOpenAlertExtra: openAlert=" + openAlert + " isColdStart=" + isColdStart);
         if (!openAlert) return;
 
         String body = intent.getStringExtra("body");
         if (body == null) body = "";
+        android.util.Log.d("ALARM_DEBUG", "handleOpenAlertExtra: body=" + body);
 
         if (isColdStart) {
             pendingInitialAlert = body;
+            android.util.Log.d("ALARM_DEBUG", "handleOpenAlertExtra: stored in pendingInitialAlert");
         } else if (methodChannel != null) {
+            android.util.Log.d("ALARM_DEBUG", "handleOpenAlertExtra: invoking openAlertPage");
             methodChannel.invokeMethod("openAlertPage", body);
         }
 

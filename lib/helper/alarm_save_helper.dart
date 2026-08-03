@@ -61,7 +61,7 @@ class AlarmControl {
       }
 
       debugPrint("Saving alert to database...");
-      if (!body.contains("RESET")) {
+      if (!body.toUpperCase().contains("RESET")) {
         await AlarmRepository.insertAlert(body, phone);
         debugPrint("Alert saved successfully");
 

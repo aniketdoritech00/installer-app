@@ -22,6 +22,7 @@ final List<String> configKeywords = [
   "DELAY TIME CHANGED",
   "ALARM TIME CHANGED",
   "SYSTEM RESET.",
+  "RESET",
 ];
 
 SmsCategory detectSmsCategory(String body) {
