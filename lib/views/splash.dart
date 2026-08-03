@@ -1,12 +1,9 @@
 import 'package:di_cqur/cubits/device_status/device_status_cubit.dart';
 import 'package:di_cqur/views/main_screen.dart';
-import 'package:di_cqur/views/passcode_screen.dart';
-import 'package:di_cqur/views/user_register_update.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:page_transition/page_transition.dart';
-
 import '../constants/app_navigation_key.dart';
 import '../cubits/alarm/alarm_cubit.dart';
 import '../cubits/controls/controls_cubit.dart';
@@ -15,7 +12,6 @@ import '../cubits/sim_detail/sim_detail_cubit.dart';
 import '../repository/auth_db_service.dart';
 import '../service/sms_listing_service.dart';
 import 'auth_gatway.dart';
-import 'biometric_authentication.dart';
 
 void main() {
   runApp(MyApp());
