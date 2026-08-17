@@ -318,20 +318,20 @@ class ControlCubit extends Cubit<ControlState> {
   Future<void> _sendSMS(String phoneNo, String command) async {
     if (!await _hasSmsPermission()) return;
     print("Message:> $command");
-    String? _command = await detectCommand(command, phoneNo);
+    String? sendCmd = await detectCommand(command, phoneNo);
     print(" Sending SMS...");
     print("To: $phoneNo");
-    print("Final message: $_command");
+    print("Final message: $sendCmd");
     print("Time: ${DateTime.now()}");
 
-    print("Message1: $_command");
-    if (_command == null || _command.trim().isEmpty) {
+    print("Message1: $sendCmd");
+    if (sendCmd == null || sendCmd.trim().isEmpty) {
       print('No command to send — aborting SMS');
       return;
     }
     await SimSmsService.sendSms(
       phoneNumber: phoneNo,
-      message: _command ?? '',
+      message: sendCmd ?? '',
       statusListener: (status) {
         print('sms sent status => $status');
       },
