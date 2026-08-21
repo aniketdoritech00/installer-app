@@ -4,7 +4,7 @@ import 'package:di_cqur/utils/app_exports.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../db/db_helper/helper.dart';
-import '../utils/country_code_clener.dart';
+import '../utils/country_code_cleaner.dart';
 
 class AlarmRepository {
   static Future<void> insertAlert(dynamic body, dynamic phone) async {
@@ -59,14 +59,8 @@ class AlarmRepository {
 
       // Fetch alerts and sites
       final results = await Future.wait([
-        db.query(
-          'alerts',
-          orderBy: 'dateTime DESC',
-        ),
-        db.query(
-          'site_master',
-          orderBy: 'created_at DESC',
-        ),
+        db.query('alerts', orderBy: 'dateTime DESC'),
+        db.query('site_master', orderBy: 'created_at DESC'),
       ]);
 
       final alertResults = results[0];
@@ -81,9 +75,7 @@ class AlarmRepository {
           .map((e) => DigitalAlertModel.fromMap(e))
           .toList();
 
-      final sites = siteResults
-          .map((e) => SiteMasterModel.fromMap(e))
-          .toList();
+      final sites = siteResults.map((e) => SiteMasterModel.fromMap(e)).toList();
 
       // Phone number normalize
       String normalize(String value) {
@@ -96,21 +88,17 @@ class AlarmRepository {
       for (final alert in alerts) {
         try {
           alert.siteData = sites.firstWhere(
-                (site) =>
-            normalize(site.simNumber) ==
-                normalize(alert.phoneNumber),
+            (site) => normalize(site.simNumber) == normalize(alert.phoneNumber),
           );
 
           debugPrint(
             "✅ Matched -> Alert: ${alert.phoneNumber} | "
-                "Site: ${alert.siteData?.siteName}",
+            "Site: ${alert.siteData?.siteName}",
           );
         } catch (_) {
           alert.siteData = null;
 
-          debugPrint(
-            "❌ No Match -> Alert: ${alert.phoneNumber}",
-          );
+          debugPrint("❌ No Match -> Alert: ${alert.phoneNumber}");
         }
       }
 
@@ -121,12 +109,12 @@ class AlarmRepository {
       return [];
     }
   }
- static String normalizePhone(String phone) {
+
+  static String normalizePhone(String phone) {
     return phone
         .replaceAll(RegExp(r'\D'), '') // remove space,-,+
         .replaceFirst(RegExp(r'^91'), ''); // remove country code
   }
-
 
   /// UPDATE ALERT BY PHONE NUMBER
   static Future<int> updateAlertByPhone(
@@ -149,7 +137,7 @@ class AlarmRepository {
 
     return await db.update(
       "alerts",
-      {"isAcknowledged": 0 , "is_request_reset": ""},
+      {"isAcknowledged": 0, "is_request_reset": ""},
       where: "phoneNumber = ?",
       whereArgs: [phone],
     );

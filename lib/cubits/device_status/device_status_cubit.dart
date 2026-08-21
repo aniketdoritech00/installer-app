@@ -1,11 +1,14 @@
-import 'package:bloc/bloc.dart';
 import 'package:di_cqur/db/db_model/device_status_model.dart';
+import 'package:di_cqur/repository/zone_label_repo.dart';
+import 'package:di_cqur/utils/app_exports.dart';
 import '../../repository/device_status_log.dart';
 
 part 'device_status_state.dart';
 
 class DeviceStatusCubit extends Cubit<DeviceStatusState> {
   final DeviceStatusRepository repo = DeviceStatusRepository();
+  final ZoneService _zoneService = ZoneService();
+  List<DeviceStatus> list = [];
 
   DeviceStatusCubit() : super(DeviceStatusInitial());
 
@@ -119,18 +122,18 @@ class DeviceStatusCubit extends Cubit<DeviceStatusState> {
       //     receivedAt: DateTime.now().toIso8601String(),
       //   ),
       // ];
+      list = data;
       emit(DeviceStatusLoaded(data));
 
       print("DeviceStatusLoaded emitted");
-
     } catch (e, stack) {
-
       print("DeviceStatus ERROR: $e");
       print(stack);
 
       emit(DeviceStatusError(e.toString()));
     }
   }
+
   Future<void> saveStatus(DeviceStatus status) async {
     await repo.insert(status);
     loadAll(); // refresh UI

@@ -6,19 +6,23 @@ class DeviceStatus {
   final String battery;
   final String signal;
   final String systemStatus;
+  final String wiredStatus;
+  final String rfStatus;
   final String wiredAlarm;
   final String rfAlarm;
   final String extAlarm;
   final String receivedAt;
 
   DeviceStatus({
-     this.userId,
+    this.userId,
     required this.phoneNo,
     required this.mainsPower,
     required this.solarPower,
     required this.battery,
     required this.signal,
     required this.systemStatus,
+    required this.wiredStatus,
+    required this.rfStatus,
     required this.wiredAlarm,
     required this.rfAlarm,
     required this.extAlarm,
@@ -26,18 +30,20 @@ class DeviceStatus {
   });
 
   Map<String, dynamic> toMap() => {
-    'user_id': userId,
-    'phone_no': phoneNo,
-    'mains_power': mainsPower,
-    'solar_power': solarPower,
-    'battery': battery,
-    'signal': signal,
-    'system_status': systemStatus,
-    'wired_alarm': wiredAlarm,
-    'rf_alarm': rfAlarm,
-    'ext_alarm': extAlarm,
-    'received_at': receivedAt,
-  };
+        'user_id': userId,
+        'phone_no': phoneNo,
+        'mains_power': mainsPower,
+        'solar_power': solarPower,
+        'battery': battery,
+        'signal': signal,
+        'system_status': systemStatus,
+        'wired_status': wiredStatus,
+        'rf_status': rfStatus,
+        'wired_alarm': wiredAlarm,
+        'rf_alarm': rfAlarm,
+        'ext_alarm': extAlarm,
+        'received_at': receivedAt,
+      };
   factory DeviceStatus.fromMap(Map<String, dynamic> map) {
     return DeviceStatus(
       userId: map['user_id'] ?? 0,
@@ -47,6 +53,8 @@ class DeviceStatus {
       battery: map['battery'] ?? '',
       signal: map['signal'] ?? '',
       systemStatus: map['system_status'] ?? '',
+      wiredStatus: map['wired_status'] ?? '',
+      rfStatus: map['rf_status'] ?? '',
       wiredAlarm: map['wired_alarm'] ?? '',
       rfAlarm: map['rf_alarm'] ?? '',
       extAlarm: map['ext_alarm'] ?? '',
@@ -63,19 +71,21 @@ class DeviceStatus {
       battery: '',
       signal: '',
       systemStatus: '',
+      wiredStatus: '',
+      rfStatus: '',
       wiredAlarm: '',
       rfAlarm: '',
       extAlarm: '',
       receivedAt: '',
     );
   }
-
 }
+
 DeviceStatus parseSmsResponse(
-    int userId,
-    String phoneNo,
-    String body,
-    ) {
+  int userId,
+  String phoneNo,
+  String body,
+) {
   final lines = body.split('\n');
 
   /// Map to store parsed values
@@ -85,6 +95,8 @@ DeviceStatus parseSmsResponse(
     "battery": "",
     "signal": "",
     "system": "",
+    "wired status": "",
+    "rf status": "",
     "wired alarm": "",
     "rf alarm": "",
     "ext alarm": "",
@@ -100,14 +112,35 @@ DeviceStatus parseSmsResponse(
     if (parts.isEmpty) continue;
 
     final key = parts[0].trim().toLowerCase();
+    final value = parts.length > 1 ? parts.sublist(1).join(":").trim() : "";
 
-    /// Join rest in case ":" appears in value
-    final value = parts.length > 1
-        ? parts.sublist(1).join(":").trim()
-        : "";
+    // Support flexible keys
+    if (key.contains("mains")) data["mains power"] = value;
+    else if (key.contains("solar")) data["solar power"] = value;
+    else if (key.contains("battery")) data["battery"] = value;
+    else if (key.contains("signal")) data["signal"] = value;
+    else if (key == "system") data["system"] = value;
+    else if (key.contains("wired") && key.contains("status")) data["wired status"] = value;
+    else if (key.contains("rf") && key.contains("status")) data["rf status"] = value;
+    else if (key.contains("wired") && key.contains("alarm")) data["wired alarm"] = value;
+    else if (key.contains("rf") && key.contains("alarm")) data["rf alarm"] = value;
+    else if (key.contains("ext") && key.contains("alarm")) data["ext alarm"] = value;
+  }
 
-    if (data.containsKey(key)) {
-      data[key] = value;
+  var systemVal = data["system"] ?? "";
+  var wiredS = data["wired status"] ?? "";
+  var rfS = data["rf status"] ?? "";
+
+  // Fallback: If "system" contains comma separated Wired/RF status
+  if (wiredS.isEmpty && rfS.isEmpty && systemVal.isNotEmpty) {
+    final parts = systemVal.split(',');
+    for (var p in parts) {
+      final up = p.trim().toUpperCase();
+      if (up.contains("WIRED")) {
+        wiredS = p.trim().replaceFirst(RegExp(r'WIRED', caseSensitive: false), '').replaceFirst(':', '').trim();
+      } else if (up.contains("RF")) {
+        rfS = p.trim().replaceFirst(RegExp(r'RF', caseSensitive: false), '').replaceFirst(':', '').trim();
+      }
     }
   }
 
@@ -118,7 +151,9 @@ DeviceStatus parseSmsResponse(
     solarPower: data["solar power"] ?? "",
     battery: data["battery"] ?? "",
     signal: data["signal"] ?? "",
-    systemStatus: data["system"] ?? "",
+    systemStatus: systemVal,
+    wiredStatus: wiredS,
+    rfStatus: rfS,
     wiredAlarm: data["wired alarm"] ?? "",
     rfAlarm: data["rf alarm"] ?? "",
     extAlarm: data["ext alarm"] ?? "",

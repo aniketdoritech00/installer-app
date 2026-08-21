@@ -1,24 +1,16 @@
-import 'dart:async';
 import 'package:another_telephony/telephony.dart';
-import 'package:bloc/bloc.dart';
-import 'package:di_cqur/cubits/alarm/alarm_cubit.dart';
 import 'package:di_cqur/repository/site_repo.dart';
 import 'package:di_cqur/repository/user_repo.dart';
 import 'package:di_cqur/service/alarm_handle.dart';
 import 'package:di_cqur/service/sim_sms_service.dart';
-import 'package:di_cqur/service/sms_listing_service.dart';
 import 'package:di_cqur/shared_preference/control_status_prefs.dart';
-import 'package:flutter/material.dart';
+import 'package:di_cqur/utils/app_exports.dart';
 import 'package:permission_handler/permission_handler.dart';
-
-import '../../core/app_preferences.dart';
 import '../../db/db_model/command_log_model.dart';
 import '../../db/db_model/device_status_model.dart';
 import '../../repository/device_status_log.dart';
 import '../../repository/sim_details_repo.dart';
 import '../audit_logs/audit_log_cubit.dart';
-import '../command_log/command_log_cubit.dart';
-import '../device_status/device_status_cubit.dart';
 
 part 'controls_state.dart';
 
@@ -37,9 +29,13 @@ class ControlCubit extends Cubit<ControlState> {
   DateTime? _commandSentAt;
   int? userId;
   String? phoneNumber;
+  DeviceStatus? deviceStatus;
 
   /// Delivery status
   String dbStatus = 'no_response';
+
+  Timer? _armDisarmTimer;
+  Timer? _silentTimer;
 
   ControlCubit(this.commandLogCubit) : super(ControlState.initial()) {
     //_startListeningSms();
@@ -179,8 +175,84 @@ class ControlCubit extends Cubit<ControlState> {
       Colors.green,
       1,
     );
-    emit(state.copyWith(isHooterOn: value, errorMessage: null));
+    emit(
+      state.copyWith(
+        isHooterOn: value,
+        isSilentLoading: true,
+        silentFailed: false,
+        errorMessage: null,
+      ),
+    );
+
+    final normalized = AppPreferences.normalizePhone(phoneNo);
+    await AppPreferences.put(
+      "${PreferenceKeys.silentModeLastAttemptFailed}_$normalized",
+      false,
+    );
+    await _saveSilentPending(normalized, true);
+    _startSilentTimer(phoneNo);
   }
+
+  Future<void> _saveSilentPending(String normalizedPhone, bool pending) async {
+    await AppPreferences.put(
+      "${PreferenceKeys.silentModePending}_$normalizedPhone",
+      pending,
+    );
+    if (pending) {
+      await AppPreferences.put(
+        "${PreferenceKeys.silentModeStartTime}_$normalizedPhone",
+        DateTime.now().millisecondsSinceEpoch,
+      );
+    }
+  }
+
+  void _startSilentTimer(String phoneNo, [int seconds = 90]) {
+    _silentTimer?.cancel();
+    _silentTimer = Timer(Duration(seconds: seconds), () {
+      setSilentFailed(phoneNo);
+    });
+  }
+
+  void setSilentFailed(String phoneNo) async {
+    _silentTimer?.cancel();
+    final normalized = AppPreferences.normalizePhone(phoneNo);
+    await _saveSilentPending(normalized, false);
+    await AppPreferences.put(
+      "${PreferenceKeys.silentModeLastAttemptFailed}_$normalized",
+      true,
+    );
+    emit(state.copyWith(isSilentLoading: false, silentFailed: true));
+  }
+
+  Future<void> setSilentComplete(
+    String phoneNo,
+    bool success, {
+    bool? isSilent,
+  }) async {
+    _silentTimer?.cancel();
+    final normalized = AppPreferences.normalizePhone(phoneNo);
+    await _saveSilentPending(normalized, false);
+    await AppPreferences.put(
+      "${PreferenceKeys.silentModeLastAttemptFailed}_$normalized",
+      !success,
+    );
+    if (isSilent != null) {
+      await AppPreferences.put(
+        '${PreferenceKeys.isSilentMode}$normalized',
+        isSilent,
+      );
+    }
+    emit(
+      state.copyWith(
+        isSilentLoading: false,
+        silentFailed: !success,
+        isHooterOn: isSilent ?? state.isHooterOn,
+      ),
+    );
+  }
+
+  Future<void> fetchZonesAll(String phoneNo, String command) =>
+      _performAction(phoneNo, command, Colors.green, 1);
 
   Future<void> zonePropertyUpdate(String phoneNo, String command) =>
       _performAction(phoneNo, "ZONE $command", Colors.green, 1);
@@ -217,12 +289,80 @@ class ControlCubit extends Cubit<ControlState> {
 
   Future<void> arm(String phoneNo) async {
     _performAction(phoneNo, "ARM", Colors.green, 1);
-    emit(state.copyWith(isArmed: true, errorMessage: null));
+    emit(
+      state.copyWith(
+        isArmingDisarming: true,
+        armingDisarmingFailed: false,
+        errorMessage: null,
+      ),
+    );
+
+    final normalized = AppPreferences.normalizePhone(phoneNo);
+    await AppPreferences.put(
+      "${PreferenceKeys.armDisarmLastAttemptFailed}_$normalized",
+      false,
+    );
+    await _saveArmDisarmPending(normalized, true);
+    _startArmDisarmTimer(phoneNo);
   }
 
   Future<void> disarm(String phoneNo) async {
     _performAction(phoneNo, "DISARM", Colors.blue, 2);
-    emit(state.copyWith(isArmed: false, errorMessage: null));
+    emit(
+      state.copyWith(
+        isArmingDisarming: true,
+        armingDisarmingFailed: false,
+        errorMessage: null,
+      ),
+    );
+
+    final normalized = AppPreferences.normalizePhone(phoneNo);
+    await AppPreferences.put(
+      "${PreferenceKeys.armDisarmLastAttemptFailed}_$normalized",
+      false,
+    );
+    await _saveArmDisarmPending(normalized, true);
+    _startArmDisarmTimer(phoneNo);
+  }
+
+  Future<void> _saveArmDisarmPending(
+    String normalizedPhone,
+    bool pending,
+  ) async {
+    await AppPreferences.put(
+      "${PreferenceKeys.armDisarmPending}_$normalizedPhone",
+      pending,
+    );
+    if (pending) {
+      await AppPreferences.put(
+        "${PreferenceKeys.armDisarmStartTime}_$normalizedPhone",
+        DateTime.now().millisecondsSinceEpoch,
+      );
+    }
+  }
+
+  void _startArmDisarmTimer(String phoneNo, [int seconds = 90]) {
+    _armDisarmTimer?.cancel();
+    _armDisarmTimer = Timer(Duration(seconds: seconds), () {
+      setArmingDisarmingFailed(phoneNo);
+    });
+  }
+
+  void setArmingDisarmingFailed(String phoneNo) async {
+    _armDisarmTimer?.cancel();
+    final normalized = AppPreferences.normalizePhone(phoneNo);
+    await _saveArmDisarmPending(normalized, false);
+    await AppPreferences.put(
+      "${PreferenceKeys.armDisarmLastAttemptFailed}_$normalized",
+      true,
+    );
+    emit(state.copyWith(isArmingDisarming: false, armingDisarmingFailed: true));
+  }
+
+  @override
+  Future<void> close() {
+    _armDisarmTimer?.cancel();
+    return super.close();
   }
 
   Future<void> panic(String phoneNo) =>
@@ -281,11 +421,160 @@ class ControlCubit extends Cubit<ControlState> {
     }
   }
 
-  Future<void> loadStatus() async {
-    final value = await ControlStatusPrefs.instance.getString() ?? '';
-    print(" Loaded from SharedPreferences: $value");
+  Future<void> loadStatus({
+    String phoneNo = "",
+    bool? manualIsArmed,
+    bool? manualIsPending,
+    bool? manualHasFailed,
+    bool? manualIsSilentLoading,
+    String? body,
+  }) async {
+    final normalized = AppPreferences.normalizePhone(phoneNo);
 
-    emit(state.copyWith(status: value));
+    // 1. Get current status string (for other UI parts)
+    final value = await ControlStatusPrefs.instance.getString() ?? '';
+
+    // 2. Determine Arm/Disarm state
+    bool isArmed;
+    if (manualIsArmed != null) {
+      isArmed = manualIsArmed;
+    } else {
+      isArmed = await AppPreferences.get(
+        '${PreferenceKeys.isArmDisarm}$normalized',
+        false,
+      );
+    }
+
+    if (!(manualIsPending ?? true)) {
+      var result = await repo.updateLatestStatus(
+        phoneNo: phoneNo,
+        systemStatus: AppUtils.cleanSystemStatus(body ?? ''),
+      );
+      print("table update => ${deviceStatus?.systemStatus} $result $phoneNo");
+    }
+
+    // 3. Database fallback for system status
+    deviceStatus = await repo.getLatestByPhone(phoneNo);
+    if (manualIsArmed == null &&
+        deviceStatus != null &&
+        deviceStatus!.systemStatus.isNotEmpty) {
+      final String sysStatus = AppUtils.cleanSystemStatusBody(
+        deviceStatus!.systemStatus.toUpperCase(),
+      );
+      if (sysStatus.contains("DISARMED")) {
+        isArmed = false;
+        await AppPreferences.put(
+          '${PreferenceKeys.isArmDisarm}$normalized',
+          false,
+        );
+      } else if (sysStatus.contains("ARMED")) {
+        isArmed = true;
+        await AppPreferences.put(
+          '${PreferenceKeys.isArmDisarm}$normalized',
+          true,
+        );
+      }
+    }
+
+    // 4. Handle Loading/Pending state
+    bool isPending;
+    if (manualIsPending != null) {
+      isPending = manualIsPending;
+    } else {
+      isPending = await AppPreferences.get(
+        "${PreferenceKeys.armDisarmPending}_$normalized",
+        false,
+      );
+    }
+
+    bool stillLoading = false;
+    if (isPending) {
+      final int startTime = await AppPreferences.get(
+        "${PreferenceKeys.armDisarmStartTime}_$normalized",
+        0,
+      );
+      final int now = DateTime.now().millisecondsSinceEpoch;
+      final int elapsed = (now - startTime) ~/ 1000;
+      if (elapsed < 90) {
+        stillLoading = true;
+        _startArmDisarmTimer(phoneNo, 90 - elapsed);
+      } else {
+        await _saveArmDisarmPending(normalized, false);
+      }
+    }
+
+    if (!stillLoading) {
+      _armDisarmTimer?.cancel();
+    }
+
+    // 5. Handle Failure state
+    bool hasFailed;
+    if (manualHasFailed != null) {
+      hasFailed = manualHasFailed;
+    } else {
+      hasFailed = await AppPreferences.get(
+        "${PreferenceKeys.armDisarmLastAttemptFailed}_$normalized",
+        false,
+      );
+    }
+
+    // --- Silent Mode Loading Logic ---
+    bool isSilentLoading;
+    if (manualIsSilentLoading != null) {
+      isSilentLoading = manualIsSilentLoading;
+    } else {
+      isSilentLoading = await AppPreferences.get(
+        "${PreferenceKeys.silentModePending}_$normalized",
+        false,
+      );
+    }
+
+    bool stillSilentLoading = false;
+    if (isSilentLoading) {
+      final int startTime = await AppPreferences.get(
+        "${PreferenceKeys.silentModeStartTime}_$normalized",
+        0,
+      );
+      final int now = DateTime.now().millisecondsSinceEpoch;
+      final int elapsed = (now - startTime) ~/ 1000;
+      if (elapsed < 90) {
+        stillSilentLoading = true;
+        _startSilentTimer(phoneNo, 90 - elapsed);
+      } else {
+        await _saveSilentPending(normalized, false);
+      }
+    }
+
+    if (!stillSilentLoading) {
+      _silentTimer?.cancel();
+    }
+
+    bool silentFailed = await AppPreferences.get(
+      "${PreferenceKeys.silentModeLastAttemptFailed}_$normalized",
+      false,
+    );
+
+    bool isSilent = await AppPreferences.get(
+      '${PreferenceKeys.isSilentMode}$normalized',
+      false,
+    );
+
+    print(
+      "Emitting ControlState: isArmed=$isArmed, isLoading=$stillLoading, hasFailed=$hasFailed, isSilentLoading=$stillSilentLoading for $normalized",
+    );
+
+    emit(
+      state.copyWith(
+        status: value,
+        isArmed: isArmed,
+        isArmingDisarming: stillLoading,
+        armingDisarmingFailed: hasFailed,
+        isSilentLoading: stillSilentLoading,
+        silentFailed: silentFailed,
+        isHooterOn: isSilent,
+        errorMessage: null,
+      ),
+    );
   }
 
   Future<void> loadPropertyChange() async {

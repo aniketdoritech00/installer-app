@@ -1,10 +1,9 @@
 import 'package:di_cqur/cubits/controls/controls_cubit.dart';
-import 'package:flutter/material.dart';
-
 import '../../shared_preference/control_status_prefs.dart';
 
 class ZonePropertyChange {
   final ControlStatusPrefs _prefs = ControlStatusPrefs.instance;
+
   Future<void> zonePropertyChangeFun(
     String body,
     String phone, {

@@ -4,6 +4,10 @@ class ControlState {
   final bool isLoading;
   final bool isArmed;
   final bool isHooterOn;
+  final bool isArmingDisarming;
+  final bool armingDisarmingFailed;
+  final bool isSilentLoading;
+  final bool silentFailed;
   /// Button/UI state
   final String status;
   final Color statusColor;
@@ -24,6 +28,10 @@ class ControlState {
   ControlState( {
     this.isArmed = false,
     this.isHooterOn = false,
+    this.isArmingDisarming = false,
+    this.armingDisarmingFailed = false,
+    this.isSilentLoading = false,
+    this.silentFailed = false,
     required this.isLoading,
     required this.status,
     required this.statusColor,
@@ -37,6 +45,10 @@ class ControlState {
 
   factory ControlState.initial() => ControlState(
     isLoading: false,
+    isArmingDisarming: false,
+    armingDisarmingFailed: false,
+    isSilentLoading: false,
+    silentFailed: false,
     status: "UNKNOWN",
     statusColor: Colors.grey,
     buttonIndex: -1,
@@ -52,6 +64,10 @@ class ControlState {
     String? status,
     bool? isArmed,
     bool? isHooterOn,
+    bool? isArmingDisarming,
+    bool? armingDisarmingFailed,
+    bool? isSilentLoading,
+    bool? silentFailed,
     Color? statusColor,
     int? buttonIndex,
     String? rawStatusMessage,
@@ -65,6 +81,10 @@ class ControlState {
       status: status ?? this.status,
       isArmed: isArmed ?? this.isArmed,
       isHooterOn: isHooterOn ?? this.isHooterOn,
+      isArmingDisarming: isArmingDisarming ?? this.isArmingDisarming,
+      armingDisarmingFailed: armingDisarmingFailed ?? this.armingDisarmingFailed,
+      isSilentLoading: isSilentLoading ?? this.isSilentLoading,
+      silentFailed: silentFailed ?? this.silentFailed,
       statusColor: statusColor ?? this.statusColor,
       buttonIndex: buttonIndex ?? this.buttonIndex,
       rawStatusMessage: rawStatusMessage ?? this.rawStatusMessage,

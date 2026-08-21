@@ -6,6 +6,4 @@ class AppStrings {
   }
 
   AppStrings._internal();
-
-  // int? recentlyUpdatedPanelId;
 }

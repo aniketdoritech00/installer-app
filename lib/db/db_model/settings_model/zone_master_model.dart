@@ -5,7 +5,9 @@ class ZoneMasterModel {
   final String? zoneName;
   final String? zoneMessage;
   final String? zoneLabel;
+  final String? zoneRfLabel;
   final bool? isActive;
+  final bool? isRfActive;
 
   ZoneMasterModel({
     this.id,
@@ -14,7 +16,9 @@ class ZoneMasterModel {
     this.zoneName,
     this.zoneMessage,
     this.zoneLabel,
+    this.zoneRfLabel,
     this.isActive,
+    this.isRfActive,
   });
 
   factory ZoneMasterModel.fromMap(Map<String, dynamic> map) {
@@ -30,9 +34,11 @@ class ZoneMasterModel {
       zoneMessage: map['zone_message']?.toString(),
       zoneName: map['zone_name']?.toString(),
       zoneLabel: map['zone_label']?.toString(),
+      zoneRfLabel: map['zone_rf_label']?.toString(),
 
       ///  Proper nullable handling
       isActive: map['is_active'] == null ? null : map['is_active'] == 1,
+      isRfActive: map['is_rf_active'] == null ? null : map['is_rf_active'] == 1,
     );
   }
 
@@ -43,21 +49,32 @@ class ZoneMasterModel {
       'zone_index': zoneIndex,
       'zone_name': zoneName,
       'zone_label': zoneLabel,
+      'zone_rf_label': zoneRfLabel,
       'zone_message': zoneMessage,
+
       ///  Safe nullable write
       'is_active': isActive == null ? null : (isActive! ? 1 : 0),
+      'is_rf_active': isRfActive == null ? null : (isRfActive! ? 1 : 0),
     };
   }
 
-  ZoneMasterModel copyWith({bool? isActive, String? zoneLabel , String? zoneMessage}) {
+  ZoneMasterModel copyWith({
+    bool? isActive,
+    bool? isRfActive,
+    String? zoneLabel,
+    String? zoneRfLabel,
+    String? zoneMessage,
+  }) {
     return ZoneMasterModel(
       id: id,
       siteId: siteId,
       zoneIndex: zoneIndex,
       zoneName: zoneName,
-      zoneMessage: zoneMessage?? this.zoneMessage,
+      zoneMessage: zoneMessage ?? this.zoneMessage,
       zoneLabel: zoneLabel ?? this.zoneLabel,
+      zoneRfLabel: zoneRfLabel ?? this.zoneRfLabel,
       isActive: isActive ?? this.isActive,
+      isRfActive: isRfActive ?? this.isRfActive,
     );
   }
 }

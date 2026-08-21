@@ -3,7 +3,7 @@ import 'package:di_cqur/service/sim_sms_service.dart';
 import 'package:di_cqur/ui/widgets/custom_top_snack_bar.dart';
 import 'package:di_cqur/utils/app_exports.dart';
 import 'package:di_cqur/utils/panel_user_data_reader.dart';
-import 'package:di_cqur/views/settings/show_panel_user_list.dart';
+import 'package:di_cqur/ui/screens/show_panel_user/show_panel_user_list.dart';
 import 'package:intl/intl.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../../constants/dropdowns_list.dart';
@@ -15,6 +15,7 @@ import '../../repository/panel_user_repository.dart';
 import '../../repository/sim_details_repo.dart';
 import '../../repository/site_repo.dart';
 import '../../repository/user_repo.dart';
+
 part 'panel_user_setting_state.dart';
 
 class PanelUserCubit extends Cubit<PanelUserState> {
@@ -27,6 +28,7 @@ class PanelUserCubit extends Cubit<PanelUserState> {
   final PanelCodeWindowRepository windowRepository =
       PanelCodeWindowRepository();
   final String simNumber = '';
+
   PanelUserCubit(this.commandLogCubit) : super(PanelUserInitial());
 
   // ─────────────────────────────────────────────────────────────────
@@ -179,6 +181,7 @@ class PanelUserCubit extends Cubit<PanelUserState> {
       await repository.insertUser(blankUser);
     }
   }
+
   // Future<void> loadUsers(String simNumber) async {
   //   debugPrint("loadUsers called with simNumber: $simNumber");
   //
@@ -354,7 +357,8 @@ class PanelUserCubit extends Cubit<PanelUserState> {
       final updatedUsers = await repository.getAllUsersBySimNumber(simNumber);
       AppSnackBar.show(
         context,
-        message: "User fetch request sent successfully. Please wait for the panel response.",
+        message:
+            "User fetch request sent successfully. Please wait for the panel response.",
         type: SnackType.success,
       );
       emit(PanelUserLoaded(updatedUsers));
@@ -395,7 +399,9 @@ class PanelUserCubit extends Cubit<PanelUserState> {
         await repository.insertUser(user);
       }
 
-      debugPrint("save all users ${users.length} users [$paddedCode]: $command");
+      debugPrint(
+        "save all users ${users.length} users [$paddedCode]: $command",
+      );
       await addCommandLogs(simNumber, "${users.length} users)", "SUCCESS", 1);
 
       final updatedUsers = await repository.getAllUsersBySimNumber(simNumber);
@@ -517,7 +523,6 @@ class PanelUserCubit extends Cubit<PanelUserState> {
         ),
       );
 
-
       await addCommandLogs(
         simNumber,
         "ADD_PANEL_USERS_BULK → DB INSERT (${users.length} users)",
@@ -527,7 +532,9 @@ class PanelUserCubit extends Cubit<PanelUserState> {
 
       final updatedUsers = await repository.getAllUsersBySimNumber(simNumber);
       emit(PanelUserLoaded(updatedUsers));
-      final String formattedTime = DateFormat('hh:mm:ss a').format(DateTime.now());
+      final String formattedTime = DateFormat(
+        'hh:mm:ss a',
+      ).format(DateTime.now());
       PanelUserUpdateService().notifyUserUpdated(
         userIndex: getCode,
         updatedTime: formattedTime,

@@ -1,12 +1,7 @@
-import 'package:di_cqur/constants/text_containts.dart'; // Ensure correct path
+import 'package:di_cqur/constants/text_constants.dart';
+import 'package:di_cqur/cubits/site/site_cubit.dart';
 import 'package:di_cqur/utils/app_exports.dart';
 import 'package:di_cqur/views/settings/site_settings_details.dart';
-import 'package:di_cqur/views/settings/zone_setting.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:page_transition/page_transition.dart';
-import '../../cubits/site/site_cubit.dart';
 import 'add_device_form.dart';
 
 class DeviceSettings extends StatefulWidget {

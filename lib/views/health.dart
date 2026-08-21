@@ -1,5 +1,6 @@
 import 'package:another_telephony/telephony.dart';
-import 'package:di_cqur/utils/country_code_clener.dart';
+import 'package:di_cqur/utils/app_exports.dart';
+import 'package:di_cqur/utils/country_code_cleaner.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -10,7 +11,7 @@ import '../cubits/site/site_cubit.dart';
 import '../db/db_model/device_status_model.dart';
 import '../repository/user_repo.dart';
 import '../utils/formate_date_time.dart';
-import 'health_details.dart';
+import '../ui/screens/health_details/health_details.dart';
 
 class HealthScreen extends StatefulWidget {
   const HealthScreen({super.key});
@@ -68,27 +69,15 @@ class _HealthScreenState extends State<HealthScreen> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    return Scaffold(
-      backgroundColor: colors.surfaceVariant.withOpacity(0.2), // Premium background
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: Text(
-          'Device Health',
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-            color: colors.onSurface,
-            letterSpacing: 0.5,
-          ),
-        ),
-        elevation: 0,
-        backgroundColor: Colors.transparent,
-        centerTitle: true,
-      ),
+    return CustomScaffold(
+      title: 'Device Health',
+      showBackButton: false,
       body: BlocBuilder<SiteCubit, SiteState>(
         builder: (context, siteState) {
           if (siteState is SiteLoading) {
-            return const Center(child: CircularProgressIndicator(strokeWidth: 3));
+            return const Center(
+              child: CircularProgressIndicator(strokeWidth: 3),
+            );
           }
 
           if (siteState is SiteError) {
@@ -97,14 +86,17 @@ class _HealthScreenState extends State<HealthScreen> {
 
           if (siteState is SiteLoaded) {
             final sites = [...siteState.sites];
-            final enabledSite = sites.where((site) => site.isEnable == 1).toList();
+            final enabledSite = sites
+                .where((site) => site.isEnable == 1)
+                .toList();
 
             if (sites.isEmpty) {
               return _buildEmptyState(
                 colors: colors,
                 icon: Icons.health_and_safety_outlined,
                 title: 'No Devices Found',
-                subtitle: 'Add a device to start monitoring its health and status.',
+                subtitle:
+                    'Add a device to start monitoring its health and status.',
                 iconColor: Colors.blue,
               );
             }
@@ -137,10 +129,16 @@ class _HealthScreenState extends State<HealthScreen> {
 
                 // Step 3: sort sites by priority + date
                 enabledSite.sort((a, b) {
-                  final aStatus = statusMap[cleanPhoneNumber(a.simNumber)] ?? DeviceStatus.empty();
-                  final bStatus = statusMap[cleanPhoneNumber(b.simNumber)] ?? DeviceStatus.empty();
+                  final aStatus =
+                      statusMap[cleanPhoneNumber(a.simNumber)] ??
+                      DeviceStatus.empty();
+                  final bStatus =
+                      statusMap[cleanPhoneNumber(b.simNumber)] ??
+                      DeviceStatus.empty();
 
-                  final priorityCompare = getDevicePriority(aStatus).compareTo(getDevicePriority(bStatus));
+                  final priorityCompare = getDevicePriority(
+                    aStatus,
+                  ).compareTo(getDevicePriority(bStatus));
 
                   // If same priority → sort by latest date
                   if (priorityCompare == 0) {
@@ -150,12 +148,19 @@ class _HealthScreenState extends State<HealthScreen> {
                 });
 
                 return ListView.builder(
-                  padding: const EdgeInsets.only(left: 16, right: 16, top: 12, bottom: 120),
+                  padding: const EdgeInsets.only(
+                    left: 16,
+                    right: 16,
+                    top: 12,
+                    bottom: 120,
+                  ),
                   physics: const BouncingScrollPhysics(),
                   itemCount: enabledSite.length,
                   itemBuilder: (context, index) {
                     final site = enabledSite[index];
-                    final deviceStatus = statusMap[cleanPhoneNumber(site.simNumber)] ?? DeviceStatus.empty();
+                    final deviceStatus =
+                        statusMap[cleanPhoneNumber(site.simNumber)] ??
+                        DeviceStatus.empty();
 
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 16.0),
@@ -230,13 +235,21 @@ class _HealthScreenState extends State<HealthScreen> {
             const SizedBox(height: 32),
             Text(
               title,
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: colors.onSurface),
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: colors.onSurface,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 12),
             Text(
               subtitle,
-              style: TextStyle(fontSize: 15, color: colors.onSurfaceVariant, height: 1.5),
+              style: TextStyle(
+                fontSize: 15,
+                color: colors.onSurfaceVariant,
+                height: 1.5,
+              ),
               textAlign: TextAlign.center,
             ),
           ],
@@ -252,7 +265,14 @@ class _HealthScreenState extends State<HealthScreen> {
         children: [
           const Icon(Icons.error_outline, size: 48, color: Colors.redAccent),
           const SizedBox(height: 16),
-          Text('Error loading health data.', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: colors.onSurface)),
+          Text(
+            'Error loading health data.',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: colors.onSurface,
+            ),
+          ),
           const SizedBox(height: 8),
           Text(message, style: TextStyle(color: colors.onSurfaceVariant)),
         ],
@@ -291,12 +311,12 @@ class _HealthCard extends StatelessWidget {
         color: colors.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: colors.outlineVariant.withOpacity(0.6),
+          color: colors.outlineVariant.commonOpacity(0.6),
           width: 1.0,
         ),
         boxShadow: [
           BoxShadow(
-            color: colors.shadow.withOpacity(0.04),
+            color: colors.shadow.commonOpacity(0.04),
             blurRadius: 15,
             offset: const Offset(0, 5),
           ),
@@ -309,10 +329,7 @@ class _HealthCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Colored Left Border Indicator based on Health Priority
-              Container(
-                width: 6,
-                color: deviceHealth.color,
-              ),
+              Container(width: 6, color: deviceHealth.color),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
@@ -338,7 +355,7 @@ class _HealthCard extends StatelessWidget {
                           ),
                           Icon(
                             Icons.chevron_right_rounded,
-                            color: colors.onSurfaceVariant.withOpacity(0.5),
+                            color: colors.onSurfaceVariant.commonOpacity(0.5),
                             size: 24,
                           ),
                         ],
@@ -352,21 +369,33 @@ class _HealthCard extends StatelessWidget {
                         runSpacing: 8,
                         children: [
                           _buildBadge(info.label, info.icon, info.color),
-                          _buildBadge(deviceHealth.label, deviceHealth.icon, deviceHealth.color),
+                          _buildBadge(
+                            deviceHealth.label,
+                            deviceHealth.icon,
+                            deviceHealth.color,
+                          ),
                         ],
                       ),
 
                       const SizedBox(height: 16),
-                      Divider(height: 1, color: colors.outlineVariant.withOpacity(0.3)),
+                      Divider(
+                        height: 1,
+                        color: colors.outlineVariant.commonOpacity(0.3),
+                      ),
                       const SizedBox(height: 12),
 
                       // Footer: Timestamp
                       Row(
                         children: [
-                          Icon(Icons.access_time_rounded, size: 14, color: colors.onSurfaceVariant),
+                          Icon(
+                            Icons.access_time_rounded,
+                            size: 14,
+                            color: colors.onSurfaceVariant,
+                          ),
                           const SizedBox(width: 6),
                           Text(
-                            device.receivedAt == "NA" || device.receivedAt.isEmpty
+                            device.receivedAt == "NA" ||
+                                    device.receivedAt.isEmpty
                                 ? "No data received"
                                 : "Updated: ${formatDateOnly(dateTime['date'] ?? '')} at ${dateTime['time'] ?? ''}",
                             style: TextStyle(
@@ -392,9 +421,9 @@ class _HealthCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.commonOpacity(0.1),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withOpacity(0.2)),
+        border: Border.all(color: color.commonOpacity(0.2)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

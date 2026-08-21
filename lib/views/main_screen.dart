@@ -1,18 +1,14 @@
+import 'package:di_cqur/ui/screens/devices/devices_screen.dart';
 import 'package:di_cqur/views/health.dart';
 import 'package:di_cqur/views/settings.dart';
 import 'package:flutter/material.dart';
-
 import '../widget/custome_bottom_navigation_bar.dart';
-import 'alarms.dart';
-import 'devices.dart';
+import '../ui/screens/alarms/alarms_screen.dart';
 
 class MainScreen extends StatefulWidget {
   final int initialIndex;
 
-  const MainScreen({
-    super.key,
-    this.initialIndex = 0,
-  });
+  const MainScreen({super.key, this.initialIndex = 0});
 
   @override
   State<MainScreen> createState() => _MainScreenState();
@@ -28,8 +24,8 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   static final List<Widget> _widgetOptions = <Widget>[
-    Devices(),
-    Alarms(),
+    DevicesScreen(),
+    AlarmsScreen(),
     HealthScreen(),
     Settings(),
   ];
@@ -60,4 +56,3 @@ class _MainScreenState extends State<MainScreen> {
     );
   }
 }
-

@@ -169,7 +169,7 @@ class _ChangePasscodePageState extends State<ChangePasscodePage> {
         return;
       }
 
-     await cubit.changePasscode(widget.simNumber, newPasscode);
+      await cubit.changePasscode(widget.simNumber, newPasscode);
       //await _saveToLocalStorage(newPasscode);
       await SiteRepository().updatePanelPinBySim(widget.simNumber, newPasscode);
       await PasscodeService().savePasscode(widget.simNumber, newPasscode);
@@ -353,45 +353,48 @@ class _ChangePasscodePageState extends State<ChangePasscodePage> {
                     if (event.logicalKey == LogicalKeyboardKey.backspace &&
                         controllers[index].text.isEmpty &&
                         index > 0) {
-                      FocusScope.of(context).requestFocus(focusNodes[index - 1]);
+                      FocusScope.of(
+                        context,
+                      ).requestFocus(focusNodes[index - 1]);
                     }
                   },
                   child: TextField(
                     controller: controllers[index],
                     focusNode: focusNodes[index],
-                  obscureText: !isVisible,
-                  keyboardType: TextInputType.number,
-                  textAlign: TextAlign.center,
-                  maxLength: 1,
-                  cursorRadius: Radius.circular(20),
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-
-                  decoration: InputDecoration(
-                    counterText: '',
-                    border: OutlineInputBorder(
-                      borderSide: BorderSide(width: 0),
+                    obscureText: !isVisible,
+                    keyboardType: TextInputType.number,
+                    textAlign: TextAlign.center,
+                    maxLength: 1,
+                    cursorRadius: Radius.circular(20),
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
                     ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide(
-                        color: isDark
-                            ? iconColor.commonOpacity(0.2)
-                            : iconColor.commonOpacity(0.1),
+
+                    decoration: InputDecoration(
+                      counterText: '',
+                      border: OutlineInputBorder(
+                        borderSide: BorderSide(width: 0),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: BorderSide(
+                          color: isDark
+                              ? iconColor.commonOpacity(0.2)
+                              : iconColor.commonOpacity(0.1),
+                        ),
                       ),
                     ),
+                    onChanged: (value) {
+                      if (value.length == 1 && index < 3) {
+                        focusNodes[index + 1].requestFocus();
+                      }
+                      setState(() {});
+                    },
                   ),
-                  onChanged: (value) {
-                    if (value.length == 1 && index < 3) {
-                      focusNodes[index + 1].requestFocus();
-                    }
-                    setState(() {});
-                  },
                 ),
               ),
-            ));
+            );
           }),
         ),
       ],
@@ -426,300 +429,270 @@ class _ChangePasscodePageState extends State<ChangePasscodePage> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: AppBarTitleWithSubtitle(
-          title: "Change Passcode",
-          subtitle: widget.siteName,
-        ),
-        // const Text(
-        //   "Change Passcode",
-        //   style: TextStyle(fontWeight: FontWeight.w600),
-        // ),
-        elevation: 0,
-        centerTitle: true,
-      ),
-      body: SafeArea(
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: isDark
-                  ? [const Color(0xFF1E1E1E), const Color(0xFF121212)]
-                  : [Colors.blue.shade50, Colors.purple.shade50, Colors.white],
-            ),
-          ),
-          child: Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    children: [
-                      // Big Logo Section
-                      Container(
-                        margin: const EdgeInsets.symmetric(vertical: 20),
-                        child: Column(
-                          children: [
-                            Container(
-                              width: 120,
-                              height: 120,
-                              decoration: BoxDecoration(
+    return CustomScaffold(
+      title: "Change Passcode",
+      subtitle: widget.siteName,
+      centerTitle: false,
+      body: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                children: [
+                  // Big Logo Section
+                  Container(
+                    margin: const EdgeInsets.symmetric(vertical: 20),
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 120,
+                          height: 120,
+                          decoration: BoxDecoration(
+                            color: isDark ? Colors.white60 : Colors.blueAccent,
+                            // gradient: LinearGradient(
+                            //   colors: isDark
+                            //       ? [Colors.white6]
+                            //       : [Colors.purple.shade400, Colors.blue.shade500],
+                            //   begin: Alignment.topLeft,
+                            //   end: Alignment.bottomRight,
+                            // ),
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
                                 color: isDark
-                                    ? Colors.white60
-                                    : Colors.blueAccent,
-                                // gradient: LinearGradient(
-                                //   colors: isDark
-                                //       ? [Colors.white6]
-                                //       : [Colors.purple.shade400, Colors.blue.shade500],
-                                //   begin: Alignment.topLeft,
-                                //   end: Alignment.bottomRight,
-                                // ),
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: isDark
-                                        ? Colors.white60.commonOpacity(0.3)
-                                        : Colors.blueAccent.commonOpacity(0.4),
-                                    blurRadius: 20,
-                                    spreadRadius: 5,
-                                    offset: const Offset(0, 8),
+                                    ? Colors.white60.commonOpacity(0.3)
+                                    : Colors.blueAccent.commonOpacity(0.4),
+                                blurRadius: 20,
+                                spreadRadius: 5,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
+                          ),
+                          child: Icon(
+                            Icons.pin_rounded,
+                            color: isDark ? Colors.blueAccent : Colors.white,
+                            size: 60,
+                          ),
+                        ),
+                        16.verticalSpace,
+                        Text(
+                          "4-Digit Passcode",
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? Colors.white : Colors.blueAccent,
+                          ),
+                        ),
+                        4.verticalSpace,
+                        Text(
+                          "Enter a 4-digit passcode to secure your account",
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: isDark
+                                ? Colors.grey.shade400
+                                : Colors.grey.shade600,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  10.verticalSpace,
+
+                  // Main Card
+                  Card(
+                    elevation: 1,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        children: [
+                          // Current Passcode
+                          _buildPasscodeInputRow(
+                            controllers: _currentControllers,
+                            focusNodes: _currentFocusNodes,
+                            isVisible: _isCurrentVisible,
+                            label: "Current Passcode",
+                            icon: Icons.lock_open_rounded,
+                            iconColor: theme.colorScheme.primary,
+                          ),
+
+                          10.verticalSpace,
+
+                          // New Passcode
+                          _buildPasscodeInputRow(
+                            controllers: _newControllers,
+                            focusNodes: _newFocusNodes,
+                            isVisible: _isNewVisible,
+                            label: "New Passcode",
+                            icon: Icons.fingerprint,
+                            iconColor: Colors.purple.shade700,
+                          ),
+                          10.verticalSpace,
+
+                          // Confirm New Passcode
+                          _buildPasscodeInputRow(
+                            controllers: _confirmControllers,
+                            focusNodes: _confirmFocusNodes,
+                            isVisible: _isConfirmVisible,
+                            label: "Confirm Passcode",
+                            icon: Icons.lock_clock,
+                            iconColor: Colors.green.shade700,
+                          ),
+
+                          // Match indicator
+                          if (_areAllNewFieldsFilled() &&
+                              _areAllConfirmFieldsFilled())
+                            Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    _getNewPasscode() == _getConfirmPasscode()
+                                        ? Icons.check_circle
+                                        : Icons.error,
+                                    size: 16,
+                                    color:
+                                        _getNewPasscode() ==
+                                            _getConfirmPasscode()
+                                        ? Colors.green
+                                        : Colors.red,
+                                  ),
+                                  4.verticalSpace,
+                                  Text(
+                                    _getNewPasscode() == _getConfirmPasscode()
+                                        ? "Passcodes match"
+                                        : "Passcodes do not match",
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color:
+                                          _getNewPasscode() ==
+                                              _getConfirmPasscode()
+                                          ? Colors.green
+                                          : Colors.red,
+                                      fontWeight: FontWeight.w500,
+                                    ),
                                   ),
                                 ],
                               ),
-                              child: Icon(
-                                Icons.pin_rounded,
-                                color: isDark
-                                    ? Colors.blueAccent
-                                    : Colors.white,
-                                size: 60,
+                            ),
+
+                          24.verticalSpace,
+
+                          // Security Note
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? Colors.orange.commonOpacity(0.1)
+                                  : Colors.orange.shade50,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: Colors.orange.shade200,
+                                width: 1,
                               ),
                             ),
-                            16.verticalSpace,
-                            Text(
-                              "4-Digit Passcode",
-                              style: theme.textTheme.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: isDark
-                                    ? Colors.white
-                                    : Colors.blueAccent,
-                              ),
-                            ),
-                            4.verticalSpace,
-                            Text(
-                              "Enter a 4-digit passcode to secure your account",
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: isDark
-                                    ? Colors.grey.shade400
-                                    : Colors.grey.shade600,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      10.verticalSpace,
-
-                      // Main Card
-                      Card(
-                        elevation: 1,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(24),
-                        ),
-                        color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-                        child: Padding(
-                          padding: const EdgeInsets.all(20),
-                          child: Column(
-                            children: [
-                              // Current Passcode
-                              _buildPasscodeInputRow(
-                                controllers: _currentControllers,
-                                focusNodes: _currentFocusNodes,
-                                isVisible: _isCurrentVisible,
-                                label: "Current Passcode",
-                                icon: Icons.lock_open_rounded,
-                                iconColor: theme.colorScheme.primary,
-                              ),
-
-                              10.verticalSpace,
-
-                              // New Passcode
-                              _buildPasscodeInputRow(
-                                controllers: _newControllers,
-                                focusNodes: _newFocusNodes,
-                                isVisible: _isNewVisible,
-                                label: "New Passcode",
-                                icon: Icons.fingerprint,
-                                iconColor: Colors.purple.shade700,
-                              ),
-                              10.verticalSpace,
-
-                              // Confirm New Passcode
-                              _buildPasscodeInputRow(
-                                controllers: _confirmControllers,
-                                focusNodes: _confirmFocusNodes,
-                                isVisible: _isConfirmVisible,
-                                label: "Confirm Passcode",
-                                icon: Icons.lock_clock,
-                                iconColor: Colors.green.shade700,
-                              ),
-
-                              // Match indicator
-                              if (_areAllNewFieldsFilled() &&
-                                  _areAllConfirmFieldsFilled())
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 8),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Icon(
-                                        _getNewPasscode() ==
-                                                _getConfirmPasscode()
-                                            ? Icons.check_circle
-                                            : Icons.error,
-                                        size: 16,
-                                        color:
-                                            _getNewPasscode() ==
-                                                _getConfirmPasscode()
-                                            ? Colors.green
-                                            : Colors.red,
-                                      ),
-                                      4.verticalSpace,
-                                      Text(
-                                        _getNewPasscode() ==
-                                                _getConfirmPasscode()
-                                            ? "Passcodes match"
-                                            : "Passcodes do not match",
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          color:
-                                              _getNewPasscode() ==
-                                                  _getConfirmPasscode()
-                                              ? Colors.green
-                                              : Colors.red,
-                                          fontWeight: FontWeight.w500,
-                                        ),
-                                      ),
-                                    ],
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.security_rounded,
+                                  color: Colors.orange.shade700,
+                                  size: 20,
+                                ),
+                                8.horizontalSpace,
+                                Expanded(
+                                  child: Text(
+                                    "Use a 4-digit passcode that's easy to remember but hard for others to guess. Avoid sequential numbers (1234) or repeated digits (1111).",
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: isDark
+                                          ? Colors.grey.shade300
+                                          : Colors.grey.shade700,
+                                      height: 1.4,
+                                    ),
                                   ),
                                 ),
-
-                              24.verticalSpace,
-
-                              // Security Note
-                              Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: isDark
-                                      ? Colors.orange.commonOpacity(0.1)
-                                      : Colors.orange.shade50,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: Colors.orange.shade200,
-                                    width: 1,
-                                  ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      Icons.security_rounded,
-                                      color: Colors.orange.shade700,
-                                      size: 20,
-                                    ),
-                                    8.horizontalSpace,
-                                    Expanded(
-                                      child: Text(
-                                        "Use a 4-digit passcode that's easy to remember but hard for others to guess. Avoid sequential numbers (1234) or repeated digits (1111).",
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: isDark
-                                              ? Colors.grey.shade300
-                                              : Colors.grey.shade700,
-                                          height: 1.4,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
+                        ],
                       ),
-
-                      10.verticalSpace,
-                      // Change Passcode Button
-
-                      // // Forgot Passcode
-                      // TextButton(
-                      //   onPressed: _showForgotPasscodeDialog,
-                      //   child: Text(
-                      //     "Forgot Passcode?",
-                      //     style: TextStyle(
-                      //       color: isDark ? Colors.purple.shade300 : Colors.purple.shade700,
-                      //       fontSize: 14,
-                      //     ),
-                      //   ),
-                      // ),
-                    ],
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 56,
-
-                  child: ElevatedButton(
-                    onPressed: _isSaving ? null : _changePasscode,
-                    style: ElevatedButton.styleFrom(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      // elevation: 2,
-                      // backgroundColor: Colors.purple.shade600,
-                      // foregroundColor: Colors.white,
                     ),
-                    child: _isSaving
-                        ? Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              SizedBox(
-                                width: 24,
-                                height: 24,
-                                child: CircularProgressIndicator(
-                                  color: Colors.white,
-                                  strokeWidth: 2,
-                                ),
-                              ),
-                              12.horizontalSpace,
-                              const Text("Changing Passcode..."),
-                            ],
-                          )
-                        : Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.pin_rounded),
-                              10.horizontalSpace,
-                              Text(
-                                "Change Passcode",
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
                   ),
-                ),
+
+                  10.verticalSpace,
+                  // Change Passcode Button
+
+                  // // Forgot Passcode
+                  // TextButton(
+                  //   onPressed: _showForgotPasscodeDialog,
+                  //   child: Text(
+                  //     "Forgot Passcode?",
+                  //     style: TextStyle(
+                  //       color: isDark ? Colors.purple.shade300 : Colors.purple.shade700,
+                  //       fontSize: 14,
+                  //     ),
+                  //   ),
+                  // ),
+                ],
               ),
-              20.verticalSpace,
-            ],
+            ),
           ),
-        ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: SizedBox(
+              width: double.infinity,
+              height: 56,
+
+              child: ElevatedButton(
+                onPressed: _isSaving ? null : _changePasscode,
+                style: ElevatedButton.styleFrom(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  // elevation: 2,
+                  // backgroundColor: Colors.purple.shade600,
+                  // foregroundColor: Colors.white,
+                ),
+                child: _isSaving
+                    ? Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          ),
+                          12.horizontalSpace,
+                          const Text("Changing Passcode..."),
+                        ],
+                      )
+                    : Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.pin_rounded),
+                          10.horizontalSpace,
+                          Text(
+                            "Change Passcode",
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+            ),
+          ),
+          20.verticalSpace,
+        ],
       ),
     );
   }

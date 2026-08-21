@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:di_cqur/repository/zone_label_repo.dart';
-import 'package:di_cqur/db/db_model/settings_model/zoneMasterModel.dart';
+import 'package:di_cqur/db/db_model/settings_model/zone_master_model.dart';
 
 part 'zone_label_state.dart';
 

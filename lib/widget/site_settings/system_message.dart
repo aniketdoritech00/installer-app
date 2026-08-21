@@ -1,5 +1,6 @@
+import 'package:di_cqur/utils/app_confirmation_popup.dart';
 import 'package:di_cqur/cubits/zone_label/zone_label_cubit.dart';
-import 'package:di_cqur/db/db_model/settings_model/zoneMasterModel.dart';
+import 'package:di_cqur/db/db_model/settings_model/zone_master_model.dart';
 import 'package:di_cqur/utils/app_exports.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -96,68 +97,14 @@ class _SendSystemMessagePageState extends State<SendSystemMessagePage> {
     }
 
     // Show confirmation dialog
-    final confirm = await showDialog<bool>(
+    final confirm = await showAppConfirmationDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Send System Message'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildConfirmRow(
-              'Zone',
-              '$selectedZoneLabel (Zone $selectedZoneIndex)',
-            ),
-            8.verticalSpace,
-            _buildConfirmRow('Message', _messageController.text),
-            8.verticalSpace,
-            _buildConfirmRow('SMS Parts', '$_smsCount message(s)'),
-            8.verticalSpace,
-            _buildConfirmRow('Characters', '$_charCount / $_maxChars'),
-            16.verticalSpace,
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: colorScheme.primary.withOpacity(0.08),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.info_outline,
-                    color: colorScheme.primary,
-                    size: 20,
-                  ),
-                  8.horizontalSpace,
-                  Expanded(
-                    child: Text(
-                      'This System will be sent to the selected zone immediately.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: colorScheme.primary,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('CANCEL'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: colorScheme.primary,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('SEND ALERT'),
-          ),
-        ],
-      ),
+      title: 'Send System Message',
+      message:
+          'Are you sure you want to send this system message to $selectedZoneLabel (Zone $selectedZoneIndex)?',
+      okText: 'Send Message',
+      cancelText: 'Cancel',
+      icon: Icons.campaign_rounded,
     );
 
     if (confirm != true) return;

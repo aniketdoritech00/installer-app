@@ -40,6 +40,23 @@ class AppPreferences {
     await prefs.remove(phone);
   }
 
+  static Future<void> setSyncStartTime(String phone, String value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('sync_start_time_$phone', value);
+  }
 
+  static Future<String?> getSyncStartTime(String phone) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('sync_start_time_$phone');
+  }
 
+  static Future<void> setUpdatedUserGroups(String phone, String json) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('updated_user_groups_$phone', json);
+  }
+
+  static Future<String?> getUpdatedUserGroups(String phone) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('updated_user_groups_$phone');
+  }
 }

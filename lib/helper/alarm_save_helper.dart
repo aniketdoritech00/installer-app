@@ -2,6 +2,11 @@ import 'dart:typed_data';
 
 import 'package:di_cqur/cubits/alarm/alarm_cubit.dart';
 import 'package:di_cqur/cubits/controls/controls_cubit.dart';
+import 'package:di_cqur/cubits/zone_label/zone_label_cubit.dart';
+import 'package:di_cqur/db/db_model/settings_model/zone_master_model.dart';
+import 'package:di_cqur/model/alarm_model.dart';
+import 'package:di_cqur/repository/site_repo.dart';
+import 'package:di_cqur/repository/zone_label_repo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
@@ -21,6 +26,7 @@ class AlarmControl {
     String phone, {
     ControlCubit? controlCubit,
     AlarmCubit? alarmCubit,
+    ZoneCubit? zoneCubit,
     bool isBackground = false,
   }) async {
     debugPrint("═══════════════════════════════════════");
@@ -65,6 +71,81 @@ class AlarmControl {
         await AlarmRepository.insertAlert(body, phone);
         debugPrint("Alert saved successfully");
 
+        // --- NEW: Update Zone Status in DB by matching Operator Label ---
+        try {
+          final alert = DigitalAlertModel.parse(
+            body.toString(),
+            phone.toString(),
+          );
+          if (alert.eventType.toUpperCase().contains("ALARM")) {
+            final site = await SiteRepository().getByPhone(phone);
+            if (site != null && site.id != null) {
+              final zones = await ZoneService().getAllZonesBySiteId(site.id!);
+              final op = alert.operator.trim().toUpperCase();
+
+              bool updated = false;
+              for (var zone in zones) {
+                final wiredLabel = (zone.zoneLabel ?? '').trim().toUpperCase();
+                final rfLabel = (zone.zoneRfLabel ?? '').trim().toUpperCase();
+
+                if (op == wiredLabel && wiredLabel.isNotEmpty) {
+                  await ZoneService().upsertZone(
+                    zone.copyWith(isActive: false),
+                  );
+                  updated = true;
+                  debugPrint(
+                    "Matched Wired Zone ${zone.zoneIndex} via Label: $wiredLabel",
+                  );
+                } else if (op == rfLabel && rfLabel.isNotEmpty) {
+                  await ZoneService().upsertZone(
+                    zone.copyWith(isRfActive: false),
+                  );
+                  updated = true;
+                  debugPrint(
+                    "Matched RF Zone ${zone.zoneIndex} via Label: $rfLabel",
+                  );
+                }
+              }
+
+              if (!updated) {
+                // Fallback to index-based if label doesn't match directly
+                final zoneMatch = RegExp(
+                  r'Zone\s*(\d+)',
+                  caseSensitive: false,
+                ).firstMatch(alert.operator);
+                if (zoneMatch != null) {
+                  final zoneIndex = int.tryParse(zoneMatch.group(1) ?? '');
+                  if (zoneIndex != null) {
+                    final zone = zones.firstWhere(
+                      (z) => z.zoneIndex == zoneIndex,
+                      orElse: () => ZoneMasterModel(
+                        siteId: site.id,
+                        zoneIndex: zoneIndex,
+                      ),
+                    );
+                    bool isRf = alert.operator.toUpperCase().contains("RF");
+                    final updatedZone = isRf
+                        ? zone.copyWith(isRfActive: false)
+                        : zone.copyWith(isActive: false);
+                    await ZoneService().upsertZone(updatedZone);
+                    updated = true;
+                    debugPrint(
+                      "Updated Zone $zoneIndex via Index Fallback (${isRf ? 'RF' : 'Wired'})",
+                    );
+                  }
+                }
+              }
+
+              if (updated && zoneCubit != null) {
+                zoneCubit.loadZones(site.id!);
+              }
+            }
+          }
+        } catch (e) {
+          debugPrint("Failed to update zone status from alarm: $e");
+        }
+        // -------------------------------------
+
         debugPrint("Triggering device control...");
         DeviceControl().deviceControlFun(
           'Panic',
@@ -79,6 +160,26 @@ class AlarmControl {
         debugPrint("System reset configuration message: $body");
         final id = await AlarmRepository.updateAlertAknowledgedByPhone(phone);
         await alarmCubit?.loadAlerts(id: id);
+
+        // --- NEW: Reset all zones to NORMAL ---
+        try {
+          final site = await SiteRepository().getByPhone(phone);
+          if (site != null && site.id != null) {
+            final zones = await ZoneService().getAllZonesBySiteId(site.id!);
+            final updatedZones = zones
+                .map((z) => z.copyWith(isActive: true, isRfActive: true))
+                .toList();
+            await ZoneService().upsertZones(updatedZones);
+            debugPrint("Reset all zones to NORMAL for site ${site.id}");
+            if (zoneCubit != null) {
+              zoneCubit.loadZones(site.id!);
+            }
+          }
+        } catch (e) {
+          debugPrint("Failed to reset zone statuses: $e");
+        }
+        // --------------------------------------
+
         debugPrint("HANDLE ALARM RESET");
       }
     } catch (e, stackTrace) {

@@ -8,8 +8,13 @@ import 'biometric_authentication.dart';
 
 class AuthGatewayScreen extends StatefulWidget {
   final VoidCallback onAuthSuccess;
+  final bool isFirstIn;
 
-  const AuthGatewayScreen({super.key, required this.onAuthSuccess});
+  const AuthGatewayScreen({
+    super.key,
+    required this.onAuthSuccess,
+    this.isFirstIn = false,
+  });
 
   @override
   State<AuthGatewayScreen> createState() => _AuthGatewayScreenState();
@@ -21,6 +26,7 @@ class _AuthGatewayScreenState extends State<AuthGatewayScreen> {
   bool _loading = true;
   bool _manualPasscodeMode = false; // Tracks if user clicked "Use Passcode"
   bool _isBiometricAvailable = false;
+
   @override
   void initState() {
     super.initState();
@@ -151,6 +157,7 @@ class _AuthGatewayScreenState extends State<AuthGatewayScreen> {
           PasscodeScreen(
             storedPasscode: _storedPasscode,
             //isSetupMode: false,
+            isFirstIn: widget.isFirstIn,
             onSuccess: widget.onAuthSuccess,
           ),
 

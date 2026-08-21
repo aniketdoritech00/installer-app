@@ -1,7 +1,7 @@
 import 'package:di_cqur/cubits/controls/controls_cubit.dart';
 import 'package:di_cqur/cubits/zone_label/zone_label_cubit.dart';
 import 'package:di_cqur/utils/app_exports.dart';
-import '../../../db/db_model/settings_model/zoneMasterModel.dart';
+import '../../../db/db_model/settings_model/zone_master_model.dart';
 import '../../../db/db_model/settings_model/zone_property_config_model.dart';
 import '../../../repository/zone_property_config_repo.dart';
 
@@ -210,20 +210,21 @@ class _ZonePropertySettingPageState extends State<ZonePropertySettingPage> {
               if (state is ZoneLoading || !_configsLoaded) {
                 return const Center(child: CircularProgressIndicator());
               }
-        
+
               if (state is! ZoneLoaded) {
                 return const SizedBox();
               }
-        
+
               // ── SORTED ZONES ──────────────────────────────────────────
-              final zones = List<ZoneMasterModel>.from(state.zones)
-                ..sort((a, b) => (a.zoneIndex ?? 0).compareTo(b.zoneIndex ?? 0));
-        
+              final zones = List<ZoneMasterModel>.from(
+                state.zones,
+              )..sort((a, b) => (a.zoneIndex ?? 0).compareTo(b.zoneIndex ?? 0));
+
               // ── ACTIVE ZONES ONLY ─────────────────────────────────────
               final activeZones = zones
                   .where((z) => (z.isActive ?? false))
                   .toList();
-        
+
               if (activeZones.isEmpty) {
                 return Center(
                   child: Column(
@@ -245,7 +246,7 @@ class _ZonePropertySettingPageState extends State<ZonePropertySettingPage> {
                   ),
                 );
               }
-        
+
               final commandPreview = _buildFullCommand(activeZones);
               return DefaultTabController(
                 length: 2,
@@ -256,7 +257,7 @@ class _ZonePropertySettingPageState extends State<ZonePropertySettingPage> {
                       padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
                       child: _HeaderCard(zoneCount: activeZones.length),
                     ),
-        
+
                     // 2. Beautiful Pill-Style TabBar Container
                     Container(
                       margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -294,14 +295,14 @@ class _ZonePropertySettingPageState extends State<ZonePropertySettingPage> {
                           fontSize: 13,
                           letterSpacing: 0.5,
                         ),
-        
+
                         // Styling unselected tabs
                         unselectedLabelColor: scheme.onSurfaceVariant,
                         unselectedLabelStyle: const TextStyle(
                           fontWeight: FontWeight.w500,
                           fontSize: 13,
                         ),
-        
+
                         tabs: const [
                           Tab(
                             height: 48,
@@ -329,7 +330,7 @@ class _ZonePropertySettingPageState extends State<ZonePropertySettingPage> {
                       ),
                     ),
                     const SizedBox(height: 12),
-        
+
                     Expanded(
                       child: TabBarView(
                         children: [
@@ -340,7 +341,7 @@ class _ZonePropertySettingPageState extends State<ZonePropertySettingPage> {
                               ...activeZones.map((zone) {
                                 final idx = zone.zoneIndex ?? 0;
                                 final config = _configFor(idx);
-        
+
                                 return _ZoneRow(
                                   zone: zone,
                                   accent: scheme.primary,
@@ -373,7 +374,7 @@ class _ZonePropertySettingPageState extends State<ZonePropertySettingPage> {
                               }),
                             ],
                           ),
-        
+
                           /// RF TAB
                           ListView(
                             padding: const EdgeInsets.all(12),
@@ -381,7 +382,7 @@ class _ZonePropertySettingPageState extends State<ZonePropertySettingPage> {
                               ...activeZones.map((zone) {
                                 final idx = zone.zoneIndex ?? 0;
                                 final config = _configFor(idx);
-        
+
                                 return _ZoneRow(
                                   zone: zone,
                                   accent: Colors.teal,
@@ -411,7 +412,7 @@ class _ZonePropertySettingPageState extends State<ZonePropertySettingPage> {
                         ],
                       ),
                     ),
-        
+
                     Padding(
                       padding: const EdgeInsets.all(12),
                       child: SizedBox(
@@ -1057,7 +1058,7 @@ class _CommandPreviewCard extends StatelessWidget {
 // import 'package:flutter_bloc/flutter_bloc.dart';
 //
 // import '../../../cubits/zone_lable/zone_label_cubit.dart';
-// import '../../../db/db_model/settings_model/zoneMasterModel.dart';
+// import '../../../db/db_model/settings_model/zone_master_model.dart';
 //
 // // ─────────────────────────────────────────────────────────────────────────────
 // // CODE TABLES — from your spec

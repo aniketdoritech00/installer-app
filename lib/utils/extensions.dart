@@ -1,4 +1,4 @@
-import 'app_exports.dart';
+import 'package:di_cqur/utils/app_exports.dart';
 
 extension ColorOpacityExtension on Color {
   Color commonOpacity(double value) {
@@ -24,4 +24,3 @@ extension DimensionsExtension on num {
 
   EdgeInsets get vertical => EdgeInsets.symmetric(vertical: toDouble());
 }
-

@@ -1,25 +1,106 @@
 import 'package:di_cqur/shared_preference/control_status_prefs.dart';
-
-import '../core/app_preferences.dart';
+import '../shared_preference/app_preferences.dart';
 import '../cubits/controls/controls_cubit.dart';
 
 class DeviceControl {
-  final ControlStatusPrefs _prefs = ControlStatusPrefs.instance;
+  void deviceControlFun(
+    String body,
+    String phone, {
+    ControlCubit? controlCubit,
+  }) async {
+    final normalizedPhone = AppPreferences.normalizePhone(phone);
 
-  void deviceControlFun(String body, String phone, {ControlCubit? controlCubit}) async {
-    // Save the SMS/control value to SharedPreferences
-    // await _prefs.saveString(body);
+    // 1. Save to both preference systems for maximum compatibility
+    await AppPreferences.setSystemStatus(normalizedPhone, body);
+    await ControlStatusPrefs.instance.saveString(body);
 
-    await AppPreferences.setSystemStatus(phone, body);
-    print("Saved value to SharedPreferences: $body");
+    final bool isPending = await AppPreferences.get(
+      "${PreferenceKeys.armDisarmPending}_$normalizedPhone",
+      false,
+    );
 
-    // If cubit is passed (foreground), refresh the UI
+    // 2. Detect the new state
+    final upperBody = body.toUpperCase();
+    bool isArmedDisarmedMsg = false;
+    bool? newIsArmed;
+
+    // Detect Wired/RF specifically if possible
+    if (upperBody.contains("WIRED ARMED")) {
+      await AppPreferences.put(
+        '${PreferenceKeys.isArmDisarm}${normalizedPhone}_wired',
+        true,
+      );
+      isArmedDisarmedMsg = true;
+    } else if (upperBody.contains("WIRED DISARMED")) {
+      await AppPreferences.put(
+        '${PreferenceKeys.isArmDisarm}${normalizedPhone}_wired',
+        false,
+      );
+      isArmedDisarmedMsg = true;
+    }
+
+    if (upperBody.contains("RF ARMED")) {
+      await AppPreferences.put(
+        '${PreferenceKeys.isArmDisarm}${normalizedPhone}_rf',
+        true,
+      );
+      isArmedDisarmedMsg = true;
+    } else if (upperBody.contains("RF DISARMED")) {
+      await AppPreferences.put(
+        '${PreferenceKeys.isArmDisarm}${normalizedPhone}_rf',
+        false,
+      );
+      isArmedDisarmedMsg = true;
+    }
+
+    if (upperBody.contains("DISARMED") &&
+        !upperBody.contains("WIRED") &&
+        !upperBody.contains("RF")) {
+      newIsArmed = false;
+      await AppPreferences.put(
+        '${PreferenceKeys.isArmDisarm}$normalizedPhone',
+        false,
+      );
+      isArmedDisarmedMsg = true;
+    } else if (upperBody.contains("ARMED") &&
+        !upperBody.contains("WIRED") &&
+        !upperBody.contains("RF")) {
+      newIsArmed = true;
+      await AppPreferences.put(
+        '${PreferenceKeys.isArmDisarm}$normalizedPhone',
+        true,
+      );
+      isArmedDisarmedMsg = true;
+    }
+
+    // 3. Handle failure/success tracking
+    bool hasFailed = false;
+    if (isPending) {
+      hasFailed = !isArmedDisarmedMsg;
+      await AppPreferences.put(
+        "${PreferenceKeys.armDisarmLastAttemptFailed}_$normalizedPhone",
+        hasFailed,
+      );
+      await AppPreferences.put(
+        "${PreferenceKeys.armDisarmPending}_$normalizedPhone",
+        false,
+      );
+    }
+
+    print(
+      "SMS Processed: $body (Armed: $newIsArmed, Pending: false, Failed: $hasFailed)",
+    );
+
+    // 4. Force immediate UI refresh if cubit is available
     if (controlCubit != null) {
-      print("Refreshing UI via cubit.loadStatus()");
-      await controlCubit.loadStatus();  // Load status from SharedPreferences or backend
-      print(" cubit.loadStatus() completed");
-    } else {
-      print("⚠ Cubit is null (probably background SMS)");
+      await controlCubit.loadStatus(
+        phoneNo: phone,
+        manualIsArmed: newIsArmed,
+        manualIsPending: false,
+        // Direct override to stop loader
+        manualHasFailed: isPending ? hasFailed : null,
+        body: body,
+      );
     }
   }
 }

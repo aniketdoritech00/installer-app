@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AppPreferences {
@@ -92,15 +93,57 @@ class AppPreferences {
     await prefs.remove(_selectedSimSubId);
   }
 
-
-
   // ---------------- REMOVE ----------------
 
   static Future<bool> remove(String key) async {
     return _instance.remove(key);
   }
 
+  static String normalizePhone(String phone) {
+    String clean = phone.replaceAll(RegExp(r'[^0-9]'), '');
+    if (clean.length > 10) {
+      clean = clean.substring(clean.length - 10);
+    }
+    return clean;
+  }
 
+  // ---------------- SYSTEM STATUS (Helper) ----------------
+
+  static Future<void> setSystemStatus(String phone, String status) async {
+    await put('system_status_$phone', status);
+  }
+
+  static Future<String> getSystemStatus(String phone) async {
+    return await get('system_status_$phone', '');
+  }
+
+  static Future<void> clearSystemStatus(String phone) async {
+    await remove('system_status_$phone');
+  }
+
+  static Future<void> setUpdatedUserGroups(String phone, String json) async {
+    await put('updated_user_groups_$phone', json);
+  }
+
+  static Future<String?> getUpdatedUserGroups(String phone) async {
+    return await get('updated_user_groups_$phone', '');
+  }
+
+  static Future<void> addUpdatedUserGroup(
+    String phone,
+    int groupIndex,
+    Map<String, dynamic> data,
+  ) async {
+    final current = await getUpdatedUserGroups(phone);
+    Map<String, dynamic> decoded = {};
+    if (current != null && current.isNotEmpty) {
+      try {
+        decoded = jsonDecode(current);
+      } catch (_) {}
+    }
+    decoded[groupIndex.toString()] = data;
+    await setUpdatedUserGroups(phone, jsonEncode(decoded));
+  }
 }
 
 class PreferenceKeys {
@@ -109,4 +152,13 @@ class PreferenceKeys {
   static const String entryDelay = "entryDelay";
   static const String entryExit = "entryExit";
   static const String alarmTime = "alarmTime";
+  static const String isArmDisarm = "isArmDisarm";
+  static const String isSilentMode = "isSilentMode";
+  static const String silentModePending = "silentModePending";
+  static const String silentModeStartTime = "silentModeStartTime";
+  static const String silentModeLastAttemptFailed =
+      "silentModeLastAttemptFailed";
+  static const String armDisarmPending = "armDisarmPending";
+  static const String armDisarmStartTime = "armDisarmStartTime";
+  static const String armDisarmLastAttemptFailed = "armDisarmLastAttemptFailed";
 }

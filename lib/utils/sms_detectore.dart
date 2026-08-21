@@ -14,6 +14,7 @@ enum SmsCategory {
 final List<String> configKeywords = [
   "PASSCODE CHANGED",
   "ZONE LABEL CHANGED",
+  "LABEL:",
   "ZONE PROPERTY CHANGED",
   "ZONE MESSAGE CHANGED",
   "RETRY TIME CHANGED",

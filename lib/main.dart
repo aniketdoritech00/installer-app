@@ -10,10 +10,10 @@ import 'cubits/controls/controls_cubit.dart';
 import 'cubits/device_status/device_status_cubit.dart';
 import 'cubits/panel_user_setting/panel_user_setting_cubit.dart';
 import 'cubits/sim_detail/sim_detail_cubit.dart';
+import 'cubits/sync_time/sync_time_cubit.dart';
 import 'cubits/site/site_cubit.dart';
 import 'cubits/theme_cubit/theme_cubit.dart';
 import 'cubits/user/user_cubit.dart';
-
 
 @pragma("vm:entry-point")
 void overlayMain() {
@@ -27,6 +27,7 @@ void overlayMain() {
 
 class OverlayAlertScreen extends StatefulWidget {
   const OverlayAlertScreen({super.key});
+
   @override
   State<OverlayAlertScreen> createState() => _OverlayAlertScreenState();
 }
@@ -152,6 +153,7 @@ void main() async {
         BlocProvider(create: (_) => ThemeCubit()),
         BlocProvider(create: (_) => PanelUserCubit(CommandLogCubit())),
         BlocProvider(create: (_) => AlarmCubit()),
+        BlocProvider(create: (_) => SyncTimeCubit()),
       ],
       child: MyApp(),
     ),
@@ -202,7 +204,7 @@ class _MyAppState extends State<MyApp> {
       if (call.method == 'openAlertPage') {
         final message = call.arguments as String;
         debugPrint("Foreground alert received via MethodChannel: $message");
-        
+
         _performNavigation();
       }
     });

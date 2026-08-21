@@ -1,3 +1,5 @@
+import 'package:di_cqur/cubits/sync_time/sync_time_cubit.dart';
+import 'package:di_cqur/cubits/zone_label/zone_label_cubit.dart';
 import 'package:di_cqur/cubits/alarm/alarm_cubit.dart';
 import 'package:di_cqur/cubits/command_log/command_log_cubit.dart';
 import 'package:di_cqur/helper/device_control.dart';
@@ -20,6 +22,8 @@ Future<void> processIncomingSms(
   ControlCubit? controlCubit,
   PanelUserCubit? panelUserCubit,
   AlarmCubit? alarmCubit,
+  ZoneCubit? zoneCubit,
+  SyncTimeCubit? syncTimeCubit,
   bool isBackground = false,
 }) async {
   if (!body.contains("DIGITALS ALERT:")) return;
@@ -53,7 +57,8 @@ Future<void> processIncomingSms(
         sender,
         controlCubit: controlCubit,
         isBackground: isBackground,
-        alarmCubit: alarmCubit
+        alarmCubit: alarmCubit,
+        zoneCubit: zoneCubit,
       );
       break;
     case SmsCategory.configurationChange:
@@ -62,6 +67,8 @@ Future<void> processIncomingSms(
         sender,
         controlCubit: controlCubit,
         alarmCubit: alarmCubit,
+        zoneCubit: zoneCubit,
+        syncTimeCubit: syncTimeCubit,
       );
       //await AuditLogRepository().insertLog(clean);
       break;
