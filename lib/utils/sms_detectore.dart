@@ -22,6 +22,7 @@ final List<String> configKeywords = [
   "SILENT MODE CHANGED",
   "DELAY TIME CHANGED",
   "ALARM TIME CHANGED",
+  "PROTECTION MODE",
   "SYSTEM RESET.",
   "RESET",
 ];

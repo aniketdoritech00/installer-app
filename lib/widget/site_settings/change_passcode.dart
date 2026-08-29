@@ -1,7 +1,6 @@
+import 'package:di_cqur/cubits/sync_time/sync_time_cubit.dart';
 import 'package:di_cqur/utils/app_exports.dart';
-import 'package:di_cqur/views/settings/widget/appbar_with_subtitle.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../cubits/controls/controls_cubit.dart';
 import '../../repository/site_repo.dart';
 import '../../shared_preference/passcode_prefs.dart';
@@ -12,9 +11,9 @@ class ChangePasscodePage extends StatefulWidget {
   final String simNumber;
 
   const ChangePasscodePage({
+    required this.siteName,
     required this.panelPin,
     required this.simNumber,
-    required this.siteName,
     super.key,
   });
 
@@ -23,702 +22,979 @@ class ChangePasscodePage extends StatefulWidget {
 }
 
 class _ChangePasscodePageState extends State<ChangePasscodePage> {
-  final List<TextEditingController> _currentControllers = List.generate(
-    4,
-    (_) => TextEditingController(),
-  );
-  final List<TextEditingController> _newControllers = List.generate(
-    4,
-    (_) => TextEditingController(),
-  );
-  final List<TextEditingController> _confirmControllers = List.generate(
-    4,
-    (_) => TextEditingController(),
-  );
+  static const int _pinLength = 4;
 
-  final List<FocusNode> _currentFocusNodes = List.generate(
-    4,
-    (_) => FocusNode(),
-  );
-  final List<FocusNode> _newFocusNodes = List.generate(4, (_) => FocusNode());
-  final List<FocusNode> _confirmFocusNodes = List.generate(
-    4,
-    (_) => FocusNode(),
-  );
-  final SiteRepository repository = SiteRepository();
-  bool _isCurrentVisible = false;
-  bool _isNewVisible = false;
-  bool _isConfirmVisible = false;
+  final SiteRepository _repository = SiteRepository();
 
-  bool _isLoading = false;
+  late final TextEditingController _currentController;
+  late final TextEditingController _newController;
+  late final TextEditingController _confirmController;
+
+  late final FocusNode _currentFocus;
+  late final FocusNode _newFocus;
+  late final FocusNode _confirmFocus;
+
   bool _isSaving = false;
+  bool _showCurrent = false;
+  bool _showNew = false;
+  bool _showConfirm = false;
+
+  String? _pendingNewPasscode;
+  bool _changeStarted = false;
+  bool _syncResultHandled = false;
+
+  int _currentActiveIndex = 0;
+  int _newActiveIndex = 0;
+  int _confirmActiveIndex = 0;
+
+  int _currentLastLength = 0;
+  int _newLastLength = 0;
+  int _confirmLastLength = 0;
 
   @override
   void initState() {
     super.initState();
-    _setupListeners();
-  }
 
-  void _setupListeners() {
-    // Auto-advance to next field for current passcode
-    for (int i = 0; i < 4; i++) {
-      _currentControllers[i].addListener(() {
-        if (_currentControllers[i].text.length == 1 && i < 3) {
-          _currentFocusNodes[i + 1].requestFocus();
-        }
-      });
-    }
+    _currentController = TextEditingController();
+    _newController = TextEditingController();
+    _confirmController = TextEditingController();
 
-    // Auto-advance to next field for new passcode
-    for (int i = 0; i < 4; i++) {
-      _newControllers[i].addListener(() {
-        if (_newControllers[i].text.length == 1 && i < 3) {
-          _newFocusNodes[i + 1].requestFocus();
-        }
-      });
-    }
+    _currentFocus = FocusNode();
+    _newFocus = FocusNode();
+    _confirmFocus = FocusNode();
 
-    // Auto-advance to next field for confirm passcode
-    for (int i = 0; i < 4; i++) {
-      _confirmControllers[i].addListener(() {
-        if (_confirmControllers[i].text.length == 1 && i < 3) {
-          _confirmFocusNodes[i + 1].requestFocus();
-        }
-      });
-    }
-  }
+    _currentFocus.addListener(_rebuild);
+    _newFocus.addListener(_rebuild);
+    _confirmFocus.addListener(_rebuild);
 
-  String _getCurrentPasscode() {
-    return _currentControllers.map((c) => c.text).join();
-  }
-
-  String _getNewPasscode() {
-    return _newControllers.map((c) => c.text).join();
-  }
-
-  String _getConfirmPasscode() {
-    return _confirmControllers.map((c) => c.text).join();
-  }
-
-  bool _areAllCurrentFieldsFilled() {
-    return _currentControllers.every((c) => c.text.length == 1);
-  }
-
-  bool _areAllNewFieldsFilled() {
-    return _newControllers.every((c) => c.text.length == 1);
-  }
-
-  bool _areAllConfirmFieldsFilled() {
-    return _confirmControllers.every((c) => c.text.length == 1);
-  }
-
-  // Main save function for changing 4-digit passcode
-  Future<void> _changePasscode() async {
-    final cubit = context.read<ControlCubit>();
-
-    // Validate all fields are filled
-    if (!_areAllCurrentFieldsFilled()) {
-      _showMessage('Please enter complete current passcode', isError: true);
-      return;
-    }
-
-    if (!_areAllNewFieldsFilled()) {
-      _showMessage('Please enter complete new passcode', isError: true);
-      return;
-    }
-
-    if (!_areAllConfirmFieldsFilled()) {
-      _showMessage('Please confirm complete new passcode', isError: true);
-      return;
-    }
-
-    final currentPasscode = _getCurrentPasscode();
-    final newPasscode = _getNewPasscode();
-    final confirmPasscode = _getConfirmPasscode();
-
-    // Check if new passcode matches confirmation
-    if (newPasscode != confirmPasscode) {
-      _showMessage('New passcodes do not match', isError: true);
-      return;
-    }
-
-    // Check if current and new passcode are same
-    if (currentPasscode == newPasscode) {
-      _showMessage(
-        'New passcode must be different from current',
-        isError: true,
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<SyncTimeCubit>().checkStatus(
+        widget.simNumber,
+        ConfigType.passcode,
       );
-      return;
+    });
+  }
+
+  void _rebuild() {
+    if (mounted) setState(() {});
+  }
+
+  String get _currentPin => _currentController.text.trim();
+
+  String get _newPin => _newController.text.trim();
+
+  String get _confirmPin => _confirmController.text.trim();
+
+  bool get _pinsMatch =>
+      _newPin.length == _pinLength &&
+      _confirmPin.length == _pinLength &&
+      _newPin == _confirmPin;
+
+  bool get _formComplete =>
+      _currentPin.length == _pinLength &&
+      _newPin.length == _pinLength &&
+      _confirmPin.length == _pinLength &&
+      _pinsMatch;
+
+  int _activeIndex(FocusNode node) {
+    if (node == _currentFocus) return _currentActiveIndex;
+    if (node == _newFocus) return _newActiveIndex;
+    return _confirmActiveIndex;
+  }
+
+  void _setActiveIndex(FocusNode node, int index) {
+    final safe = index.clamp(0, _pinLength - 1);
+
+    if (node == _currentFocus) {
+      _currentActiveIndex = safe;
+    } else if (node == _newFocus) {
+      _newActiveIndex = safe;
+    } else {
+      _confirmActiveIndex = safe;
     }
 
-    // Validate 4-digit format
-    if (!RegExp(r'^\d{4}$').hasMatch(newPasscode)) {
-      _showMessage('Passcode must be exactly 4 digits', isError: true);
-      return;
-    }
+    node.requestFocus();
+    _rebuild();
+  }
 
-    setState(() => _isSaving = true);
+  TextEditingController _controllerFor(FocusNode node) {
+    if (node == _currentFocus) return _currentController;
+    if (node == _newFocus) return _newController;
+    return _confirmController;
+  }
 
-    try {
-      // First verify current passcode
-      final isVerified = await _verifyCurrentPasscode(currentPasscode);
+  int _lastLength(TextEditingController controller) {
+    if (controller == _currentController) return _currentLastLength;
+    if (controller == _newController) return _newLastLength;
+    return _confirmLastLength;
+  }
 
-      if (!isVerified) {
-        _showMessage('Current passcode is incorrect', isError: true);
-        setState(() => _isSaving = false);
-        return;
-      }
-
-      await cubit.changePasscode(widget.simNumber, newPasscode);
-      //await _saveToLocalStorage(newPasscode);
-      await SiteRepository().updatePanelPinBySim(widget.simNumber, newPasscode);
-      await PasscodeService().savePasscode(widget.simNumber, newPasscode);
-      _showMessage(
-        'Passcode changed command send successfully!',
-        isError: false,
-      );
-      //_showMessage('Passcode changed successfully!', isError: false);
-
-      // Clear all fields
-      for (var c in _currentControllers) {
-        c.clear();
-      }
-      for (var c in _newControllers) {
-        c.clear();
-      }
-      for (var c in _confirmControllers) {
-        c.clear();
-      }
-
-      // Return success to previous page
-      Navigator.pop(context, true);
-      // } else {
-      //   _showMessage('Failed to change passcode. Please try again.', isError: true);
-      // }
-    } catch (e) {
-      debugPrint('Change passcode error: $e');
-      _showMessage('Network error. Please try again.', isError: true);
-    } finally {
-      setState(() => _isSaving = false);
+  void _saveLength(TextEditingController controller) {
+    if (controller == _currentController) {
+      _currentLastLength = controller.text.length;
+    } else if (controller == _newController) {
+      _newLastLength = controller.text.length;
+    } else {
+      _confirmLastLength = controller.text.length;
     }
   }
 
-  // Verify current passcode
-  // Verify current passcode (single source of truth)
-  Future<bool> _verifyCurrentPasscode(String passcode) async {
+  void _selectPinBox(
+    TextEditingController controller,
+    FocusNode node,
+    int index,
+  ) {
+    _setActiveIndex(node, index);
+
+    final length = controller.text.length;
+    final safeIndex = index.clamp(0, _pinLength - 1);
+
+    if (length == 0) {
+      controller.selection = const TextSelection.collapsed(offset: 0);
+    } else if (safeIndex < length) {
+      // Select the tapped digit. Typing replaces it and Backspace clears it.
+      controller.selection = TextSelection(
+        baseOffset: safeIndex,
+        extentOffset: safeIndex + 1,
+      );
+    } else {
+      controller.selection = TextSelection.collapsed(offset: length);
+    }
+  }
+
+  void _handlePinChanged({
+    required TextEditingController controller,
+    required FocusNode node,
+    required FocusNode? nextFocus,
+  }) {
+    if (!mounted) return;
+
+    final oldLength = _lastLength(controller);
+    final newLength = controller.text.length;
+    final selection = controller.selection;
+    final cursor = selection.isValid
+        ? selection.baseOffset.clamp(0, newLength)
+        : newLength;
+
+    _saveLength(controller);
+
+    // Deleting a digit, including the first digit, keeps the active box at
+    // the cursor position.
+    if (newLength < oldLength) {
+      _setActiveIndex(node, cursor.clamp(0, _pinLength - 1));
+      return;
+    }
+
+    // Editing an already-complete PIN should stay on the selected box.
+    if (oldLength == _pinLength && newLength == _pinLength) {
+      _setActiveIndex(node, (cursor - 1).clamp(0, _pinLength - 1));
+      return;
+    }
+
+    if (newLength < _pinLength) {
+      _setActiveIndex(node, newLength);
+      return;
+    }
+
+    // Four digits entered -> automatically move to next PIN field.
+    if (nextFocus != null) {
+      Future.delayed(const Duration(milliseconds: 80), () {
+        if (!mounted) return;
+        _setActiveIndex(nextFocus, 0);
+        _controllerFor(nextFocus).selection = const TextSelection.collapsed(
+          offset: 0,
+        );
+      });
+    } else {
+      _setActiveIndex(node, _pinLength - 1);
+      node.unfocus();
+    }
+  }
+
+  String? _validate() {
+    if (_currentPin.length != _pinLength) {
+      return 'Current passcode must contain 4 digits';
+    }
+    if (_newPin.length != _pinLength) {
+      return 'New passcode must contain 4 digits';
+    }
+    if (_confirmPin.length != _pinLength) {
+      return 'Confirm passcode must contain 4 digits';
+    }
+    if (_currentPin == _newPin) {
+      return 'New passcode must be different from current';
+    }
+    if (!_pinsMatch) {
+      return 'New passcodes do not match';
+    }
+    return null;
+  }
+
+  Future<bool> _verifyCurrentPin() async {
     try {
-      final site = await repository.getByPhone(widget.simNumber);
-      final savedPasscode = site?.panelPin;
-      // final prefs = await SharedPreferences.getInstance();
-      //
-      // final key = 'passcode_${widget.simNumber}';
-      //final savedPasscode = prefs.getString(key);
+      final site = await _repository.getByPhone(widget.simNumber);
+      final saved = site?.panelPin;
 
-      // debugPrint('---- VERIFY DEBUG ----');
-      // debugPrint('SIM Number: ${widget.simNumber}');
-      // debugPrint('Storage Key: $key');
-      // debugPrint('Entered Passcode: $passcode');
-      // debugPrint('Saved Passcode: $savedPasscode');
-      // debugPrint('Default Panel Pin: ${widget.panelPin}');
-      // debugPrint('----------------------');
-
-      // First time app run (nothing saved yet)
-      if (savedPasscode == null) {
-        final isMatch = passcode == widget.panelPin;
-        debugPrint('No saved passcode. Comparing with default.');
-        debugPrint('Match with default? $isMatch');
-        return isMatch;
+      if (saved == null || saved.isEmpty) {
+        return _currentPin == widget.panelPin;
       }
-
-      final isMatch = savedPasscode == passcode;
-      debugPrint('Match with saved passcode? $isMatch');
-
-      return isMatch;
-    } catch (e) {
-      debugPrint('Verification error: $e');
+      return saved == _currentPin;
+    } catch (e, stack) {
+      debugPrint('Verify passcode error: $e');
+      debugPrintStack(stackTrace: stack);
       return false;
     }
   }
 
-  // Save to local storage
-  // Save new passcode locally
-  // Future<void> _saveToLocalStorage(String newPasscode) async {
-  //   final prefs = await SharedPreferences.getInstance();
-  //
-  //   // Always use simNumber as key
-  //   await prefs.setString('passcode_${widget.simNumber}', newPasscode);
-  // }
+  Future<void> _changePasscode() async {
+    if (_isSaving) return;
 
-  // Show message helper
-  void _showMessage(String message, {required bool isError}) {
-    if (!mounted) return;
+    final error = _validate();
+    if (error != null) {
+      _message(error, error: true);
+      return;
+    }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            Icon(
-              isError ? Icons.error_outline : Icons.check_circle_outline,
-              color: Colors.white,
-            ),
-            const SizedBox(width: 10),
-            Expanded(child: Text(message)),
-          ],
-        ),
-        backgroundColor: isError ? Colors.red.shade600 : Colors.green.shade600,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        duration: const Duration(seconds: 3),
-      ),
-    );
+    FocusManager.instance.primaryFocus?.unfocus();
+
+    setState(() {
+      _isSaving = true;
+      _pendingNewPasscode = _newPin;
+      _changeStarted = true;
+      _syncResultHandled = false;
+    });
+
+    try {
+      final verified = await _verifyCurrentPin();
+
+      if (!mounted) return;
+
+      if (!verified) {
+        _currentController.clear();
+        _currentLastLength = 0;
+        _currentActiveIndex = 0;
+        _resetOperation();
+        _message('Current passcode is incorrect', error: true);
+        _currentFocus.requestFocus();
+        return;
+      }
+
+      await AppPreferences.setPendingPasscode(widget.simNumber, _newPin);
+
+      if (!mounted) return;
+
+      context.read<SyncTimeCubit>().startSync(
+        widget.simNumber,
+        ConfigType.passcode,
+      );
+
+      await context.read<ControlCubit>().changePasscode(
+        widget.simNumber,
+        _newPin,
+      );
+    } catch (e, stack) {
+      debugPrint('Change passcode error: $e');
+      debugPrintStack(stackTrace: stack);
+
+      if (!mounted) return;
+      _resetOperation();
+      _message('Unable to change passcode. Please try again.', error: true);
+    }
   }
 
-  Widget _buildPasscodeInputRow({
-    required List<TextEditingController> controllers,
-    required List<FocusNode> focusNodes,
-    required bool isVisible,
-    required String label,
-    required IconData icon,
-    required Color iconColor,
-  }) {
+  Future<void> _saveConfirmedPin() async {
+    final pin = _pendingNewPasscode;
+    if (pin == null || pin.isEmpty) {
+      throw StateError('Pending passcode is missing.');
+    }
+
+    await _repository.updatePanelPinBySim(widget.simNumber, pin);
+    await PasscodeService().savePasscode(widget.simNumber, pin);
+  }
+
+  void _resetOperation() {
+    if (!mounted) return;
+    setState(() {
+      _isSaving = false;
+      _pendingNewPasscode = null;
+      _changeStarted = false;
+      _syncResultHandled = false;
+    });
+  }
+
+  void _clearInputs() {
+    _currentController.clear();
+    _newController.clear();
+    _confirmController.clear();
+
+    _currentLastLength = 0;
+    _newLastLength = 0;
+    _confirmLastLength = 0;
+
+    _currentActiveIndex = 0;
+    _newActiveIndex = 0;
+    _confirmActiveIndex = 0;
+
+    _showCurrent = false;
+    _showNew = false;
+    _showConfirm = false;
+
+    FocusManager.instance.primaryFocus?.unfocus();
+    _rebuild();
+  }
+
+  void _toggleVisibility(String type) {
+    if (!mounted) return;
+
+    setState(() {
+      if (type == 'current') {
+        _showCurrent = !_showCurrent;
+      } else if (type == 'new') {
+        _showNew = !_showNew;
+      } else {
+        _showConfirm = !_showConfirm;
+      }
+    });
+  }
+
+  void _message(String text, {required bool error}) {
+    if (!mounted) return;
+
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: isDark
-                    ? iconColor.commonOpacity(0.2)
-                    : iconColor.commonOpacity(0.1),
-                borderRadius: BorderRadius.circular(8),
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 3),
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          backgroundColor: error
+              ? theme.colorScheme.error
+              : Colors.green.shade600,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          content: Row(
+            children: [
+              Icon(
+                error
+                    ? Icons.error_outline_rounded
+                    : Icons.check_circle_outline_rounded,
+                color: Colors.white,
               ),
-              child: Icon(icon, color: iconColor, size: 20),
-            ),
-            8.horizontalSpace,
-            Text(
-              label,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-            ),
-            const Spacer(),
-            IconButton(
-              icon: Icon(
-                isVisible ? Icons.visibility_off : Icons.visibility,
-                size: 20,
-                color: Colors.grey,
-              ),
-              onPressed: () {
-                setState(() {
-                  if (label.contains('Current')) {
-                    _isCurrentVisible = !_isCurrentVisible;
-                  } else if (label.contains('New')) {
-                    _isNewVisible = !_isNewVisible;
-                  } else {
-                    _isConfirmVisible = !_isConfirmVisible;
-                  }
-                });
-              },
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(),
-            ),
-          ],
-        ),
-        // const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: List.generate(4, (index) {
-            return Container(
-              width: 60,
-              height: 60,
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF2C2C2C) : Colors.grey.shade50,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: controllers[index].text.isNotEmpty
-                      ? iconColor
-                      : isDark
-                      ? Colors.grey.shade700
-                      : Colors.grey.shade300,
-                  width: controllers[index].text.isNotEmpty ? 2 : 1,
-                ),
-              ),
-              child: Center(
-                child: KeyboardListener(
-                  focusNode: FocusNode(),
-                  onKeyEvent: (event) {
-                    if (event.logicalKey == LogicalKeyboardKey.backspace &&
-                        controllers[index].text.isEmpty &&
-                        index > 0) {
-                      FocusScope.of(
-                        context,
-                      ).requestFocus(focusNodes[index - 1]);
-                    }
-                  },
-                  child: TextField(
-                    controller: controllers[index],
-                    focusNode: focusNodes[index],
-                    obscureText: !isVisible,
-                    keyboardType: TextInputType.number,
-                    textAlign: TextAlign.center,
-                    maxLength: 1,
-                    cursorRadius: Radius.circular(20),
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-
-                    decoration: InputDecoration(
-                      counterText: '',
-                      border: OutlineInputBorder(
-                        borderSide: BorderSide(width: 0),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide(
-                          color: isDark
-                              ? iconColor.commonOpacity(0.2)
-                              : iconColor.commonOpacity(0.1),
-                        ),
-                      ),
-                    ),
-                    onChanged: (value) {
-                      if (value.length == 1 && index < 3) {
-                        focusNodes[index + 1].requestFocus();
-                      }
-                      setState(() {});
-                    },
+              10.horizontalSpace,
+              Expanded(
+                child: Text(
+                  text,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
-            );
-          }),
+            ],
+          ),
+        ),
+      );
+  }
+
+  Widget _header() {
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+
+    return Column(
+      children: [
+        Container(
+          width: 72,
+          height: 72,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [primary, primary.commonOpacity(.70)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: primary.commonOpacity(.20),
+                blurRadius: 18,
+                offset: const Offset(0, 7),
+              ),
+            ],
+          ),
+          child: const Icon(
+            Icons.lock_reset_rounded,
+            color: Colors.white,
+            size: 34,
+          ),
+        ),
+        14.verticalSpace,
+        Text(
+          'Change Passcode',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        5.verticalSpace,
+        Text(
+          'Update the security PIN for ${widget.siteName}',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
       ],
     );
   }
 
+  Widget _infoBox() {
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: primary.commonOpacity(.06),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: primary.commonOpacity(.10)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: primary.commonOpacity(.10),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.info_outline_rounded, size: 19, color: primary),
+          ),
+          10.horizontalSpace,
+          Expanded(
+            child: Text(
+              'Enter your current PIN and choose a new 4-digit PIN.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                height: 1.35,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _pinSection({
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color color,
+    required TextEditingController controller,
+    required FocusNode focusNode,
+    required bool visible,
+    required String visibilityType,
+    required FocusNode? nextFocus,
+  }) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final value = controller.text;
+    final active = _activeIndex(focusNode);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: dark
+            ? theme.colorScheme.surfaceContainerHighest
+            : theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: dark ? Colors.white.commonOpacity(.08) : Colors.grey.shade200,
+        ),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: color.commonOpacity(dark ? .18 : .10),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: color, size: 21),
+              ),
+              11.horizontalSpace,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    2.verticalSpace,
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                onPressed: _isSaving
+                    ? null
+                    : () => _toggleVisibility(visibilityType),
+                icon: Icon(
+                  visible
+                      ? Icons.visibility_off_rounded
+                      : Icons.visibility_rounded,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          15.verticalSpace,
+          SizedBox(
+            height: 58,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: Opacity(
+                      opacity: 0,
+                      child: TextField(
+                        controller: controller,
+                        focusNode: focusNode,
+                        keyboardType: TextInputType.number,
+                        textInputAction: nextFocus == null
+                            ? TextInputAction.done
+                            : TextInputAction.next,
+                        maxLength: _pinLength,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(_pinLength),
+                        ],
+                        decoration: const InputDecoration(
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          counterText: '',
+                        ),
+                        onChanged: (_) {
+                          _handlePinChanged(
+                            controller: controller,
+                            node: focusNode,
+                            nextFocus: nextFocus,
+                          );
+                        },
+                        onSubmitted: (_) {
+                          if (nextFocus != null) {
+                            final nextController = _controllerFor(nextFocus);
+
+                            _setActiveIndex(nextFocus, 0);
+
+                            nextController.selection =
+                                const TextSelection.collapsed(offset: 0);
+                          } else {
+                            _setActiveIndex(focusNode, _pinLength - 1);
+                            focusNode.unfocus();
+                          }
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+                Row(
+                  children: List.generate(_pinLength, (index) {
+                    final hasValue = index < value.length;
+                    final isActive = focusNode.hasFocus && index == active;
+                    final border = isActive
+                        ? color
+                        : hasValue
+                        ? color.commonOpacity(.35)
+                        : dark
+                        ? Colors.white.commonOpacity(.12)
+                        : Colors.grey.shade300;
+
+                    return Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          right: index == _pinLength - 1 ? 0 : 9,
+                        ),
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {
+                            _selectPinBox(controller, focusNode, index);
+                          },
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 150),
+                            height: 58,
+                            decoration: BoxDecoration(
+                              color: dark
+                                  ? theme.colorScheme.surface
+                                  : Colors.white,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: border,
+                                width: isActive ? 2 : 1,
+                              ),
+                            ),
+                            child: Center(
+                              child: hasValue
+                                  ? Text(
+                                      visible ? value[index] : '•',
+                                      style: theme.textTheme.titleLarge
+                                          ?.copyWith(
+                                            fontSize: 23,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                    )
+                                  : const SizedBox.shrink(),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+              ],
+            ),
+          ),
+          11.verticalSpace,
+          Row(
+            children: [
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: LinearProgressIndicator(
+                    value: value.length / _pinLength,
+                    minHeight: 4,
+                    backgroundColor: color.commonOpacity(.08),
+                    valueColor: AlwaysStoppedAnimation<Color>(color),
+                  ),
+                ),
+              ),
+              9.horizontalSpace,
+              Text(
+                '${value.length}/$_pinLength',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _matchIndicator() {
+    if (_newPin.length != _pinLength || _confirmPin.length != _pinLength) {
+      return const SizedBox.shrink();
+    }
+    final ok = _pinsMatch;
+    final color = ok ? Colors.green : Colors.red;
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+      decoration: BoxDecoration(
+        color: color.commonOpacity(.08),
+        borderRadius: BorderRadius.circular(11),
+        border: Border.all(color: color.commonOpacity(.14)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            ok ? Icons.check_circle_rounded : Icons.cancel_rounded,
+            size: 17,
+            color: color,
+          ),
+          6.horizontalSpace,
+          Text(
+            ok ? 'Passcodes match' : 'Passcodes do not match',
+            style: TextStyle(
+              color: color,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _securityInfo() {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final color = Colors.orange.shade700;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: dark ? Colors.orange.commonOpacity(.08) : Colors.orange.shade50,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.orange.commonOpacity(.22)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.security_rounded, color: color, size: 22),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Avoid easy combinations such as 1234, 0000 or 1111.',
+              style: theme.textTheme.bodySmall?.copyWith(height: 1.4),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _actionButton(SyncStatus status) {
+    final theme = Theme.of(context);
+    final syncing = status == SyncStatus.syncing;
+    final updated = status == SyncStatus.updated;
+    final failed = status == SyncStatus.failed;
+    final busy = _isSaving || syncing;
+    final enabled = _formComplete && !busy && !updated;
+
+    final text = syncing
+        ? 'Updating Panel...'
+        : _isSaving
+        ? 'Changing Passcode...'
+        : updated
+        ? 'Passcode Updated'
+        : failed
+        ? 'Retry Change'
+        : 'Change Passcode';
+
+    final icon = updated
+        ? Icons.check_circle_rounded
+        : failed
+        ? Icons.refresh_rounded
+        : Icons.lock_reset_rounded;
+
+    final bg = updated
+        ? Colors.green.shade600
+        : failed
+        ? theme.colorScheme.error
+        : theme.colorScheme.primary;
+
+    return SizedBox(
+      width: double.infinity,
+      height: 54,
+      child: ElevatedButton(
+        onPressed: enabled ? _changePasscode : null,
+        style: ElevatedButton.styleFrom(
+          elevation: 0,
+          backgroundColor: bg,
+          disabledBackgroundColor: bg.commonOpacity(.35),
+          disabledForegroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+        child: busy
+            ? Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.2,
+                      color: Colors.white,
+                    ),
+                  ),
+                  10.horizontalSpace,
+                  Text(
+                    text,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              )
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, color: Colors.white),
+                  const SizedBox(width: 8),
+                  Text(
+                    text,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
-    for (var c in _currentControllers) {
-      c.dispose();
-    }
-    for (var c in _newControllers) {
-      c.dispose();
-    }
-    for (var c in _confirmControllers) {
-      c.dispose();
-    }
-    for (var f in _currentFocusNodes) {
-      f.dispose();
-    }
-    for (var f in _newFocusNodes) {
-      f.dispose();
-    }
-    for (var f in _confirmFocusNodes) {
-      f.dispose();
-    }
+    _currentFocus.removeListener(_rebuild);
+    _newFocus.removeListener(_rebuild);
+    _confirmFocus.removeListener(_rebuild);
+    _currentController.dispose();
+    _newController.dispose();
+    _confirmController.dispose();
+    _currentFocus.dispose();
+    _newFocus.dispose();
+    _confirmFocus.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
     return CustomScaffold(
-      title: "Change Passcode",
+      title: 'Change Passcode',
       subtitle: widget.siteName,
       centerTitle: false,
-      body: Column(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                children: [
-                  // Big Logo Section
-                  Container(
-                    margin: const EdgeInsets.symmetric(vertical: 20),
-                    child: Column(
-                      children: [
-                        Container(
-                          width: 120,
-                          height: 120,
-                          decoration: BoxDecoration(
-                            color: isDark ? Colors.white60 : Colors.blueAccent,
-                            // gradient: LinearGradient(
-                            //   colors: isDark
-                            //       ? [Colors.white6]
-                            //       : [Colors.purple.shade400, Colors.blue.shade500],
-                            //   begin: Alignment.topLeft,
-                            //   end: Alignment.bottomRight,
-                            // ),
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: isDark
-                                    ? Colors.white60.commonOpacity(0.3)
-                                    : Colors.blueAccent.commonOpacity(0.4),
-                                blurRadius: 20,
-                                spreadRadius: 5,
-                                offset: const Offset(0, 8),
-                              ),
-                            ],
-                          ),
-                          child: Icon(
-                            Icons.pin_rounded,
-                            color: isDark ? Colors.blueAccent : Colors.white,
-                            size: 60,
-                          ),
-                        ),
-                        16.verticalSpace,
-                        Text(
-                          "4-Digit Passcode",
-                          style: theme.textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: isDark ? Colors.white : Colors.blueAccent,
-                          ),
-                        ),
-                        4.verticalSpace,
-                        Text(
-                          "Enter a 4-digit passcode to secure your account",
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: isDark
-                                ? Colors.grey.shade400
-                                : Colors.grey.shade600,
-                          ),
-                          textAlign: TextAlign.center,
+      body: BlocConsumer<SyncTimeCubit, SyncTimeState>(
+        listener: (context, state) async {
+          final status = state.getStatus(widget.simNumber, ConfigType.passcode);
+          if (!_changeStarted || _syncResultHandled) return;
+
+          if (status == SyncStatus.updated) {
+            if (_pendingNewPasscode == null) return;
+            _syncResultHandled = true;
+
+            try {
+              await _saveConfirmedPin();
+              if (!mounted) return;
+              setState(() => _isSaving = false);
+              _message('Passcode changed successfully!', error: false);
+              _clearInputs();
+              _pendingNewPasscode = null;
+              _changeStarted = false;
+              await Future.delayed(const Duration(milliseconds: 700));
+              if (mounted) Navigator.of(context).pop(true);
+            } catch (e, stack) {
+              debugPrint('Save confirmed passcode error: $e');
+              debugPrintStack(stackTrace: stack);
+              if (!mounted) return;
+              setState(() => _isSaving = false);
+              _syncResultHandled = false;
+              _message(
+                'Panel updated, but local PIN could not be saved.',
+                error: true,
+              );
+            }
+          } else if (status == SyncStatus.failed) {
+            _syncResultHandled = true;
+            if (!mounted) return;
+            setState(() => _isSaving = false);
+            _message(
+              'Sync failed. No response from panel. Please retry.',
+              error: true,
+            );
+          }
+        },
+        builder: (context, state) {
+          final status = state.getStatus(widget.simNumber, ConfigType.passcode);
+          final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+
+          return Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    keyboardOpen ? 8 : 14,
+                    16,
+                    keyboardOpen ? 24 : 140,
+                  ),
+                  child: Column(
+                    children: [
+                      if (!keyboardOpen) ...[_header(), 20.verticalSpace],
+                      _infoBox(),
+                      15.verticalSpace,
+                      _pinSection(
+                        title: 'Current Passcode',
+                        subtitle: 'Enter your existing PIN',
+                        icon: Icons.lock_open_rounded,
+                        color: theme.colorScheme.primary,
+                        controller: _currentController,
+                        focusNode: _currentFocus,
+                        visible: _showCurrent,
+                        visibilityType: 'current',
+                        nextFocus: _newFocus,
+                      ),
+                      11.verticalSpace,
+                      _pinSection(
+                        title: 'New Passcode',
+                        subtitle: 'Choose your new PIN',
+                        icon: Icons.lock_reset_rounded,
+                        color: Colors.deepPurple,
+                        controller: _newController,
+                        focusNode: _newFocus,
+                        visible: _showNew,
+                        visibilityType: 'new',
+                        nextFocus: _confirmFocus,
+                      ),
+                      11.verticalSpace,
+                      _pinSection(
+                        title: 'Confirm Passcode',
+                        subtitle: 'Re-enter your new PIN',
+                        icon: Icons.verified_user_rounded,
+                        color: Colors.green,
+                        controller: _confirmController,
+                        focusNode: _confirmFocus,
+                        visible: _showConfirm,
+                        visibilityType: 'confirm',
+                        nextFocus: null,
+                      ),
+                      _matchIndicator(),
+                      15.verticalSpace,
+                      _securityInfo(),
+                    ],
+                  ),
+                ),
+              ),
+              if (!keyboardOpen)
+                SafeArea(
+                  top: false,
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(16, 9, 16, 12),
+                    decoration: BoxDecoration(
+                      color: theme.scaffoldBackgroundColor,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.commonOpacity(.06),
+                          blurRadius: 12,
+                          offset: const Offset(0, -3),
                         ),
                       ],
                     ),
+                    child: _actionButton(status),
                   ),
-
-                  10.verticalSpace,
-
-                  // Main Card
-                  Card(
-                    elevation: 1,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        children: [
-                          // Current Passcode
-                          _buildPasscodeInputRow(
-                            controllers: _currentControllers,
-                            focusNodes: _currentFocusNodes,
-                            isVisible: _isCurrentVisible,
-                            label: "Current Passcode",
-                            icon: Icons.lock_open_rounded,
-                            iconColor: theme.colorScheme.primary,
-                          ),
-
-                          10.verticalSpace,
-
-                          // New Passcode
-                          _buildPasscodeInputRow(
-                            controllers: _newControllers,
-                            focusNodes: _newFocusNodes,
-                            isVisible: _isNewVisible,
-                            label: "New Passcode",
-                            icon: Icons.fingerprint,
-                            iconColor: Colors.purple.shade700,
-                          ),
-                          10.verticalSpace,
-
-                          // Confirm New Passcode
-                          _buildPasscodeInputRow(
-                            controllers: _confirmControllers,
-                            focusNodes: _confirmFocusNodes,
-                            isVisible: _isConfirmVisible,
-                            label: "Confirm Passcode",
-                            icon: Icons.lock_clock,
-                            iconColor: Colors.green.shade700,
-                          ),
-
-                          // Match indicator
-                          if (_areAllNewFieldsFilled() &&
-                              _areAllConfirmFieldsFilled())
-                            Padding(
-                              padding: const EdgeInsets.only(top: 8),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    _getNewPasscode() == _getConfirmPasscode()
-                                        ? Icons.check_circle
-                                        : Icons.error,
-                                    size: 16,
-                                    color:
-                                        _getNewPasscode() ==
-                                            _getConfirmPasscode()
-                                        ? Colors.green
-                                        : Colors.red,
-                                  ),
-                                  4.verticalSpace,
-                                  Text(
-                                    _getNewPasscode() == _getConfirmPasscode()
-                                        ? "Passcodes match"
-                                        : "Passcodes do not match",
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      color:
-                                          _getNewPasscode() ==
-                                              _getConfirmPasscode()
-                                          ? Colors.green
-                                          : Colors.red,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                          24.verticalSpace,
-
-                          // Security Note
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: isDark
-                                  ? Colors.orange.commonOpacity(0.1)
-                                  : Colors.orange.shade50,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: Colors.orange.shade200,
-                                width: 1,
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.security_rounded,
-                                  color: Colors.orange.shade700,
-                                  size: 20,
-                                ),
-                                8.horizontalSpace,
-                                Expanded(
-                                  child: Text(
-                                    "Use a 4-digit passcode that's easy to remember but hard for others to guess. Avoid sequential numbers (1234) or repeated digits (1111).",
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: isDark
-                                          ? Colors.grey.shade300
-                                          : Colors.grey.shade700,
-                                      height: 1.4,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  10.verticalSpace,
-                  // Change Passcode Button
-
-                  // // Forgot Passcode
-                  // TextButton(
-                  //   onPressed: _showForgotPasscodeDialog,
-                  //   child: Text(
-                  //     "Forgot Passcode?",
-                  //     style: TextStyle(
-                  //       color: isDark ? Colors.purple.shade300 : Colors.purple.shade700,
-                  //       fontSize: 14,
-                  //     ),
-                  //   ),
-                  // ),
-                ],
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: SizedBox(
-              width: double.infinity,
-              height: 56,
-
-              child: ElevatedButton(
-                onPressed: _isSaving ? null : _changePasscode,
-                style: ElevatedButton.styleFrom(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  // elevation: 2,
-                  // backgroundColor: Colors.purple.shade600,
-                  // foregroundColor: Colors.white,
                 ),
-                child: _isSaving
-                    ? Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: CircularProgressIndicator(
-                              color: Colors.white,
-                              strokeWidth: 2,
-                            ),
-                          ),
-                          12.horizontalSpace,
-                          const Text("Changing Passcode..."),
-                        ],
-                      )
-                    : Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.pin_rounded),
-                          10.horizontalSpace,
-                          Text(
-                            "Change Passcode",
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-              ),
-            ),
-          ),
-          20.verticalSpace,
-        ],
-      ),
-    );
-  }
-
-  void _showForgotPasscodeDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text("Reset Passcode"),
-        content: const Text(
-          "To reset your passcode, please contact support or verify your identity through the verification process.",
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text("Cancel"),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
-              // Navigate to passcode reset flow
-            },
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.purple),
-            child: const Text("Verify Identity"),
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }

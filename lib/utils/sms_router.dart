@@ -28,17 +28,25 @@ Future<void> processIncomingSms(
 }) async {
   if (!body.contains("DIGITALS ALERT:")) return;
 
-  final isSiteEnabled = await SiteLookup.isSiteEnabled(sender);
-  if (!isSiteEnabled) {
-    await controlCubit?.addCommandLogs(sender, body, "UNKNOWN", 1);
-    return;
+  final clean = body.replaceAll("DIGITALS ALERT:", "").trim();
+  final type = detectSmsCategory(clean);
+  print("Type of message detected: $type from $sender");
+
+  // For NEW sites or UPDATING sites, we MUST allow configuration changes
+  // even if the site is not yet enabled or present in DB.
+  if (type != SmsCategory.configurationChange && 
+      type != SmsCategory.panelUserData) {
+    final isSiteEnabled = await SiteLookup.isSiteEnabled(sender);
+    if (!isSiteEnabled) {
+      print("Ignoring SMS category $type from disabled or unknown site: $sender");
+      await controlCubit?.addCommandLogs(sender, body, "IGNORED", 1);
+      return;
+    }
   }
 
   await controlCubit?.addCommandLogs(sender, body, "Received", 1);
-  final clean = body.replaceAll("DIGITALS ALERT:", "").trim();
-  print("Save sms  called inside processIncoming sms$clean");
-  final type = detectSmsCategory(clean);
-  print("Type of message ->>>>>>>>>>>>>>>>>>>$type");
+  print("Processing message: $clean");
+
   switch (type) {
     case SmsCategory.healthStatus:
       print("Save sms health called inside processIncoming sms");

@@ -60,7 +60,7 @@ class _ProtectionModePageState extends State<ProtectionModePage> {
 
     await context.read<ControlCubit>().changeProtectionMode(
       widget.simNumber,
-      modeValue,
+      modeValue.toString(),
     );
 
     await context.read<SiteCubit>().updateProtectionMode(

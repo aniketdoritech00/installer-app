@@ -8,8 +8,9 @@ class ZoneLoading extends ZoneState {}
 
 class ZoneLoaded extends ZoneState {
   final List<ZoneMasterModel> zones;
+  final int? siteId;
 
-  ZoneLoaded(this.zones);
+  ZoneLoaded(this.zones, {this.siteId});
 }
 
 class ZoneError extends ZoneState {

@@ -21,7 +21,7 @@ class ZoneCubit extends Cubit<ZoneState> {
 
       debugPrint("Loaded zones count: ${zones.length}");
 
-      emit(ZoneLoaded(zones));
+      emit(ZoneLoaded(zones, siteId: siteId));
     } catch (e) {
       debugPrint(" loadZones ERROR: $e");
       emit(ZoneError("Failed to load zones"));
@@ -33,6 +33,7 @@ class ZoneCubit extends Cubit<ZoneState> {
     if (state is! ZoneLoaded) return;
 
     final current = (state as ZoneLoaded).zones;
+    final siteId = (state as ZoneLoaded).siteId;
 
     final index = current.indexWhere((z) => z.id == zoneId);
     if (index == -1) return;
@@ -43,7 +44,7 @@ class ZoneCubit extends Cubit<ZoneState> {
 
     current[index] = updatedZone;
 
-    emit(ZoneLoaded(List.from(current)));
+    emit(ZoneLoaded(List.from(current), siteId: siteId));
   }
 
   /// ENABLE ALL
@@ -51,12 +52,13 @@ class ZoneCubit extends Cubit<ZoneState> {
     if (state is! ZoneLoaded) return;
 
     final zones = (state as ZoneLoaded).zones;
+    final siteId = (state as ZoneLoaded).siteId;
 
     final updatedZones = zones.map((z) => z.copyWith(isActive: true)).toList();
 
     await _zoneService.upsertZones(updatedZones);
 
-    emit(ZoneLoaded(updatedZones));
+    emit(ZoneLoaded(updatedZones, siteId: siteId));
   }
 
   /// DISABLE ALL
@@ -64,18 +66,20 @@ class ZoneCubit extends Cubit<ZoneState> {
     if (state is! ZoneLoaded) return;
 
     final zones = (state as ZoneLoaded).zones;
+    final siteId = (state as ZoneLoaded).siteId;
 
     final updatedZones = zones.map((z) => z.copyWith(isActive: false)).toList();
 
     await _zoneService.upsertZones(updatedZones);
 
-    emit(ZoneLoaded(updatedZones));
+    emit(ZoneLoaded(updatedZones, siteId: siteId));
   }
 
   Future<void> updateLabel({required int zoneId, required String label}) async {
     if (state is! ZoneLoaded) return;
 
     final currentZones = (state as ZoneLoaded).zones;
+    final siteId = (state as ZoneLoaded).siteId;
 
     try {
       debugPrint("✏️ updateLabel called");
@@ -100,7 +104,7 @@ class ZoneCubit extends Cubit<ZoneState> {
 
       debugPrint("✅ UI state updated");
 
-      emit(ZoneLoaded(updatedList));
+      emit(ZoneLoaded(updatedList, siteId: siteId));
     } catch (e, stack) {
       debugPrint("❌ updateLabel ERROR: $e");
       debugPrint("👉 Stack: $stack");
@@ -116,6 +120,7 @@ class ZoneCubit extends Cubit<ZoneState> {
     if (state is! ZoneLoaded) return;
 
     final currentZones = (state as ZoneLoaded).zones;
+    final siteId = (state as ZoneLoaded).siteId;
 
     try {
       debugPrint("✏️ updateLabel called");
@@ -140,7 +145,7 @@ class ZoneCubit extends Cubit<ZoneState> {
 
       debugPrint("✅ UI state updated");
 
-      emit(ZoneLoaded(updatedList));
+      emit(ZoneLoaded(updatedList, siteId: siteId));
     } catch (e, stack) {
       debugPrint("❌ updateLabel ERROR: $e");
       debugPrint("👉 Stack: $stack");

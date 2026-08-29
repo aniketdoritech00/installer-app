@@ -1,8 +1,7 @@
 import 'package:di_cqur/repository/auth_db_service.dart';
+import 'package:di_cqur/utils/app_exports.dart';
 import 'package:di_cqur/views/passcode_screen.dart';
 import 'package:di_cqur/views/user_register_update.dart';
-import 'package:flutter/material.dart';
-
 import '../helper/biomatric_check_helper.dart';
 import 'biometric_authentication.dart';
 
@@ -176,7 +175,7 @@ class _AuthGatewayScreenState extends State<AuthGatewayScreen> {
                   onPressed: () => setState(() => _manualPasscodeMode = false),
                   tooltip: "Use Biometrics",
                   style: IconButton.styleFrom(
-                    backgroundColor: colorScheme.surface.withOpacity(0.8),
+                    backgroundColor: colorScheme.surface.commonOpacity(0.8),
                     shadowColor: colorScheme.shadow,
                     elevation: 2,
                   ),

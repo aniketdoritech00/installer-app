@@ -182,40 +182,6 @@ class PanelUserCubit extends Cubit<PanelUserState> {
     }
   }
 
-  // Future<void> loadUsers(String simNumber) async {
-  //   debugPrint("loadUsers called with simNumber: $simNumber");
-  //
-  //   try {
-  //     emit(PanelUserLoading());
-  //     await addCommandLogs(simNumber, "LOAD_USERS", "SEND", 1);
-  //
-  //     var users = await repository.getAllUsersBySimNumber(simNumber);
-  //
-  //     debugPrint("Users loaded: ${users.length}");
-  //     users = users.reversed.toList();
-  //
-  //     await addCommandLogs(
-  //       simNumber,
-  //       "LOAD_USERS → ${users.length} records",
-  //       "SUCCESS",
-  //       1,
-  //     );
-  //
-  //     emit(PanelUserLoaded(users));
-  //   } catch (e, stackTrace) {
-  //     debugPrint("Error in loadUsers: $e\n$stackTrace");
-  //     await addCommandLogs(simNumber, "LOAD_USERS", "FAILED: $e", 1);
-  //     emit(PanelUserError(e.toString()));
-  //   }
-  // }
-
-  // ─────────────────────────────────────────────────────────────────
-  // PERMISSIONS
-  // ─────────────────────────────────────────────────────────────────
-  Future<bool> _hasPermission() async {
-    return await _telephony.requestPhoneAndSmsPermissions ?? false;
-  }
-
   Future<bool> _hasSmsPermission() async {
     final sms = await Permission.sms.status;
     final phone = await Permission.phone.status;
@@ -322,11 +288,11 @@ class PanelUserCubit extends Cubit<PanelUserState> {
       await addCommandLogs(simNumber, "TEST_USP_ALL → DONE", "SUCCESS", 1);
 
       final updatedUsers = await repository.getAllUsersBySimNumber(simNumber);
-      emit(PanelUserLoaded(updatedUsers));
+      emit(PanelUserLoaded(updatedUsers, lastUpdatedPhone: simNumber));
     } catch (e, stackTrace) {
       debugPrint("Error in sendTestUSPForAllCodes: $e\n$stackTrace");
       await addCommandLogs(simNumber, "TEST_USP_ALL", "FAILED: $e", 1);
-      emit(PanelUserError(e.toString()));
+      emit(PanelUserError(e.toString(), lastUpdatedPhone: simNumber));
     }
   }
 
@@ -337,7 +303,7 @@ class PanelUserCubit extends Cubit<PanelUserState> {
     required BuildContext context,
   }) async {
     try {
-      emit(PanelUserLoading());
+      emit(PanelUserLoading(lastUpdatedPhone: simNumber));
       await addCommandLogs(simNumber, "TEST_USP_ALL → START", "SEND", 1);
 
       // for (final int code in DropdownsList.panelUserCodes) {
@@ -361,11 +327,11 @@ class PanelUserCubit extends Cubit<PanelUserState> {
             "User fetch request sent successfully. Please wait for the panel response.",
         type: SnackType.success,
       );
-      emit(PanelUserLoaded(updatedUsers));
+      emit(PanelUserLoaded(updatedUsers, lastUpdatedPhone: simNumber));
     } catch (e, stackTrace) {
       debugPrint("Error in sendTestUSPForAllCodes: $e\n$stackTrace");
       await addCommandLogs(simNumber, "TEST_USP_ALL", "FAILED: $e", 1);
-      emit(PanelUserError(e.toString()));
+      emit(PanelUserError(e.toString(), lastUpdatedPhone: simNumber));
     }
   }
 
@@ -405,11 +371,11 @@ class PanelUserCubit extends Cubit<PanelUserState> {
       await addCommandLogs(simNumber, "${users.length} users)", "SUCCESS", 1);
 
       final updatedUsers = await repository.getAllUsersBySimNumber(simNumber);
-      emit(PanelUserLoaded(updatedUsers));
+      emit(PanelUserLoaded(updatedUsers, lastUpdatedPhone: simNumber));
     } catch (e, stackTrace) {
       debugPrint("Error in sendFullUSPForAllCodes: $e\n$stackTrace");
       await addCommandLogs(simNumber, "FULL_USP_ALL", "FAILED", 1);
-      emit(PanelUserError(e.toString()));
+      emit(PanelUserError(e.toString(), lastUpdatedPhone: simNumber));
     }
   }
 
@@ -531,7 +497,7 @@ class PanelUserCubit extends Cubit<PanelUserState> {
       );
 
       final updatedUsers = await repository.getAllUsersBySimNumber(simNumber);
-      emit(PanelUserLoaded(updatedUsers));
+      emit(PanelUserLoaded(updatedUsers, lastUpdatedPhone: simNumber));
       final String formattedTime = DateFormat(
         'hh:mm:ss a',
       ).format(DateTime.now());
@@ -543,7 +509,7 @@ class PanelUserCubit extends Cubit<PanelUserState> {
     } catch (e, stackTrace) {
       debugPrint("Error in addPanelUsersBulk: $e\n$stackTrace");
       await addCommandLogs(simNumber, "ADD_PANEL_USERS_BULK", "FAILED: $e", 1);
-      emit(PanelUserError(e.toString()));
+      emit(PanelUserError(e.toString(), lastUpdatedPhone: simNumber));
     }
   }
 

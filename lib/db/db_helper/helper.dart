@@ -22,7 +22,7 @@ import 'migrate_site_fk_fix.dart';
 class AppDatabase {
   static final AppDatabase instance = AppDatabase._internal();
   static Database? _database;
-  static const int _dbVersion = 14;
+  static const int _dbVersion = 15;
 
   AppDatabase._internal();
 
@@ -62,9 +62,6 @@ class AppDatabase {
         if (oldVersion < 10) {
           await migrateZoneMasterUniqueConstraint(db);
         }
-        if (oldVersion < 11) {
-          await migrateZoneMasterAddRfLabel(db);
-        }
         if (oldVersion < 12) {
           await migrateZoneMasterAddRfLabel(db);
         }
@@ -72,6 +69,9 @@ class AppDatabase {
           await migrateZoneMasterAddRfStatus(db);
         }
         if (oldVersion < 14) {
+          await migrateDeviceStatusAddWiredRfStatus(db);
+        }
+        if (oldVersion < 15) {
           await migrateDeviceStatusAddWiredRfStatus(db);
         }
       },

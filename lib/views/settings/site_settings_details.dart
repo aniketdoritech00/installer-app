@@ -1,6 +1,5 @@
 import 'package:di_cqur/cubits/controls/controls_cubit.dart';
 import 'package:di_cqur/db/db_model/create_site_model.dart';
-import 'package:di_cqur/utils/app_confirmation_popup.dart';
 import 'package:di_cqur/utils/app_exports.dart';
 import 'package:di_cqur/utils/short_popup.dart';
 import 'package:di_cqur/views/auth_gateway.dart';
@@ -93,13 +92,21 @@ class _SiteSettingsDetailsState extends State<SiteSettingsDetails> {
     ColorScheme colors,
     bool isDark,
   ) {
-    final cardBg = isDark
-        ? colors.surfaceContainerHigh
-        : colors.surfaceContainerLow;
     return BlocBuilder<ControlCubit, ControlState>(
       builder: (context, state) {
-        final isSilent = state.isHooterOn;
-        final isLoading = state.isSilentLoading;
+        final cleanedIncoming = AppPreferences.normalizePhone(
+          state.lastUpdatedPhone ?? '',
+        );
+        final cleanedCurrent = AppPreferences.normalizePhone(
+          widget.site.simNumber,
+        );
+
+        final isForCurrentSite = cleanedIncoming == cleanedCurrent;
+
+        final isSilent = isForCurrentSite
+            ? state.isHooterOn
+            : false; // Or fetch from initial load
+        final isLoading = isForCurrentSite && state.isSilentLoading;
 
         return Container(
           margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -539,9 +546,9 @@ class _SiteSettingsDetailsState extends State<SiteSettingsDetails> {
   void _openRPLogs() async {
     await showAppConfirmationDialog(
       context: context,
-      title: 'RP LOg',
+      title: 'RP LOG',
       message: 'Coming Soon',
-      okText: 'Oky',
+      okText: 'OKY',
       icon: Icons.upcoming_rounded,
       showCancelButton: false,
     );

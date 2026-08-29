@@ -98,6 +98,11 @@ class _UpdateZoneLabelPageState extends State<UpdateZoneLabelPage> {
               return const SizedBox();
             }
 
+            if (state.siteId != widget.siteId) {
+              context.read<ZoneCubit>().loadZones(widget.siteId);
+              return const Center(child: CircularProgressIndicator());
+            }
+
             ///  SORTED ZONES
             final zones = List<ZoneMasterModel>.from(state.zones)
               ..sort((a, b) => (a.zoneIndex ?? 0).compareTo(b.zoneIndex ?? 0));

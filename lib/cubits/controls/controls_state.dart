@@ -8,6 +8,7 @@ class ControlState {
   final bool armingDisarmingFailed;
   final bool isSilentLoading;
   final bool silentFailed;
+  final String? lastUpdatedPhone;
   /// Button/UI state
   final String status;
   final Color statusColor;
@@ -39,6 +40,7 @@ class ControlState {
     required this.rawStatusMessage,
     required this.hasNewAlarm,
     required this.deliveryStatus,
+    this.lastUpdatedPhone,
     this.alarmMessage,
     this.errorMessage,
   });
@@ -55,6 +57,7 @@ class ControlState {
     rawStatusMessage: '',
     hasNewAlarm: false,
     deliveryStatus: "no_response",
+    lastUpdatedPhone: null,
     alarmMessage: null,
     errorMessage: null,
   );
@@ -68,6 +71,7 @@ class ControlState {
     bool? armingDisarmingFailed,
     bool? isSilentLoading,
     bool? silentFailed,
+    String? lastUpdatedPhone,
     Color? statusColor,
     int? buttonIndex,
     String? rawStatusMessage,
@@ -85,6 +89,7 @@ class ControlState {
       armingDisarmingFailed: armingDisarmingFailed ?? this.armingDisarmingFailed,
       isSilentLoading: isSilentLoading ?? this.isSilentLoading,
       silentFailed: silentFailed ?? this.silentFailed,
+      lastUpdatedPhone: lastUpdatedPhone ?? this.lastUpdatedPhone,
       statusColor: statusColor ?? this.statusColor,
       buttonIndex: buttonIndex ?? this.buttonIndex,
       rawStatusMessage: rawStatusMessage ?? this.rawStatusMessage,

@@ -15,7 +15,6 @@ export 'package:di_cqur/core/app_config.dart';
 export 'package:di_cqur/cubits/command_log/command_log_cubit.dart';
 
 export 'package:di_cqur/shared_preference/app_preferences.dart';
-export 'package:di_cqur/permission_handler.dart';
 
 export 'package:page_transition/page_transition.dart';
 export 'package:di_cqur/utils/extensions.dart';

@@ -144,6 +144,34 @@ class AppPreferences {
     decoded[groupIndex.toString()] = data;
     await setUpdatedUserGroups(phone, jsonEncode(decoded));
   }
+
+  static Future<void> setSyncTime(String phone, String value) async {
+    await put(phone, value);
+  }
+
+  static Future<String> getSyncTime(String phone) async {
+    return await get(phone, "Not Synced");
+  }
+
+  static Future<void> clearSyncTime(String phone) async {
+    await remove(phone);
+  }
+
+  static Future<void> setSyncStartTime(String phone, String value) async {
+    await put('sync_start_time_$phone', value);
+  }
+
+  static Future<String?> getSyncStartTime(String phone) async {
+    return await get('sync_start_time_$phone', '');
+  }
+
+  static Future<void> setPendingPasscode(String phone, String pin) async {
+    await put('pending_passcode_$phone', pin);
+  }
+
+  static Future<String?> getPendingPasscode(String phone) async {
+    return await get('pending_passcode_$phone', '');
+  }
 }
 
 class PreferenceKeys {

@@ -214,6 +214,12 @@ class _ZonePropertySettingPageState extends State<ZonePropertySettingPage> {
               if (state is! ZoneLoaded) {
                 return const SizedBox();
               }
+              
+              if (state.siteId != widget.siteId) {
+                // If the loaded zones are for a different site, trigger a reload for the correct site
+                context.read<ZoneCubit>().loadZones(widget.siteId);
+                return const Center(child: CircularProgressIndicator());
+              }
 
               // ── SORTED ZONES ──────────────────────────────────────────
               final zones = List<ZoneMasterModel>.from(

@@ -117,7 +117,7 @@ class ControlCubit extends Cubit<ControlState> {
     String userIdPin = '';
     if (site.panelUserID.isNotEmpty) {
       //userIdPin = int.tryParse(site.panelUserID.toString()) ?? 0;
-      userIdPin = site.panelUserID.padLeft(2, '0').toString() ?? '';
+      userIdPin = site.panelUserID.padLeft(1, '0').toString();
     }
 
     final requiresPin = protectionMode == 'id-passcode';
@@ -156,8 +156,39 @@ class ControlCubit extends Cubit<ControlState> {
   Future<void> delayTime(String phoneNo, vale) =>
       _performAction(phoneNo, "DELAY $vale", Colors.green, 1);
 
-  Future<void> changeProtectionMode(String phoneNo, vale) =>
-      _performAction(phoneNo, "MODE $vale", Colors.green, 1);
+  Future<void> changeProtectionMode(
+    String phoneNo,
+    String modeValue, {
+    String? overridePin,
+    String? overrideUserId,
+    String? overrideProtocol,
+  }) async {
+    String command = "MODE $modeValue";
+
+    // If override values are provided (for new site creation), use them directly
+    if (overrideProtocol != null) {
+      final pin = overridePin ?? "";
+      final userId = (overrideUserId ?? "").padLeft(2, '0');
+
+      if (overrideProtocol == 'Passcode') {
+        // According to detectCommand: 'passcode' mode uses ID + PIN
+        command = "$userId$pin $command";
+      } else if (overrideProtocol == 'ID-Passcode') {
+        // According to detectCommand: 'id-passcode' mode uses only PIN
+        command = "$pin $command";
+      }
+
+      await _performAction(
+        phoneNo,
+        command,
+        Colors.green,
+        1,
+        skipDetection: true,
+      );
+    } else {
+      await _performAction(phoneNo, command, Colors.green, 1);
+    }
+  }
 
   Future<void> changePasscode(String phoneNo, vale) =>
       _performAction(phoneNo, "PASS $vale", Colors.green, 1);
@@ -185,6 +216,10 @@ class ControlCubit extends Cubit<ControlState> {
     );
 
     final normalized = AppPreferences.normalizePhone(phoneNo);
+    await AppPreferences.put(
+      '${PreferenceKeys.isSilentMode}$normalized',
+      value,
+    );
     await AppPreferences.put(
       "${PreferenceKeys.silentModeLastAttemptFailed}_$normalized",
       false,
@@ -221,7 +256,13 @@ class ControlCubit extends Cubit<ControlState> {
       "${PreferenceKeys.silentModeLastAttemptFailed}_$normalized",
       true,
     );
-    emit(state.copyWith(isSilentLoading: false, silentFailed: true));
+    emit(
+      state.copyWith(
+        isSilentLoading: false,
+        silentFailed: true,
+        lastUpdatedPhone: normalized,
+      ),
+    );
   }
 
   Future<void> setSilentComplete(
@@ -247,6 +288,7 @@ class ControlCubit extends Cubit<ControlState> {
         isSilentLoading: false,
         silentFailed: !success,
         isHooterOn: isSilent ?? state.isHooterOn,
+        lastUpdatedPhone: normalized,
       ),
     );
   }
@@ -356,7 +398,13 @@ class ControlCubit extends Cubit<ControlState> {
       "${PreferenceKeys.armDisarmLastAttemptFailed}_$normalized",
       true,
     );
-    emit(state.copyWith(isArmingDisarming: false, armingDisarmingFailed: true));
+    emit(
+      state.copyWith(
+        isArmingDisarming: false,
+        armingDisarmingFailed: true,
+        lastUpdatedPhone: normalized,
+      ),
+    );
   }
 
   @override
@@ -388,6 +436,7 @@ class ControlCubit extends Cubit<ControlState> {
     Color color,
     int index, {
     int? userId, // optional named parameter
+    bool skipDetection = false,
   }) async {
     if (state.isLoading) return;
 
@@ -398,8 +447,19 @@ class ControlCubit extends Cubit<ControlState> {
       this.userId = userId;
       _pendingCommand = command;
       _commandSentAt = DateTime.now();
-      print('send by reset> $command');
-      await _sendSMS(phoneNo, command);
+
+      if (skipDetection) {
+        await SimSmsService.sendSms(
+          phoneNumber: phoneNo,
+          message: command,
+          statusListener: (status) {
+            print('sms sent status => $status');
+          },
+        );
+        await addCommandLogs(phoneNo, command, "Send", 1);
+      } else {
+        await _sendSMS(phoneNo, command);
+      }
 
       emit(
         state.copyWith(
@@ -572,6 +632,7 @@ class ControlCubit extends Cubit<ControlState> {
         isSilentLoading: stillSilentLoading,
         silentFailed: silentFailed,
         isHooterOn: isSilent,
+        lastUpdatedPhone: normalized,
         errorMessage: null,
       ),
     );

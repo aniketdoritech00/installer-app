@@ -1,5 +1,7 @@
 import 'package:di_cqur/cubits/zone_label/zone_label_cubit.dart';
 import 'package:di_cqur/repository/site_repo.dart';
+import 'package:di_cqur/ui/screens/health_details/widgets/build_empty_card.dart';
+import 'package:di_cqur/ui/screens/health_details/widgets/health_overview_widget.dart';
 import 'package:di_cqur/ui/screens/health_details/widgets/zone_items.dart';
 import 'package:di_cqur/utils/app_exports.dart';
 import 'package:di_cqur/utils/country_code_cleaner.dart';
@@ -120,18 +122,38 @@ class _HealthDetailsState extends State<HealthDetails> {
           BlocListener<DeviceStatusCubit, DeviceStatusState>(
             listener: (context, state) {
               if (state is DeviceStatusLoaded && _receiving) {
-                _healthTimer?.cancel();
-                setState(() => _receiving = false);
-                _showMessage('Health status updated successfully.');
+                final cleanedIncoming = AppPreferences.normalizePhone(
+                  state.lastUpdatedPhone ?? '',
+                );
+                final cleanedCurrent = AppPreferences.normalizePhone(
+                  widget.phoneNo,
+                );
+
+                if (cleanedIncoming == cleanedCurrent) {
+                  _healthTimer?.cancel();
+                  setState(() => _receiving = false);
+                  _showMessage('Health status updated successfully.');
+                } else if (state.lastUpdatedPhone != null) {
+                  debugPrint(
+                    '[HealthDetails] Ignoring update from ${state.lastUpdatedPhone}. Expected: ${widget.phoneNo}',
+                  );
+                }
               }
             },
           ),
           BlocListener<ZoneCubit, ZoneState>(
             listener: (context, state) {
               if (state is ZoneLoaded && _fetchingZones) {
-                _zoneTimer?.cancel();
-                setState(() => _fetchingZones = false);
-                _showMessage('Zones synchronized successfully.');
+                // Check if the update is for the current site
+                if (state.siteId == _siteId) {
+                  _zoneTimer?.cancel();
+                  setState(() => _fetchingZones = false);
+                  _showMessage('Zones synchronized successfully.');
+                } else {
+                  debugPrint(
+                    '[HealthDetails] Ignoring zone update for siteId ${state.siteId}. Expected: $_siteId',
+                  );
+                }
               }
             },
           ),
@@ -155,7 +177,7 @@ class _HealthDetailsState extends State<HealthDetails> {
                       subtitle: 'Current status of your panel',
                     ),
                     12.verticalSpace,
-                    _buildMetricsGrid(scheme, device),
+                    HealthOverviewWidget(scheme: scheme, device: device),
                     26.verticalSpace,
                     BlocBuilder<ZoneCubit, ZoneState>(
                       builder: (context, state) {
@@ -165,13 +187,8 @@ class _HealthDetailsState extends State<HealthDetails> {
                         }
                         return _buildSectionHeader(
                           scheme,
-                          title: 'Zones',
+                          title: 'Zones $actualCount',
                           subtitle: 'Monitor your panel zones',
-                          trailing: _buildCountBadge(
-                            scheme,
-                            '$actualCount',
-                            'Zones',
-                          ),
                           subTrailing: _fetchButton(
                             onPressed: _fetchZoneDetails,
                             label: 'Sync All',
@@ -502,246 +519,6 @@ class _HealthDetailsState extends State<HealthDetails> {
     );
   }
 
-  Widget _buildCountBadge(ColorScheme scheme, String count, String label) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(
-        color: scheme.primary.withValues(alpha: 0.07),
-        borderRadius: BorderRadius.circular(11),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.grid_view_rounded, size: 14, color: scheme.primary),
-          5.horizontalSpace,
-          Text(
-            '$count $label',
-            style: TextStyle(
-              color: scheme.primary,
-              fontSize: 10.5,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMetricsGrid(ColorScheme scheme, DeviceStatus device) {
-    final signal = getSignalUI(device.signal);
-
-    final battery = getBatteryUI(device.battery);
-
-    // Final statuses for Wired/RF
-    final wiredSys = device.wiredStatus.isNotEmpty
-        ? device.wiredStatus
-        : device.systemStatus;
-    final rfSys = device.rfStatus.isNotEmpty
-        ? device.rfStatus
-        : device.systemStatus;
-
-    final metrics = <Widget>[
-      _buildMetricCard(
-        scheme: scheme,
-        icon: Icons.power_rounded,
-        title: 'Main Power',
-        value: powerStatus(device.mainsPower),
-        accent: Colors.orange,
-      ),
-      _buildMetricCard(
-        scheme: scheme,
-        icon: Icons.solar_power_rounded,
-        title: 'Solar Power',
-        value: powerStatus(device.solarPower),
-        accent: Colors.amber,
-      ),
-      _buildMetricCard(
-        scheme: scheme,
-        icon: Icons.security,
-        title: 'Wired System',
-        value: wiredSys.isEmpty ? "-" : wiredSys,
-        accent: wiredSys.toUpperCase().contains("ARMED")
-            ? Colors.red
-            : Colors.green,
-      ),
-      _buildMetricCard(
-        scheme: scheme,
-        icon: Icons.wifi_protected_setup_rounded,
-        title: 'RF System',
-        value: rfSys.isEmpty ? "-" : rfSys,
-        accent: rfSys.toUpperCase().contains("ARMED")
-            ? Colors.red
-            : Colors.green,
-      ),
-      _buildMetricCard(
-        scheme: scheme,
-        icon: signal.icon,
-        title: 'Signal',
-        value: signal.value,
-        accent: signal.color,
-      ),
-      _buildMetricCard(
-        scheme: scheme,
-        icon: battery.icon,
-        title: 'Battery',
-        value: battery.value,
-        accent: battery.color,
-      ),
-      if (device.wiredAlarm.isNotEmpty)
-        _buildMetricCard(
-          scheme: scheme,
-          icon: Icons.notification_important_rounded,
-          title: 'Wired Alarm',
-          value: device.wiredAlarm,
-          accent: Colors.deepPurple,
-        ),
-      if (device.rfAlarm.isNotEmpty)
-        _buildMetricCard(
-          scheme: scheme,
-          icon: Icons.add_alert_rounded,
-          title: 'RF Alarm',
-          value: device.rfAlarm,
-          accent: Colors.teal,
-        ),
-    ];
-
-    // if (_zoneCount > 8)
-    // {
-    //   metrics.addAll([
-    //
-    //   ]);
-    // }
-
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: metrics.length,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: 11,
-        mainAxisSpacing: 11,
-        childAspectRatio: 3.5,
-      ),
-      itemBuilder: (_, index) {
-        return metrics[index];
-      },
-    );
-  }
-
-  Widget _buildMetricCard({
-    required ColorScheme scheme,
-    required IconData icon,
-    required String title,
-    required String value,
-    required Color accent,
-  }) {
-    final normalizedValue = value.trim();
-
-    final unavailable =
-        normalizedValue.isEmpty ||
-        normalizedValue.toLowerCase() == 'not updated';
-
-    return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: accent.withValues(alpha: 0.48)),
-        boxShadow: [
-          BoxShadow(
-            color: scheme.surface.commonOpacity(0.028),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Row(
-            children: [
-              Container(
-                height: 30,
-                width: 30,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.09),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(icon, color: accent, size: 10),
-              ),
-              10.horizontalSpace,
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        fontSize: 10,
-                        color: scheme.onSurfaceVariant.withValues(alpha: 0.62),
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    Text(
-                      unavailable ? 'Not Available' : normalizedValue,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w500,
-                        fontSize: 10,
-                        color: unavailable
-                            ? scheme.onSurfaceVariant.withValues(alpha: 0.50)
-                            : scheme.onSurface,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              10.horizontalSpace,
-              _buildLiveIndicator(scheme, unavailable),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildLiveIndicator(ColorScheme scheme, bool unavailable) {
-    final color = unavailable
-        ? scheme.onSurfaceVariant.withValues(alpha: 0.40)
-        : Colors.green;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            height: 5,
-            width: 5,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
-          4.horizontalSpace,
-          Text(
-            unavailable ? 'Offline' : 'Live',
-            style: TextStyle(
-              color: color,
-              fontSize: 8.5,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildZoneList(ColorScheme scheme, DeviceStatus device) {
     return BlocBuilder<ZoneCubit, ZoneState>(
       builder: (context, state) {
@@ -758,8 +535,8 @@ class _HealthDetailsState extends State<HealthDetails> {
           final zones = state.zones;
 
           if (zones.isEmpty) {
-            return _buildEmptyCard(
-              scheme,
+            return BuildEmptyCard(
+              scheme: scheme,
               icon: Icons.grid_off_rounded,
               title: 'No zones available',
               subtitle:
@@ -801,73 +578,21 @@ class _HealthDetailsState extends State<HealthDetails> {
         }
 
         if (state is ZoneError) {
-          return _buildEmptyCard(
-            scheme,
+          return BuildEmptyCard(
+            scheme: scheme,
             icon: Icons.error_outline_rounded,
             title: 'Error loading zones',
             subtitle: state.message,
           );
         }
 
-        return _buildEmptyCard(
-          scheme,
+        return BuildEmptyCard(
+          scheme: scheme,
           icon: Icons.sync_rounded,
           title: 'Sync Required',
           subtitle: 'Please sync to see zone details.',
         );
       },
-    );
-  }
-
-  Widget _buildEmptyCard(
-    ColorScheme scheme, {
-    required IconData icon,
-    required String title,
-    required String subtitle,
-  }) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.25),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.42),
-        ),
-      ),
-      child: Column(
-        children: [
-          Container(
-            height: 48,
-            width: 48,
-            decoration: BoxDecoration(
-              color: scheme.primary.withValues(alpha: 0.07),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              icon,
-              size: 24,
-              color: scheme.primary.withValues(alpha: 0.60),
-            ),
-          ),
-          11.verticalSpace,
-          Text(
-            title,
-            style: Theme.of(
-              context,
-            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          4.verticalSpace,
-          Text(
-            subtitle,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: scheme.onSurfaceVariant.withValues(alpha: 0.58),
-              height: 1.4,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

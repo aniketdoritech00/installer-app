@@ -34,7 +34,7 @@ class SiteMasterModel {
     required this.createdAt,
     this.latitude,
     this.longitude,
-    this.isEnable
+    this.isEnable,
   });
 
   Map<String, dynamic> toMap() => {
@@ -43,14 +43,14 @@ class SiteMasterModel {
     'address': address,
     'panel_type': panelType,
     'panel_model': panelModel,
-    'panel_user_id':panelUserID,
+    'panel_user_id': panelUserID,
     'sim_number': simNumber,
     'sms_protocol_type': smsProtocolType,
     'panel_pin': panelPin,
     'time_zone': timeZone,
     'business_hours': businessHours,
     'contact_person_details': contactPersonDetails,
-    'number_of_zone':numberOfZone,
+    'number_of_zone': numberOfZone,
     'created_at': createdAt,
     'latitude': latitude,
     'longitude': longitude,
@@ -59,38 +59,26 @@ class SiteMasterModel {
 
   factory SiteMasterModel.fromMap(Map<String, dynamic> map) {
     return SiteMasterModel(
-      id: map['id']??0,
-      siteName: map['site_name']??"",
-      address: map['address']??"",
-      panelType: map['panel_type']??"",
-      panelModel: map['panel_model']??"",
-      panelUserID: map['panel_user_id']??"",
-      simNumber: map['sim_number']??"",
-      smsProtocolType: map['sms_protocol_type']??"",
-      panelPin: map['panel_pin']??"",
-      timeZone: map['time_zone']??"",
-      businessHours: map['business_hours']??"",
-      contactPersonDetails: map['contact_person_details']??"",
-      numberOfZone: map['number_of_zone']??"",
-      createdAt: map['created_at']??"",
-      latitude: map['latitude']??0.0,
-      longitude: map['longitude']??0.0,
-      isEnable: map['is_enable']??0,
-
+      id: map['id'] ?? 0,
+      siteName: map['site_name'] ?? "",
+      address: map['address'] ?? "",
+      panelType: map['panel_type'] ?? "",
+      panelModel: map['panel_model'] ?? "",
+      panelUserID: map['panel_user_id'] ?? "",
+      simNumber: map['sim_number'] ?? "",
+      smsProtocolType: map['sms_protocol_type'] ?? "",
+      panelPin: map['panel_pin'] ?? "",
+      timeZone: map['time_zone'] ?? "",
+      businessHours: map['business_hours'] ?? "",
+      contactPersonDetails: map['contact_person_details'] ?? "",
+      numberOfZone: map['number_of_zone'] ?? "",
+      createdAt: map['created_at'] ?? "",
+      latitude: map['latitude'] ?? 0.0,
+      longitude: map['longitude'] ?? 0.0,
+      isEnable: map['is_enable'] ?? 0,
     );
   }
 }
-
-
-
-
-
-
-
-
-
-
-
 
 // await db.insert(
 // 'site_master',

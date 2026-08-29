@@ -1,12 +1,6 @@
 import 'package:di_cqur/cubits/controls/controls_cubit.dart';
-import 'package:di_cqur/shared_preference/app_preferences.dart';
+import 'package:di_cqur/cubits/sync_time/sync_time_cubit.dart';
 import 'package:di_cqur/utils/app_exports.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-
-/// =======================
-/// SET ALARM TIME PAGE
-/// =======================
 
 class SetAlarmTimePage extends StatefulWidget {
   final String simNumber;
@@ -19,21 +13,26 @@ class SetAlarmTimePage extends StatefulWidget {
 
 class _SetAlarmTimePageState extends State<SetAlarmTimePage> {
   final TextEditingController _alarmTimeController = TextEditingController();
-
-  int _alarmTime = 0;
+  int _alarmTime = 10;
+  bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      getData();
-    });
+    _getData();
+    context.read<SyncTimeCubit>().checkStatus(
+      widget.simNumber,
+      ConfigType.alarmTime,
+    );
   }
 
-  void getData() async {
-    _alarmTime = await AppPreferences.get('${PreferenceKeys.alarmTime}${widget.simNumber}', 10);
+  Future<void> _getData() async {
+    _alarmTime = await AppPreferences.get(
+      '${PreferenceKeys.alarmTime}${widget.simNumber}',
+      10,
+    );
     _alarmTimeController.text = '$_alarmTime';
-    setState(() {});
+    if (mounted) setState(() => _isLoading = false);
   }
 
   void _incrementAlarmTime() {
@@ -54,14 +53,34 @@ class _SetAlarmTimePageState extends State<SetAlarmTimePage> {
     }
   }
 
-  void _saveAlarmTime() async {
-    final cubit = context.read<ControlCubit>();
+  Future<void> _saveAlarmTime() async {
+    final syncCubit = context.read<SyncTimeCubit>();
+    if (syncCubit.state.getStatus(widget.simNumber, ConfigType.alarmTime) ==
+        SyncStatus.syncing)
+      return;
 
-    /// Send only minutes
-    cubit.alarmTime(widget.simNumber, _alarmTime.toString().padLeft(3, '0'));
-    await AppPreferences.put('${PreferenceKeys.alarmTime}${widget.simNumber}', _alarmTime);
+    final controlCubit = context.read<ControlCubit>();
+
+    syncCubit.startSync(widget.simNumber, ConfigType.alarmTime);
+    await controlCubit.alarmTime(
+      widget.simNumber,
+      _alarmTime.toString().padLeft(3, '0'),
+    );
+
+    await AppPreferences.put(
+      '${PreferenceKeys.alarmTime}${widget.simNumber}',
+      _alarmTime,
+    );
+  }
+
+  void _showMessage(String message, {bool error = false}) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("Alarm time updated successfully")),
+      SnackBar(
+        content: Text(message),
+        backgroundColor: error ? Colors.red : Colors.green,
+        behavior: SnackBarBehavior.floating,
+      ),
     );
   }
 
@@ -73,70 +92,100 @@ class _SetAlarmTimePageState extends State<SetAlarmTimePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text("Set Alarm Time")),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            children: [
-              TextField(
-                controller: _alarmTimeController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: "Alarm Time (Minutes)",
-                  border: OutlineInputBorder(),
-                ),
-                onChanged: (value) {
-                  int val = int.tryParse(value) ?? 10;
-        
-                  if (val < 0) val = 0;
-                  if (val > 255) val = 255;
-        
-                  setState(() {
-                    _alarmTime = val;
-                    _alarmTimeController.text = val.toString();
-                    _alarmTimeController.selection = TextSelection.fromPosition(
-                      TextPosition(offset: _alarmTimeController.text.length),
-                    );
-                  });
-                },
-              ),
-        
-              const SizedBox(height: 20),
-        
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  IconButton(
-                    onPressed: _decrementAlarmTime,
-                    icon: const Icon(Icons.remove),
+    final theme = Theme.of(context);
+
+    return CustomScaffold(
+      title: "Set Alarm Time",
+      body: BlocConsumer<SyncTimeCubit, SyncTimeState>(
+        listener: (context, state) {
+          final status = state.getStatus(
+            widget.simNumber,
+            ConfigType.alarmTime,
+          );
+          if (status == SyncStatus.updated) {
+            _showMessage("Alarm time updated successfully");
+          } else if (status == SyncStatus.failed) {
+            _showMessage("Sync Failed: No response from panel", error: true);
+          }
+        },
+        builder: (context, state) {
+          final status = state.getStatus(
+            widget.simNumber,
+            ConfigType.alarmTime,
+          );
+          final isSyncing = status == SyncStatus.syncing;
+
+          if (_isLoading)
+            return const Center(child: CircularProgressIndicator());
+
+          return Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              children: [
+                TextField(
+                  controller: _alarmTimeController,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: "Alarm Time (Minutes)",
+                    border: OutlineInputBorder(),
                   ),
-                  Text(
-                    _alarmTime.toString(),
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
+                  onChanged: (value) {
+                    int val = int.tryParse(value) ?? 0;
+                    if (val < 0) val = 0;
+                    if (val > 255) val = 255;
+                    setState(() {
+                      _alarmTime = val;
+                    });
+                  },
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    IconButton(
+                      onPressed: _decrementAlarmTime,
+                      icon: const Icon(Icons.remove),
                     ),
-                  ),
-                  IconButton(
-                    onPressed: _incrementAlarmTime,
-                    icon: const Icon(Icons.add),
-                  ),
-                ],
-              ),
-              const Spacer(),
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton(
-                  onPressed: _saveAlarmTime,
-                  child: const Text("Save Alarm Time"),
+                    Text(
+                      '$_alarmTime',
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: _incrementAlarmTime,
+                      icon: const Icon(Icons.add),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
-        ),
+                const Spacer(),
+                SizedBox(
+                  width: double.infinity,
+                  height: 56,
+                  child: ElevatedButton(
+                    onPressed: isSyncing ? null : _saveAlarmTime,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: status == SyncStatus.updated
+                          ? Colors.green
+                          : null,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    child: isSyncing
+                        ? const CircularProgressIndicator(color: Colors.white)
+                        : Text(
+                            status == SyncStatus.updated
+                                ? 'Updated'
+                                : 'Save Alarm Time',
+                          ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

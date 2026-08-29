@@ -314,8 +314,12 @@ class _PenalUserScreenState extends State<PenalUserScreen> {
     final scheme = Theme.of(context).colorScheme;
 
     return BlocConsumer<PanelUserCubit, PanelUserState>(
-      listenWhen: (_, current) {
-        return current is PanelUserLoaded;
+      listenWhen: (previous, current) {
+        // 🔹 Only listen if the update is for THIS specific SIM number
+        final cleanedIncoming = AppPreferences.normalizePhone(current.lastUpdatedPhone ?? '');
+        final cleanedCurrent = AppPreferences.normalizePhone(widget.simNumber);
+        
+        return current is PanelUserLoaded && cleanedIncoming == cleanedCurrent;
       },
       listener: (context, state) {
         if (state is PanelUserLoaded) {
@@ -323,7 +327,11 @@ class _PenalUserScreenState extends State<PenalUserScreen> {
         }
       },
       builder: (context, state) {
-        final isInitialLoading = state is PanelUserLoading && !_loadedFromDb;
+        final cleanedIncoming = AppPreferences.normalizePhone(state.lastUpdatedPhone ?? '');
+        final cleanedCurrent = AppPreferences.normalizePhone(widget.simNumber);
+        final isForThisSite = cleanedIncoming == cleanedCurrent;
+
+        final isInitialLoading = state is PanelUserLoading && !_loadedFromDb && isForThisSite;
 
         return CustomScaffold(
           title: AppUtils.isUser ? 'Users Details' : 'Add Users',

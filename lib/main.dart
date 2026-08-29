@@ -4,6 +4,7 @@ import 'package:di_cqur/repository/user_repo.dart';
 import 'package:di_cqur/utils/app_bloc_observer.dart';
 import 'package:di_cqur/utils/app_exports.dart';
 import 'package:di_cqur/views/main_screen.dart';
+import 'package:di_cqur/views/splash.dart';
 import 'package:flutter_overlay_window/flutter_overlay_window.dart';
 import 'cubits/alarm/alarm_cubit.dart';
 import 'cubits/controls/controls_cubit.dart';
@@ -14,6 +15,7 @@ import 'cubits/sync_time/sync_time_cubit.dart';
 import 'cubits/site/site_cubit.dart';
 import 'cubits/theme_cubit/theme_cubit.dart';
 import 'cubits/user/user_cubit.dart';
+import 'cubits/permission/permission_cubit.dart';
 
 @pragma("vm:entry-point")
 void overlayMain() {
@@ -32,116 +34,200 @@ class OverlayAlertScreen extends StatefulWidget {
   State<OverlayAlertScreen> createState() => _OverlayAlertScreenState();
 }
 
-class _OverlayAlertScreenState extends State<OverlayAlertScreen> {
-  String message = '';
+class _OverlayAlertScreenState extends State<OverlayAlertScreen>
+    with SingleTickerProviderStateMixin {
+  String message = 'Emergency Alert Detected';
   String sender = '';
+  late AnimationController _pulseController;
+  late Animation<double> _scaleAnimation;
 
   @override
   void initState() {
     super.initState();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1000),
+    )..repeat(reverse: true);
+
+    _scaleAnimation = Tween<double>(begin: 1.0, end: 1.2).animate(
+      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
+    );
+
     // Listen for data sent via shareData()
     FlutterOverlayWindow.overlayListener.listen((event) {
       if (event != null && event is Map) {
         setState(() {
-          message = event['message'] ?? '';
-          sender = event['sender'] ?? '';
+          message = event['message'] ?? 'Emergency Alert Detected';
+          sender = event['sender'] ?? 'Security System';
         });
       }
     });
   }
 
   @override
+  void dispose() {
+    _pulseController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.red[900],
-      child: SafeArea(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(
-              Icons.warning_amber_rounded,
-              color: Colors.white,
-              size: 80,
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              'EMERGENCY ALERT',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 12),
-            if (sender.isNotEmpty)
-              Text(
-                'From: $sender',
-                style: const TextStyle(color: Colors.white70, fontSize: 14),
-              ),
-            const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Text(
-                message,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white, fontSize: 16),
-              ),
-            ),
-            const SizedBox(height: 32),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 40,
-                  vertical: 12,
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Colors.red.shade900, Colors.red.shade800, Colors.black],
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              // 🚨 Pulsing Warning Icon (Looping)
+              ScaleTransition(
+                scale: _scaleAnimation,
+                child: Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.white.commonOpacity(0.15),
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.red.commonOpacity(0.4),
+                        blurRadius: 30,
+                        spreadRadius: 10,
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.warning_rounded,
+                    color: Colors.white,
+                    size: 80,
+                  ),
                 ),
               ),
-              onPressed: () => FlutterOverlayWindow.closeOverlay(),
-              child: const Text(
-                'DISMISS',
+
+              const SizedBox(height: 40),
+
+              const Text(
+                'EMERGENCY ALERT',
                 style: TextStyle(
-                  color: Colors.red,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
+                  color: Colors.white,
+                  fontSize: 28,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 2,
                 ),
               ),
-            ),
-          ],
+
+              const SizedBox(height: 32),
+
+              // 💬 Message Details Card
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 30),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.white.commonOpacity(0.1),
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: Colors.white.commonOpacity(0.15)),
+                  ),
+                  child: Column(
+                    children: [
+                      if (sender.isNotEmpty) ...[
+                        Text(
+                          'SOURCE: $sender',
+                          style: TextStyle(
+                            color: Colors.white.commonOpacity(0.6),
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                      Text(
+                        message,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 60),
+
+              // 🔕 Dismiss Button
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 50),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 64,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: Colors.red.shade900,
+                      elevation: 10,
+                      shadowColor: Colors.black.commonOpacity(0.5),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                    ),
+                    onPressed: () => FlutterOverlayWindow.closeOverlay(),
+                    child: const Text(
+                      'DISMISS ALERT',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 24),
+              Text(
+                "DI-CQUR SECURITY SYSTEM",
+                style: TextStyle(
+                  color: Colors.white.commonOpacity(0.24),
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 2,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
-// await AppDatabase.instance.resetDatabase();
-// final db = await AppDatabase.instance.database;
-// final tables = await db.rawQuery("SELECT name FROM sqlite_master WHERE type='table'");
-// print("Tables in DB: $tables");
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   Bloc.observer = AppBlocObserver();
   AppPreferences.init();
-  //final simDetailCubit = SimDetailCubit();
-  /// check if overlay permission is granted
-  //final bool status = await FlutterOverlayWindow.isPermissionGranted();
-  //await NotificationService.instance.init();
-  // await initNotifications();
-  /// request overlay permission
-  /// it will open the overlay settings page and return `true` once the permission granted.
-  //final bool status = await FlutterOverlayWindow.requestPermission();
-  //await AppDatabase.instance.resetDatabase();
-  // 2. Initialize the database
-  // This triggers the _initDB() logic and table creation
   await Future.wait([
     AppConfig.init(),
     AppDatabase.instance.database,
     LoadDB.database,
   ]);
-  //await SchedulePrefs.clearSchedules("9559763026");
-  //await SmsService(simDetailCubit).startListening();
   runApp(
     MultiBlocProvider(
       providers: [
+        BlocProvider(create: (_) => PermissionCubit()),
         BlocProvider(create: (_) => UserCubit(UserRepository())..loadUsers()),
         BlocProvider(create: (_) => DeviceStatusCubit()..loadAll()),
         BlocProvider(create: (_) => CommandLogCubit()),
@@ -174,27 +260,23 @@ class _MyAppState extends State<MyApp> {
   void initState() {
     super.initState();
     _setupAlertListener();
-    _checkInitialLaunchAlert(); // catches cold-start race
+    _checkInitialLaunchAlert();
   }
 
   Future<void> _checkInitialLaunchAlert() async {
     final result = await _channel.invokeMethod<String>('getInitialAlert');
     if (result != null) {
-      debugPrint("Cold start alert detected: $result");
-      // Store the payload so SplashScreen can handle it after auth
       coldStartAlertPayload = result;
     }
   }
 
   void _performNavigation() {
     if (navigatorKey.currentState != null) {
-      debugPrint("Navigator ready, pushing MainScreen...");
       navigatorKey.currentState?.pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => const MainScreen(initialIndex: 1)),
         (route) => false,
       );
     } else {
-      debugPrint("Navigator not ready yet, retrying in 500ms...");
       Future.delayed(const Duration(milliseconds: 500), _performNavigation);
     }
   }
@@ -202,20 +284,15 @@ class _MyAppState extends State<MyApp> {
   void _setupAlertListener() {
     _channel.setMethodCallHandler((call) async {
       if (call.method == 'openAlertPage') {
-        final message = call.arguments as String;
-        debugPrint("Foreground alert received via MethodChannel: $message");
-
         _performNavigation();
       }
     });
   }
 
-  // MyApp({super.key});
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<ThemeCubit, ThemeMode>(
       builder: (context, themeMode) {
-        //smsService.startListening(context);
         return MaterialApp(
           debugShowCheckedModeBanner: false,
           title: 'DI-CQUR',
@@ -223,7 +300,7 @@ class _MyAppState extends State<MyApp> {
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
           themeMode: themeMode,
-          home: PermissionGate(), //SplashScreen(),
+          home: const SplashScreen(),
         );
       },
     );

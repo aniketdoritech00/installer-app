@@ -1,6 +1,7 @@
 import 'package:di_cqur/cubits/controls/controls_cubit.dart';
 import 'package:di_cqur/cubits/sync_time/sync_time_cubit.dart';
 import 'package:di_cqur/cubits/zone_label/zone_label_cubit.dart';
+import 'package:di_cqur/shared_preference/app_preferences.dart';
 import 'package:di_cqur/db/db_model/settings_model/zone_master_model.dart';
 import 'package:di_cqur/repository/site_repo.dart';
 import 'package:di_cqur/repository/zone_label_repo.dart';
@@ -21,22 +22,38 @@ class PasscodeUpdate {
 }
 
 class ConfigurationUpdate {
-  Future<void> updatePasscode(String body, String phone) async {
+  Future<void> updatePasscode(
+    String body,
+    String phone, {
+    SyncTimeCubit? syncTimeCubit,
+  }) async {
     try {
       print("Called inside updatePasscode by $phone");
 
       final sender = cleanPhoneNumber(phone);
 
-      final String? passcode = await PasscodeService().getPasscode(sender);
+      // 🔹 NEW: Try to get PENDING passcode first
+      String? passcode = await AppPreferences.getPendingPasscode(sender);
+
+      // Fallback to PasscodeService if not found (for legacy support)
+      passcode ??= await PasscodeService().getPasscode(sender);
 
       if (passcode != null && passcode.isNotEmpty) {
-        print("Passcode fetched successfully => $passcode");
+        print("Passcode to update => $passcode");
 
         await SiteRepository().updatePanelPinBySim(sender, passcode);
+        await PasscodeService().savePasscode(sender, passcode);
+
+        // Clear pending after successful update
+        await AppPreferences.setPendingPasscode(sender, "");
 
         print("Panel pin updated successfully for $sender");
       } else {
-        print("Passcode not found for $sender");
+        print("No pending passcode found for $sender");
+      }
+
+      if (syncTimeCubit != null) {
+        syncTimeCubit.syncSuccess(phone, ConfigType.passcode);
       }
     } catch (e, stackTrace) {
       print("updatePasscode Error => $e");
@@ -165,10 +182,18 @@ class ConfigurationUpdate {
     }
   }
 
-  Future<void> updateRetryTime(String body, String phone) async {
+  Future<void> updateRetryTime(
+    String body,
+    String phone, {
+    SyncTimeCubit? syncTimeCubit,
+  }) async {
     try {
       print("Updating retry time for $phone");
       print("Body => $body");
+
+      if (syncTimeCubit != null) {
+        syncTimeCubit.syncSuccess(phone, ConfigType.dialSettings);
+      }
     } catch (e) {
       print("updateRetryTime Error => $e");
     }
@@ -213,12 +238,18 @@ class ConfigurationUpdate {
     }
   }
 
-  Future<void> updateAlarmTime(String body, String phone) async {
+  Future<void> updateAlarmTime(
+    String body,
+    String phone, {
+    SyncTimeCubit? syncTimeCubit,
+  }) async {
     try {
       print("Updating alarm time for $phone");
       print("Body => $body");
 
-      // TODO: Parse and save alarm time
+      if (syncTimeCubit != null) {
+        syncTimeCubit.syncSuccess(phone, ConfigType.alarmTime);
+      }
     } catch (e) {
       print("updateAlarmTime Error => $e");
     }
@@ -238,6 +269,23 @@ class ConfigurationUpdate {
       }
     } catch (e) {
       print("updateDelayTime Error => $e");
+    }
+  }
+
+  Future<void> updateProtectionMode(
+    String body,
+    String phone, {
+    SyncTimeCubit? syncTimeCubit,
+  }) async {
+    try {
+      print("Updating protection mode for $phone");
+      print("Body => $body");
+
+      if (syncTimeCubit != null) {
+        syncTimeCubit.syncSuccess(phone, ConfigType.protectionMode);
+      }
+    } catch (e) {
+      print("updateProtectionMode Error => $e");
     }
   }
 }

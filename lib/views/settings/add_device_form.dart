@@ -1,5 +1,8 @@
 import 'package:di_cqur/constants/dropdowns_list.dart';
 import 'package:di_cqur/constants/text_constants.dart';
+import 'package:di_cqur/cubits/controls/controls_cubit.dart';
+import 'package:di_cqur/cubits/sync_time/sync_time_cubit.dart';
+import 'package:di_cqur/repository/site_repo.dart';
 import 'package:di_cqur/shared_preference/passcode_prefs.dart';
 import 'package:di_cqur/utils/app_exports.dart';
 import 'package:di_cqur/utils/input_formater.dart';
@@ -8,7 +11,6 @@ import 'package:di_cqur/widget/button.dart';
 import '../../cubits/site/site_cubit.dart';
 import '../../db/db_model/create_site_model.dart';
 import '../../shared_preference/save_protection_mode.dart';
-import '../../utils/app_confirmation_popup.dart';
 import '../../widget/dropdown_widget.dart';
 import '../../widget/input_feild_row.dart';
 
@@ -31,70 +33,46 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
   bool _isSaving = false;
 
   final TextEditingController _siteNameController = TextEditingController();
-
   final TextEditingController _addressController = TextEditingController();
-
   final TextEditingController _panelModelController = TextEditingController();
-
   final TextEditingController _simNumberController = TextEditingController();
-
   final TextEditingController _panelPinController = TextEditingController();
-
   final TextEditingController _latCtrl = TextEditingController();
-
   final TextEditingController _langCtrl = TextEditingController();
-
   final TextEditingController _timeZoneController = TextEditingController(
     text: 'GMT+05:30',
   );
-
   final TextEditingController _businessHoursController =
       TextEditingController();
-
   final TextEditingController _contactPersonController =
       TextEditingController();
-
   final TextEditingController _panelUserId = TextEditingController();
 
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-
-  final List<String> _timeZones = const [
-    'GMT-12:00',
-    'GMT-11:00',
-    'GMT-10:00',
-    'GMT-09:00',
-    'GMT-08:00',
-    'GMT-07:00',
-    'GMT-06:00',
-    'GMT-05:00',
-    'GMT-04:00',
-    'GMT-03:00',
-    'GMT-02:00',
-    'GMT-01:00',
-    'GMT+00:00',
-    'GMT+01:00',
-    'GMT+02:00',
-    'GMT+03:00',
-    'GMT+04:00',
-    'GMT+05:00',
-    'GMT+05:30',
-    'GMT+06:00',
-    'GMT+07:00',
-    'GMT+08:00',
-    'GMT+09:00',
-    'GMT+10:00',
-    'GMT+11:00',
-    'GMT+12:00',
-  ];
 
   @override
   void initState() {
     super.initState();
 
-    final site = widget.site;
+    if (widget.isEdit && widget.site != null) {
+      _refreshSiteData();
+    } else if (widget.site != null) {
+      _setSiteData(widget.site!);
+    }
+  }
 
-    if (site != null) {
-      _setSiteData(site);
+  Future<void> _refreshSiteData() async {
+    if (widget.site?.id == null) return;
+    try {
+      final latestSite = await SiteRepository().getById(widget.site!.id!);
+      if (latestSite != null && mounted) {
+        setState(() {
+          _setSiteData(latestSite);
+        });
+      }
+    } catch (e) {
+      debugPrint("Error refreshing site data: $e");
+      if (mounted) _setSiteData(widget.site!);
     }
   }
 
@@ -116,22 +94,21 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
   }
 
   void _setSiteData(SiteMasterModel site) {
-    _siteNameController.text = site.siteName ?? '';
-    _addressController.text = site.address ?? '';
-    _panelModelController.text = site.panelModel ?? '';
-    _simNumberController.text = site.simNumber ?? '';
-    _panelPinController.text = site.panelPin ?? '';
-    _timeZoneController.text = site.timeZone ?? 'GMT+05:30';
-    _businessHoursController.text = site.businessHours ?? '';
-    _contactPersonController.text = site.contactPersonDetails ?? '';
+    _siteNameController.text = site.siteName;
+    _addressController.text = site.address;
+    _panelModelController.text = site.panelModel;
+    _simNumberController.text = site.simNumber;
+    _panelPinController.text = site.panelPin;
+    _timeZoneController.text = site.timeZone;
+    _businessHoursController.text = site.businessHours;
+    _contactPersonController.text = site.contactPersonDetails;
     _panelUserId.text = site.panelUserID;
 
     selectedPanelType = site.panelType;
     selectedSmsProtocol = site.smsProtocolType;
-    _numberOfZones = site.numberOfZone ?? '';
+    _numberOfZones = site.numberOfZone;
 
     _latCtrl.text = site.latitude?.toString() ?? '';
-
     _langCtrl.text = site.longitude?.toString() ?? '';
   }
 
@@ -157,6 +134,8 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
     );
   }
 
+  SiteMasterModel? _pendingUpdateModel;
+
   Future<void> _saveDevice() async {
     if (_isSaving) return;
 
@@ -172,70 +151,116 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
 
     try {
       final cubit = context.read<SiteCubit>();
+      final controlCubit = context.read<ControlCubit>();
+      final syncCubit = context.read<SyncTimeCubit>();
       final model = _buildSiteModel();
 
-      if (widget.isEdit) {
-        await cubit.updateSite(model);
-      } else {
-        await cubit.addSite(model);
+      final String simNumber = _simNumberController.text.trim();
+
+      // 🔹 SMS Protocol Change Logic
+      final String currentProtocol =
+          widget.site?.smsProtocolType ?? 'Caller ID';
+
+      bool protocolChanged = false;
+
+      // We ONLY send MODE command and wait for sync if we are EDITING an existing device
+      // For NEW devices, we just save to DB immediately as per requirement
+      if (widget.isEdit &&
+          selectedSmsProtocol != 'Select Protection Type' &&
+          selectedSmsProtocol != currentProtocol) {
+        protocolChanged = true;
       }
 
-      await SaveProtectionMode().saveProtectionMode(
-        _simNumberController.text.trim(),
-        selectedSmsProtocol,
-      );
+      if (protocolChanged) {
+        String modeValue = '0'; // Caller ID
+        if (selectedSmsProtocol == 'Passcode') modeValue = '1';
+        if (selectedSmsProtocol == 'ID-Passcode') modeValue = '2';
 
-      if (!widget.isEdit) {
-        await PasscodeService().savePasscode(
-          _simNumberController.text.trim(),
-          _panelPinController.text.trim(),
+        // 1. Start Sync Wait
+        syncCubit.startSync(simNumber, ConfigType.protectionMode);
+
+        // 2. Send SMS BEFORE updating DB so it uses the CURRENT prefix settings
+        // If EDIT: Use OLD protocol to authorize change
+        // If ADD: Use NEW protocol to reach the panel
+        await controlCubit.changeProtectionMode(
+          simNumber,
+          modeValue,
+          overridePin: _panelPinController.text.trim(),
+          overrideUserId: _panelUserId.text.trim(),
+          overrideProtocol: widget.isEdit
+              ? currentProtocol
+              : selectedSmsProtocol,
+        );
+
+        debugPrint(
+          "Sent MODE $modeValue command. New Site: ${!widget.isEdit}, Protocol: $selectedSmsProtocol",
         );
       }
 
-      if (!mounted) return;
+      if (!protocolChanged) {
+        if (widget.isEdit) {
+          await cubit.updateSite(model);
+        } else {
+          await cubit.addSite(model);
+        }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            widget.isEdit
-                ? 'Device updated successfully'
-                : 'Device added successfully',
-          ),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: Colors.green.shade700,
-          margin: const EdgeInsets.all(14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-      );
+        await SaveProtectionMode().saveProtectionMode(
+          simNumber,
+          selectedSmsProtocol,
+        );
 
-      await Future.delayed(const Duration(milliseconds: 450));
+        if (!widget.isEdit) {
+          await PasscodeService().savePasscode(
+            simNumber,
+            _panelPinController.text.trim(),
+          );
+        }
 
-      if (mounted) {
-        Navigator.pop(context, true);
+        _finalizeSave();
+      } else {
+        _pendingUpdateModel = model;
       }
     } catch (e) {
       if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e.toString()),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: Colors.red.shade700,
-          margin: const EdgeInsets.all(14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-      );
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isSaving = false;
-        });
-      }
+      setState(() => _isSaving = false);
+      _showError(e.toString());
     }
+  }
+
+  void _finalizeSave() {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          widget.isEdit
+              ? 'Device updated successfully'
+              : 'Device added successfully',
+        ),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: Colors.green.shade700,
+        margin: const EdgeInsets.all(14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    );
+
+    Future.delayed(const Duration(milliseconds: 450), () {
+      if (mounted) {
+        Navigator.pop(context, true);
+      }
+    });
+  }
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: Colors.red.shade700,
+        margin: const EdgeInsets.all(14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    );
   }
 
   Future<void> _deleteDevice() async {
@@ -316,210 +341,227 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
       title: widget.isEdit
           ? TextConstants.edit_device_form_title
           : TextConstants.add_device_form_title,
-      body: Stack(
-        children: [
-          SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 30),
-            child: Form(
-              key: _formKey,
-              autovalidateMode: AutovalidateMode.onUserInteraction,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildFormHeader(scheme),
+      body: BlocConsumer<SyncTimeCubit, SyncTimeState>(
+        listener: (context, state) async {
+          final String simNumber = _simNumberController.text.trim();
+          final status = state.getStatus(simNumber, ConfigType.protectionMode);
 
-                  16.verticalSpace,
+          if (status == SyncStatus.updated && _pendingUpdateModel != null) {
+            try {
+              final siteCubit = context.read<SiteCubit>();
+              if (widget.isEdit) {
+                await siteCubit.updateSite(_pendingUpdateModel!);
+              } else {
+                await siteCubit.addSite(_pendingUpdateModel!);
+              }
 
-                  _buildSectionCard(
-                    scheme,
-                    icon: Icons.devices_other_rounded,
-                    title: 'Device Information',
-                    subtitle: 'Basic details of your security panel',
+              await SaveProtectionMode().saveProtectionMode(
+                simNumber,
+                selectedSmsProtocol,
+              );
+
+              if (!widget.isEdit) {
+                await PasscodeService().savePasscode(
+                  simNumber,
+                  _panelPinController.text.trim(),
+                );
+              }
+
+              _pendingUpdateModel = null;
+              setState(() => _isSaving = false);
+              _finalizeSave();
+            } catch (e) {
+              setState(() => _isSaving = false);
+              _showError("Local update failed: $e");
+            }
+          } else if (status == SyncStatus.failed && _isSaving) {
+            setState(() => _isSaving = false);
+            _showError("Panel did not respond to protocol change.");
+          }
+        },
+        builder: (context, state) {
+          final String simNumber = _simNumberController.text.trim();
+          final status = state.getStatus(simNumber, ConfigType.protectionMode);
+          final isSyncing = status == SyncStatus.syncing;
+
+          return Stack(
+            children: [
+              SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 30),
+                child: Form(
+                  key: _formKey,
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      InputFieldRow(
-                        label: 'Site Name',
-                        controller: _siteNameController,
-                        inputFormatters: FormValidators.textNumberFormatter,
-                        validator: FormValidators.requiredField('Site Name'),
-                      ),
-                      InputFieldRow(
-                        label: 'Address',
-                        controller: _addressController,
-                      ),
-                      dropdownRow<String>(
-                        label: 'Panel Type',
-                        value: selectedPanelType,
-                        options: DropdownsList.fireGuardOptions,
-                        validator: FormValidators.requiredField('Panel Type'),
-                        onChanged: (value) {
-                          if (value == null) {
-                            return;
-                          }
-
-                          setState(() {
-                            selectedPanelType = value;
-                          });
-                        },
-                      ),
-                      InputFieldRow(
-                        label: 'SIM Number',
-                        controller: _simNumberController,
-                        keyboardType: TextInputType.phone,
-                        inputFormatters: AppInputFormatters.mobileFormatter,
-                        validator: FormValidators.validateMobile,
-                      ),
-                      if (!AppUtils.isUser)
-                        dropdownRow<String>(
-                          label: 'Number of Zones',
-                          value: _numberOfZones,
-                          hint: 'Select number of zones',
-                          options: DropdownsList.numberOfZones,
-                          validator: FormValidators.validateZoneCount,
-                          onChanged: (value) {
-                            setState(() {
-                              _numberOfZones = value;
-                            });
-                          },
-                        ),
-                    ],
-                  ),
-                  14.verticalSpace,
-                  _buildSectionCard(
-                    scheme,
-                    icon: Icons.sms_rounded,
-                    title: 'Communication',
-                    subtitle: 'Configure panel communication settings',
-                    children: [
-                      dropdownRow<String>(
-                        label: 'SMS Protocol',
-                        value: selectedSmsProtocol,
-                        options: DropdownsList.securityOptions,
-                        onChanged: (value) {
-                          if (value == null) {
-                            return;
-                          }
-
-                          setState(() {
-                            selectedSmsProtocol = value;
-                          });
-
-                          _formKey.currentState?.validate();
-                        },
-                      ),
-                      InputFieldRow(
-                        label: 'Panel User ID',
-                        keyboardType: TextInputType.number,
-                        inputFormatters: AppInputFormatters.panelUserId,
-                        validator: FormValidators.validatePanelUserId,
-                        controller: _panelUserId,
-                      ),
-                      if (!widget.isEdit)
-                        InputFieldRow(
-                          label: 'Panel PIN',
-                          keyboardType: TextInputType.number,
-                          inputFormatters: AppInputFormatters.panelPin,
-                          validator: (value) => FormValidators.validatePanelPin(
-                            value,
-                            selectedSmsProtocol,
+                      _buildFormHeader(scheme),
+                      16.verticalSpace,
+                      _buildSectionCard(
+                        scheme,
+                        icon: Icons.devices_other_rounded,
+                        title: 'Device Information',
+                        subtitle: 'Basic details of your security panel',
+                        children: [
+                          InputFieldRow(
+                            label: 'Site Name',
+                            controller: _siteNameController,
+                            inputFormatters: FormValidators.textNumberFormatter,
+                            validator: FormValidators.requiredField(
+                              'Site Name',
+                            ),
                           ),
-                          controller: _panelPinController,
-                        ),
-                    ],
-                  ),
-
-                  14.verticalSpace,
-
-                  _buildSectionCard(
-                    scheme,
-                    icon: Icons.location_on_outlined,
-                    title: 'Location',
-                    subtitle: 'Set the device installation location',
-                    children: [
-                      InputFieldRow(
-                        label: 'Latitude',
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                          signed: true,
-                        ),
-                        controller: _latCtrl,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.allow(
-                            RegExp(r'^-?\d*\.?\d*'),
+                          InputFieldRow(
+                            label: 'Address',
+                            controller: _addressController,
+                          ),
+                          dropdownRow<String>(
+                            label: 'Panel Type',
+                            value: selectedPanelType,
+                            options: DropdownsList.fireGuardOptions,
+                            validator: FormValidators.requiredField(
+                              'Panel Type',
+                            ),
+                            onChanged: (value) {
+                              if (value == null) return;
+                              setState(() {
+                                selectedPanelType = value;
+                              });
+                            },
+                          ),
+                          InputFieldRow(
+                            label: 'SIM Number',
+                            controller: _simNumberController,
+                            keyboardType: TextInputType.phone,
+                            inputFormatters: AppInputFormatters.mobileFormatter,
+                            validator: FormValidators.validateMobile,
+                          ),
+                          if (!AppUtils.isUser)
+                            dropdownRow<String>(
+                              label: 'Number of Zones',
+                              value: _numberOfZones,
+                              hint: 'Select number of zones',
+                              options: DropdownsList.numberOfZones,
+                              validator: FormValidators.validateZoneCount,
+                              onChanged: (value) {
+                                setState(() {
+                                  _numberOfZones = value;
+                                });
+                              },
+                            ),
+                        ],
+                      ),
+                      14.verticalSpace,
+                      _buildSectionCard(
+                        scheme,
+                        icon: Icons.sms_rounded,
+                        title: 'Communication',
+                        subtitle: 'Configure panel communication settings',
+                        children: [
+                          dropdownRow<String>(
+                            label: 'SMS Protocol',
+                            value: selectedSmsProtocol,
+                            options: DropdownsList.securityOptions,
+                            onChanged: (value) {
+                              if (value == null) return;
+                              setState(() {
+                                selectedSmsProtocol = value;
+                              });
+                              _formKey.currentState?.validate();
+                            },
+                          ),
+                          InputFieldRow(
+                            label: 'Panel User ID',
+                            keyboardType: TextInputType.number,
+                            inputFormatters: AppInputFormatters.panelUserId,
+                            validator: FormValidators.validatePanelUserId,
+                            controller: _panelUserId,
+                          ),
+                          if (!widget.isEdit)
+                            InputFieldRow(
+                              label: 'Panel PIN',
+                              keyboardType: TextInputType.number,
+                              inputFormatters: AppInputFormatters.panelPin,
+                              validator: (value) =>
+                                  FormValidators.validatePanelPin(
+                                    value,
+                                    selectedSmsProtocol,
+                                  ),
+                              controller: _panelPinController,
+                            ),
+                        ],
+                      ),
+                      14.verticalSpace,
+                      _buildSectionCard(
+                        scheme,
+                        icon: Icons.location_on_outlined,
+                        title: 'Location',
+                        subtitle: 'Set the device installation location',
+                        children: [
+                          InputFieldRow(
+                            label: 'Latitude',
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                              signed: true,
+                            ),
+                            controller: _latCtrl,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.allow(
+                                RegExp(r'^-?\d*\.?\d*'),
+                              ),
+                            ],
+                            validator: (value) {
+                              final text = value?.trim() ?? '';
+                              if (text.isEmpty) return null;
+                              final latitude = double.tryParse(text);
+                              if (latitude == null) {
+                                return 'Please enter a valid latitude';
+                              }
+                              if (latitude < -90 || latitude > 90) {
+                                return 'Latitude must be between -90 and 90';
+                              }
+                              return null;
+                            },
+                          ),
+                          InputFieldRow(
+                            label: 'Longitude',
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                              signed: true,
+                            ),
+                            controller: _langCtrl,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.allow(
+                                RegExp(r'^-?\d*\.?\d*'),
+                              ),
+                            ],
+                            validator: (value) {
+                              final text = value?.trim() ?? '';
+                              if (text.isEmpty) return null;
+                              final longitude = double.tryParse(text);
+                              if (longitude == null) {
+                                return 'Please enter a valid longitude';
+                              }
+                              if (longitude < -180 || longitude > 180) {
+                                return 'Longitude must be between -180 and 180';
+                              }
+                              return null;
+                            },
                           ),
                         ],
-                        validator: (value) {
-                          final text = value?.trim() ?? '';
-
-                          if (text.isEmpty) {
-                            return null;
-                          }
-
-                          final latitude = double.tryParse(text);
-
-                          if (latitude == null) {
-                            return 'Please enter a valid latitude';
-                          }
-
-                          if (latitude < -90 || latitude > 90) {
-                            return 'Latitude must be between -90 and 90';
-                          }
-
-                          return null;
-                        },
                       ),
-                      InputFieldRow(
-                        label: 'Longitude',
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                          signed: true,
-                        ),
-                        controller: _langCtrl,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.allow(
-                            RegExp(r'^-?\d*\.?\d*'),
-                          ),
-                        ],
-                        validator: (value) {
-                          final text = value?.trim() ?? '';
-
-                          if (text.isEmpty) {
-                            return null;
-                          }
-
-                          final longitude = double.tryParse(text);
-
-                          if (longitude == null) {
-                            return 'Please enter a valid longitude';
-                          }
-
-                          if (longitude < -180 || longitude > 180) {
-                            return 'Longitude must be between -180 and 180';
-                          }
-
-                          return null;
-                        },
-                      ),
-                      InputFieldRow(
-                        label: 'Time Zone',
-                        readOnly: true,
-                        controller: _timeZoneController,
-                      ),
+                      22.verticalSpace,
+                      _buildActionButtons(scheme),
+                      10.verticalSpace,
                     ],
                   ),
-
-                  22.verticalSpace,
-
-                  _buildActionButtons(scheme),
-
-                  10.verticalSpace,
-                ],
+                ),
               ),
-            ),
-          ),
-
-          if (_isSaving) _buildLoadingOverlay(scheme),
-        ],
+              if (_isSaving || isSyncing)
+                _buildLoadingOverlay(scheme, isSyncing),
+            ],
+          );
+        },
       ),
     );
   }
@@ -555,9 +597,7 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
               size: 23,
             ),
           ),
-
           12.horizontalSpace,
-
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -626,9 +666,7 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
                 ),
                 child: Icon(icon, size: 20, color: scheme.primary),
               ),
-
               11.horizontalSpace,
-
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -655,62 +693,13 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
               ),
             ],
           ),
-
           12.verticalSpace,
-
           Divider(
             height: 1,
             color: scheme.outlineVariant.withValues(alpha: 0.25),
           ),
-
           6.verticalSpace,
-
           ...children,
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInfoTile(
-    ColorScheme scheme, {
-    required IconData icon,
-    required String title,
-    required String value,
-  }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.22),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, size: 18, color: scheme.primary.withValues(alpha: 0.72)),
-
-          10.horizontalSpace,
-
-          Expanded(
-            child: Text(
-              title,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
-            ),
-          ),
-
-          Flexible(
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: scheme.primary,
-              ),
-            ),
-          ),
         ],
       ),
     );
@@ -726,9 +715,7 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
               buttonName: TextConstants.edit_device_form_title,
             ),
           ),
-
           10.horizontalSpace,
-
           Expanded(
             child: button(
               onPressed: _isSaving ? null : () => _deleteDevice(),
@@ -748,7 +735,7 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
     );
   }
 
-  Widget _buildLoadingOverlay(ColorScheme scheme) {
+  Widget _buildLoadingOverlay(ColorScheme scheme, bool isSyncing) {
     return Positioned.fill(
       child: AbsorbPointer(
         child: Container(
@@ -781,20 +768,20 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
                     color: scheme.primary,
                   ),
                 ),
-
                 12.verticalSpace,
-
                 Text(
-                  widget.isEdit ? 'Updating device...' : 'Adding device...',
+                  isSyncing
+                      ? 'Updating Protection Mode...'
+                      : widget.isEdit
+                      ? 'Updating device...'
+                      : 'Adding device...',
                   style: Theme.of(
                     context,
                   ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800),
                 ),
-
                 4.verticalSpace,
-
                 Text(
-                  'Please wait',
+                  isSyncing ? 'Waiting for panel confirmation' : 'Please wait',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant.withValues(alpha: 0.58),
                   ),

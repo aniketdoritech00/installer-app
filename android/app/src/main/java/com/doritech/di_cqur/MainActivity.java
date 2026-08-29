@@ -3,202 +3,215 @@ package com.doritech.di_cqur;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
-import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.media.AudioAttributes;
-import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.view.WindowManager;
+import android.provider.Settings;
+
 import androidx.annotation.NonNull;
+
+import java.util.List;
+
+import android.accessibilityservice.AccessibilityServiceInfo;
+import android.view.accessibility.AccessibilityManager;
 
 import io.flutter.embedding.android.FlutterFragmentActivity;
 import io.flutter.embedding.engine.FlutterEngine;
 import io.flutter.plugin.common.MethodChannel;
-import io.flutter.plugins.GeneratedPluginRegistrant;
 
 public class MainActivity extends FlutterFragmentActivity {
-    private static final String INSTALL_SOURCE_CHANNEL = "com.doritech.di_cqur/install_source";
-    private MethodChannel methodChannel;
-    private static final String ALERT_CHANNEL    = "com.doritech.di_cqur/alert";
-    public  static final String NOTIF_CHANNEL_ID = "alarm_channel_v4";
 
-    // ===== ADDED: holds the alert body when the app is cold-started by tapping =====
-    // ===== the notification / lock-screen "View in App" button. Dart side     =====
-    // ===== fetches this once via getInitialAlert() after the engine is ready.  =====
+    public static final String NOTIF_CHANNEL_ID = "alarm_channel_v4";
+
+    private static final String INSTALL_SOURCE_CHANNEL = "com.doritech.di_cqur/install_source";
+
+    private static final String PERMISSION_SERVICE_CHANNEL = "di_cqur/permission_service";
+
+    private static final String ALERT_CHANNEL = "com.doritech.di_cqur/alert";
+
+    private MethodChannel methodChannel;
     private String pendingInitialAlert;
+
+    public static void ensureChannel(Context context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            return;
+        }
+
+        NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+
+        if (notificationManager == null) {
+            return;
+        }
+
+        notificationManager.deleteNotificationChannel("alert_channel");
+        notificationManager.deleteNotificationChannel("alert_channel_v3");
+
+        if (notificationManager.getNotificationChannel(NOTIF_CHANNEL_ID) != null) {
+            return;
+        }
+
+        NotificationChannel channel = new NotificationChannel(NOTIF_CHANNEL_ID, "Emergency Alerts", NotificationManager.IMPORTANCE_HIGH);
+
+        channel.setDescription("High priority SMS alarm alerts");
+        channel.enableVibration(true);
+        channel.setShowBadge(true);
+        channel.setBypassDnd(true);
+        channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+
+        Uri sound = Uri.parse("android.resource://" + context.getPackageName() + "/raw/alert_alarm");
+
+        channel.setSound(sound, new AudioAttributes.Builder().setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).setUsage(AudioAttributes.USAGE_ALARM).build());
+
+        notificationManager.createNotificationChannel(channel);
+    }
+
+    public static void showAlarmNotification(Context context, String message, String sender) {
+        ensureChannel(context);
+
+        NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+
+        if (notificationManager == null) {
+            return;
+        }
+
+        Intent fullscreenIntent = new Intent(context, LockScreenAlertActivity.class);
+
+        fullscreenIntent.putExtra("message", message);
+        fullscreenIntent.putExtra("sender", sender);
+
+        fullscreenIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+
+        int pendingIntentFlags = android.app.PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? android.app.PendingIntent.FLAG_IMMUTABLE : 0);
+
+        android.app.PendingIntent pendingIntent = android.app.PendingIntent.getActivity(context, (int) (System.currentTimeMillis() / 1000), fullscreenIntent, pendingIntentFlags);
+
+        Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ? new Notification.Builder(context, NOTIF_CHANNEL_ID) : new Notification.Builder(context);
+
+        builder.setSmallIcon(android.R.drawable.ic_dialog_alert).setContentTitle("ALERT from " + sender).setContentText(message).setPriority(Notification.PRIORITY_MAX).setCategory(Notification.CATEGORY_ALARM).setVisibility(Notification.VISIBILITY_PUBLIC).setAutoCancel(false).setOngoing(true).setFullScreenIntent(pendingIntent, true);
+
+        notificationManager.notify((int) (System.currentTimeMillis() / 1000), builder.build());
+    }
 
     private boolean isInstalledFromPlayStore() {
         String installer = null;
+
         try {
-            android.content.pm.PackageManager pm = getPackageManager();
+            android.content.pm.PackageManager packageManager = getPackageManager();
+
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                android.content.pm.InstallSourceInfo info = pm.getInstallSourceInfo(getPackageName());
-                installer = info.getInstallingPackageName();
+                android.content.pm.InstallSourceInfo info = packageManager.getInstallSourceInfo(getPackageName());
+
+                if (info != null) {
+                    installer = info.getInstallingPackageName();
+                }
             } else {
-                installer = pm.getInstallerPackageName(getPackageName());
+                installer = packageManager.getInstallerPackageName(getPackageName());
             }
         } catch (Exception e) {
             installer = null;
         }
+
+        android.util.Log.d("ALARM_DEBUG", "Install Source: " + installer);
+
         return "com.android.vending".equals(installer);
     }
 
+    private boolean isAccessibilityEnabled() {
+        try {
+            AccessibilityManager accessibilityManager = (AccessibilityManager) getSystemService(Context.ACCESSIBILITY_SERVICE);
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Inner BroadcastReceiver (not used in current flow but kept for future)
-    // ─────────────────────────────────────────────────────────────────────────
+            if (accessibilityManager == null) {
+                return false;
+            }
 
-    public static class AlarmReceiver extends BroadcastReceiver {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            showAlarmNotification(
-                    context,
-                    intent.getStringExtra("message"),
-                    intent.getStringExtra("sender")
-            );
+            List<AccessibilityServiceInfo> services = accessibilityManager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK);
+
+            if (services != null) {
+                for (AccessibilityServiceInfo info : services) {
+                    if (info.getResolveInfo() != null && info.getResolveInfo().serviceInfo != null && getPackageName().equals(info.getResolveInfo().serviceInfo.packageName)) {
+                        return true;
+                    }
+                }
+            }
+        } catch (Exception e) {
+            android.util.Log.e("ALARM_DEBUG", "Accessibility check error: " + e.getMessage());
         }
+
+        return false;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Channel setup
-    // ─────────────────────────────────────────────────────────────────────────
-    public static void ensureChannel(Context ctx) {
-
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
-        NotificationManager nm =
-                (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-        nm.deleteNotificationChannel("alert_channel");
-        nm.deleteNotificationChannel("alert_channel_v3");
-        if (nm.getNotificationChannel(NOTIF_CHANNEL_ID) != null) return;
-
-        NotificationChannel ch = new NotificationChannel(
-                NOTIF_CHANNEL_ID, "Emergency Alerts",
-                NotificationManager.IMPORTANCE_HIGH
-        );
-        ch.setDescription("High priority SMS alarm alerts");
-        ch.enableVibration(true);
-        ch.setShowBadge(true);
-        ch.setBypassDnd(true);
-        ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-
-        Uri sound = Uri.parse(
-                "android.resource://" + ctx.getPackageName() + "/raw/alert_alarm"
-        );
-        if (sound == null)
-            sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
-        ch.setSound(sound, new AudioAttributes.Builder()
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .setUsage(AudioAttributes.USAGE_ALARM)
-                .build());
-        nm.createNotificationChannel(ch);
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Build and post notification → fullScreenIntent → LockScreenAlertActivity
-    // ─────────────────────────────────────────────────────────────────────────
-    public static void showAlarmNotification(Context ctx, String message, String sender) {
-        ensureChannel(ctx);
-        NotificationManager nm =
-                (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-
-        Intent fsi = new Intent(ctx, LockScreenAlertActivity.class);
-        fsi.putExtra("message", message);
-        fsi.putExtra("sender",  sender);
-        fsi.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-
-        int piFlags = PendingIntent.FLAG_UPDATE_CURRENT
-                | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
-                ? PendingIntent.FLAG_IMMUTABLE : 0);
-
-        PendingIntent pi = PendingIntent.getActivity(
-                ctx, (int)(System.currentTimeMillis() / 1000), fsi, piFlags);
-
-        Notification.Builder b =
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                        ? new Notification.Builder(ctx, NOTIF_CHANNEL_ID)
-                        : new Notification.Builder(ctx);
-
-        b.setSmallIcon(android.R.drawable.ic_dialog_alert)
-                .setContentTitle(" ALERT from " + sender)
-                .setContentText(message)
-                .setPriority(Notification.PRIORITY_MAX)
-                .setCategory(Notification.CATEGORY_ALARM)
-                .setVisibility(Notification.VISIBILITY_PUBLIC)
-                .setAutoCancel(false)
-                .setOngoing(true)
-                .setFullScreenIntent(pi, true);
-
-        nm.notify((int)(System.currentTimeMillis() / 1000), b.build());
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Intercept FLN fullScreenIntent
-    // ─────────────────────────────────────────────────────────────────────────
     private void maybeRedirectToLockScreen(Intent intent) {
-        if (intent == null) return;
+        if (intent == null) {
+            return;
+        }
 
         String message = intent.getStringExtra("message");
-        String sender  = intent.getStringExtra("sender");
+        String sender = intent.getStringExtra("sender");
 
-        if ((message == null || sender == null)) {
+        if (message == null || sender == null) {
             String payload = intent.getStringExtra("payload");
+
             if (payload != null && payload.contains("|||")) {
                 String[] parts = payload.split("\\|\\|\\|", 2);
-                sender  = parts[0];
+
+                sender = parts[0];
                 message = parts[1];
             }
         }
 
         if (message != null && sender != null) {
             Intent lockIntent = new Intent(this, LockScreenAlertActivity.class);
+
             lockIntent.putExtra("message", message);
-            lockIntent.putExtra("sender",  sender);
-            lockIntent.addFlags(
-                    Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
-            );
+            lockIntent.putExtra("sender", sender);
+
+            lockIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+
             startActivity(lockIntent);
         }
     }
 
     private void handleOpenAlertExtra(Intent intent, boolean isColdStart) {
-        if (intent == null) return;
+        if (intent == null) {
+            return;
+        }
+
         boolean openAlert = intent.getBooleanExtra("open_alert", false);
-        android.util.Log.d("ALARM_DEBUG", "handleOpenAlertExtra: openAlert=" + openAlert + " isColdStart=" + isColdStart);
-        if (!openAlert) return;
+
+        if (!openAlert) {
+            return;
+        }
 
         String body = intent.getStringExtra("body");
-        if (body == null) body = "";
-        android.util.Log.d("ALARM_DEBUG", "handleOpenAlertExtra: body=" + body);
+
+        if (body == null) {
+            body = "";
+        }
 
         if (isColdStart) {
             pendingInitialAlert = body;
-            android.util.Log.d("ALARM_DEBUG", "handleOpenAlertExtra: stored in pendingInitialAlert");
         } else if (methodChannel != null) {
-            android.util.Log.d("ALARM_DEBUG", "handleOpenAlertExtra: invoking openAlertPage");
             methodChannel.invokeMethod("openAlertPage", body);
         }
 
         intent.removeExtra("open_alert");
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Flutter engine — foreground MethodChannel only
-    // ─────────────────────────────────────────────────────────────────────────
     @Override
     public void configureFlutterEngine(@NonNull FlutterEngine flutterEngine) {
         super.configureFlutterEngine(flutterEngine);
 
-        methodChannel = new MethodChannel(
-                flutterEngine.getDartExecutor().getBinaryMessenger(), "alert_channel");
+        methodChannel = new MethodChannel(flutterEngine.getDartExecutor().getBinaryMessenger(), "alert_channel");
 
         methodChannel.setMethodCallHandler((call, result) -> {
             if (call.method.equals("getInitialAlert")) {
                 result.success(pendingInitialAlert);
-                pendingInitialAlert = null; // consume once
+
+                pendingInitialAlert = null;
             } else {
                 result.notImplemented();
             }
@@ -206,28 +219,99 @@ public class MainActivity extends FlutterFragmentActivity {
 
         handleOpenAlertExtra(getIntent(), true);
 
-        new MethodChannel(
-                flutterEngine.getDartExecutor().getBinaryMessenger(), INSTALL_SOURCE_CHANNEL
-        ).setMethodCallHandler((call, result) -> {
-            if ("isInstalledFromPlayStore".equals(call.method)) {
+        new MethodChannel(flutterEngine.getDartExecutor().getBinaryMessenger(), PERMISSION_SERVICE_CHANNEL).setMethodCallHandler((call, result) -> {
+            switch (call.method) {
+
+                case "getAndroidSdk":
+                    result.success(Build.VERSION.SDK_INT);
+                    break;
+
+                case "isInstalledFromPlayStore":
+                    result.success(isInstalledFromPlayStore());
+                    break;
+
+                case "isSmsPermissionRestricted":
+                    result.success(false);
+                    break;
+
+                case "canUseFullScreenIntent":
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+
+                        NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+
+                        result.success(notificationManager != null && notificationManager.canUseFullScreenIntent());
+                    } else {
+                        result.success(true);
+                    }
+                    break;
+
+                case "openFullScreenIntentSettings":
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+
+                        Intent intent = new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT);
+
+                        intent.setData(Uri.parse("package:" + getPackageName()));
+
+                        startActivity(intent);
+
+                        result.success(true);
+                    } else {
+                        result.success(false);
+                    }
+                    break;
+
+                case "openRestrictedSettingsHelp":
+                    try {
+                        Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+
+                        intent.setData(Uri.parse("package:" + getPackageName()));
+
+                        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+
+                        if (intent.resolveActivity(getPackageManager()) != null) {
+
+                            startActivity(intent);
+
+                            result.success(true);
+                        } else {
+                            result.error("SETTINGS_NOT_FOUND", "Android App Info Settings not available", null);
+                        }
+                    } catch (Exception e) {
+                        android.util.Log.e("PERMISSION_DEBUG", "Failed to open App Info", e);
+
+                        result.error("SETTINGS_ERROR", "Unable to open Android App Settings", e.getMessage());
+                    }
+                    break;
+
+                default:
+                    result.notImplemented();
+            }
+        });
+
+        new MethodChannel(flutterEngine.getDartExecutor().getBinaryMessenger(), INSTALL_SOURCE_CHANNEL).setMethodCallHandler((call, result) -> {
+            if ("getSdkInt".equals(call.method)) {
+                result.success(Build.VERSION.SDK_INT);
+            } else if ("isInstalledFromPlayStore".equals(call.method)) {
                 result.success(isInstalledFromPlayStore());
             } else {
                 result.notImplemented();
             }
         });
 
-        // =====================================================================
-        // ===== ADDED FOR STOPPING ALARM: Flutter se aane wali command ko sune
-        // =====================================================================
-        new MethodChannel(
-                flutterEngine.getDartExecutor().getBinaryMessenger(), "com.doritech.di_cqur/alarm"
-        ).setMethodCallHandler((call, result) -> {
+        new MethodChannel(flutterEngine.getDartExecutor().getBinaryMessenger(), "restricted_permission").setMethodCallHandler((call, result) -> {
+            if ("isRestrictedPermissionAllowed".equals(call.method)) {
+                result.success(true);
+            } else {
+                result.notImplemented();
+            }
+        });
+
+        new MethodChannel(flutterEngine.getDartExecutor().getBinaryMessenger(), "com.doritech.di_cqur/alarm").setMethodCallHandler((call, result) -> {
             if (call.method.equals("stopActiveAlarm")) {
                 try {
-                    // Dhyan dein: Agar aapka stopActiveAlarm() LockScreenAlertActivity mein hai,
-                    // toh LockScreenAlertActivity.stopActiveAlarm() call karein.
                     LockScreenAlertActivity.stopActiveAlarm(getApplicationContext());
-                    result.success("Alarm and notifications cleared successfully");
+
+                    result.success("Alarm cleared successfully");
                 } catch (Exception e) {
                     result.error("ALARM_ERROR", "Failed to stop alarm", e.getMessage());
                 }
@@ -235,28 +319,35 @@ public class MainActivity extends FlutterFragmentActivity {
                 result.notImplemented();
             }
         });
-        // =====================================================================
-        // ===== ADDED: SIM select + SMS send channel =====
+
         SimSmsHandler.register(flutterEngine, this);
     }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        getWindow().addFlags(
-                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON   |
-                        WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD |
-                        WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED |
-                        WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
-        );
         super.onCreate(savedInstanceState);
+
         ensureChannel(this);
+
         maybeRedirectToLockScreen(getIntent());
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+
+        setIntent(intent);
+
         maybeRedirectToLockScreen(intent);
+
         handleOpenAlertExtra(intent, false);
+    }
+
+    public static class AlarmReceiver extends BroadcastReceiver {
+
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            showAlarmNotification(context, intent.getStringExtra("message"), intent.getStringExtra("sender"));
+        }
     }
 }

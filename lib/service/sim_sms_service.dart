@@ -1,6 +1,7 @@
 
 import 'package:di_cqur/model/sim_info_model.dart';
 import 'package:flutter/services.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import '../shared_preference/app_preferences.dart';
 
@@ -29,7 +30,13 @@ class SimSmsService {
   /// Fetches active SIMs from native side and returns them as a list of [SimInfo].
   static Future<List<SimInfoModel>> getSimList() async {
     try {
+      // 🔹 Check for phone permission before fetching SIM list
+      if (!await Permission.phone.isGranted) {
+        await Permission.phone.request();
+      }
+
       final List<dynamic> rawResult = await _channel.invokeMethod('getSimList');
+
 
       final List<SimInfoModel> simList = rawResult
           .map((e) => SimInfoModel.fromMap(Map<String, dynamic>.from(e)))

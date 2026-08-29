@@ -15,12 +15,11 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
-    <!--//<uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>-->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.DISABLE_KEYGUARD" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
-    <uses-permission android:name="android.permission.READ_PHONE_NUMBERS"/>
+    <uses-permission android:name="android.permission.READ_PHONE_NUMBERS" />
 
     <uses-feature
         android:name="android.hardware.telephony"
@@ -77,13 +76,6 @@
             android:showWhenLocked="true"
             android:theme="@style/Theme.AppCompat.NoActionBar"
             android:turnScreenOn="true" />
-        <!--        <activity-->
-        <!--            android:name=".LockScreenAlertActivity"-->
-        <!--            android:exported="false"-->
-        <!--            android:showWhenLocked="true"-->
-        <!--            android:theme="@style/Theme.AppCompat.NoActionBar"-->
-        <!--            android:turnScreenOn="true"-->
-        <!--            android:excludeFromRecents="true" />-->
 
         <!-- Broadcast receiver: wakes up from background isolate -->
         <receiver
@@ -99,28 +91,6 @@
 
         </receiver>
 
-        <!--        <receiver-->
-        <!--            android:name=".BootReceiver"-->
-        <!--            android:enabled="true"-->
-        <!--            android:exported="true">-->
-
-        <!--            <intent-filter>-->
-        <!--                <action android:name="android.intent.action.BOOT_COMPLETED"/>-->
-        <!--            </intent-filter>-->
-
-        <!--        </receiver>-->
-
-        <!--        <service-->
-        <!--            android:name=".SmsForegroundService"-->
-        <!--            android:enabled="true"-->
-        <!--            android:exported="false"/>-->
-        <!--        <receiver-->
-        <!--            android:name="com.shounakmulay.telephony.sms.IncomingSmsReceiver"-->
-        <!--            android:exported="true">-->
-        <!--            <intent-filter>-->
-        <!--                <action android:name="android.provider.Telephony.SMS_RECEIVED"/>-->
-        <!--            </intent-filter>-->
-        <!--        </receiver>-->
         <service
             android:name=".service.SmsForegroundService"
             android:enabled="true"
@@ -161,11 +131,6 @@
             <action android:name="android.intent.action.VIEW" />
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="http" />
-        </intent>
-        <!-- Optional: For direct geo URIs if you use them later -->
-        <intent>
-            <action android:name="android.intent.action.VIEW" />
-            <data android:scheme="geo" />
         </intent>
     </queries>
 </manifest>

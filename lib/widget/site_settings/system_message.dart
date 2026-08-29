@@ -254,6 +254,11 @@ class _SendSystemMessagePageState extends State<SendSystemMessagePage> {
             //   }
             /// LOADED
             if (state is ZoneLoaded) {
+              if (state.siteId != widget.siteId) {
+                context.read<ZoneCubit>().loadZones(widget.siteId);
+                return const Center(child: CircularProgressIndicator());
+              }
+
               final zones = List<ZoneMasterModel>.from(
                 state.zones,
               )..sort((a, b) => (a.zoneIndex ?? 0).compareTo(b.zoneIndex ?? 0));

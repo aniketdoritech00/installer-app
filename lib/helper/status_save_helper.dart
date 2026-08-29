@@ -22,8 +22,8 @@ class StatusSaveHelper {
       print(" Inserted into DB successfully");
 
       if (cubit != null) {
-        print("Refreshing UI via cubit.loadAll()");
-        await cubit.loadAll();
+        print("Refreshing UI via cubit.loadAll(updatedPhone: $phone)");
+        await cubit.loadAll(updatedPhone: phone);
       } else {
         print(" Cubit is null (probably background SMS)");
       }

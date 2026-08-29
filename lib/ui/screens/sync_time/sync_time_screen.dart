@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:di_cqur/core/app_preferences.dart';
+import 'package:di_cqur/shared_preference/app_preferences.dart';
 import 'package:di_cqur/utils/app_confirmation_popup.dart';
 import 'package:di_cqur/utils/app_log.dart';
 import 'package:di_cqur/utils/extensions.dart';

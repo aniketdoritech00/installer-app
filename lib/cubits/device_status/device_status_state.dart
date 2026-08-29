@@ -9,8 +9,9 @@ class DeviceStatusLoading extends DeviceStatusState {}
 class DeviceStatusLoaded extends DeviceStatusState {
   final List<DeviceStatus> list;
   final DeviceStatus? deviceStatus;
+  final String? lastUpdatedPhone;
 
-  DeviceStatusLoaded(this.list, {this.deviceStatus});
+  DeviceStatusLoaded(this.list, {this.deviceStatus, this.lastUpdatedPhone});
 }
 
 class DeviceStatusError extends DeviceStatusState {

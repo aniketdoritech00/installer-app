@@ -18,6 +18,7 @@ enum ConfigChangeType {
   silentModeChanged,
   alarmTimeChanged,
   delayTimeChanged,
+  protectionModeChanged,
   unknown,
 }
 
@@ -32,6 +33,7 @@ const Map<ConfigChangeType, String> configKeywords = {
   ConfigChangeType.silentModeChanged: "SILENT MODE CHANGED",
   ConfigChangeType.alarmTimeChanged: "ALARM TIME CHANGED",
   ConfigChangeType.delayTimeChanged: "DELAY TIME CHANGED",
+  ConfigChangeType.protectionModeChanged: "PROTECTION MODE",
 };
 
 /// Detect configuration change type from SMS body
@@ -61,7 +63,11 @@ class ConfigurationStatusSaveHelper {
     print("Config type $configType");
     switch (configType) {
       case ConfigChangeType.passcodeChanged:
-        await configUpdate.updatePasscode(body, sender);
+        await configUpdate.updatePasscode(
+          body,
+          sender,
+          syncTimeCubit: syncTimeCubit,
+        );
         break;
 
       case ConfigChangeType.zoneLabelChanged:
@@ -77,7 +83,11 @@ class ConfigurationStatusSaveHelper {
         break;
 
       case ConfigChangeType.retryTimeChanged:
-        await configUpdate.updateRetryTime(body, sender);
+        await configUpdate.updateRetryTime(
+          body,
+          sender,
+          syncTimeCubit: syncTimeCubit,
+        );
         break;
 
       case ConfigChangeType.dateTimeChanged:
@@ -97,11 +107,23 @@ class ConfigurationStatusSaveHelper {
         break;
 
       case ConfigChangeType.alarmTimeChanged:
-        await configUpdate.updateAlarmTime(body, sender);
+        await configUpdate.updateAlarmTime(
+          body,
+          sender,
+          syncTimeCubit: syncTimeCubit,
+        );
         break;
 
       case ConfigChangeType.delayTimeChanged:
         await configUpdate.updateDelayTime(
+          body,
+          sender,
+          syncTimeCubit: syncTimeCubit,
+        );
+        break;
+
+      case ConfigChangeType.protectionModeChanged:
+        await configUpdate.updateProtectionMode(
           body,
           sender,
           syncTimeCubit: syncTimeCubit,

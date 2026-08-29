@@ -1,5 +1,4 @@
 import 'dart:ui';
-
 import 'package:di_cqur/utils/app_exports.dart';
 
 Future<bool?> showAppConfirmationDialog({
@@ -11,17 +10,19 @@ Future<bool?> showAppConfirmationDialog({
   IconData? icon = Icons.help_outline_rounded,
   Color? primaryColor,
   bool showCancelButton = true,
+  bool barrierDismissible = true,
+  TextAlign messageAlign = TextAlign.center,
 }) {
   final scheme = Theme.of(context).colorScheme;
   final color = primaryColor ?? scheme.primary;
 
   return showGeneralDialog<bool>(
     context: context,
-    barrierDismissible: true,
+    barrierDismissible: barrierDismissible,
     barrierLabel: 'Confirmation Dialog',
-    barrierColor: Colors.black.withValues(alpha: 0.45),
-    transitionDuration: const Duration(milliseconds: 280),
-    pageBuilder: (_, __, ___) {
+    barrierColor: Colors.black.withOpacity(0.4),
+    transitionDuration: const Duration(milliseconds: 180),
+    pageBuilder: (dialogContext, animation, secondaryAnimation) {
       return _ConfirmationDialog(
         title: title,
         message: message,
@@ -30,10 +31,12 @@ Future<bool?> showAppConfirmationDialog({
         icon: icon,
         color: color,
         showCancelButton: showCancelButton,
+        barrierDismissible: barrierDismissible,
+        messageAlign: messageAlign,
       );
     },
-    transitionBuilder: (_, animation, __, child) {
-      final curvedAnimation = CurvedAnimation(
+    transitionBuilder: (context, animation, secondaryAnimation, child) {
+      final curve = CurvedAnimation(
         parent: animation,
         curve: Curves.easeOutBack,
       );
@@ -41,7 +44,7 @@ Future<bool?> showAppConfirmationDialog({
       return FadeTransition(
         opacity: animation,
         child: ScaleTransition(
-          scale: Tween<double>(begin: 0.92, end: 1.0).animate(curvedAnimation),
+          scale: Tween<double>(begin: 0.9, end: 1.0).animate(curve),
           child: child,
         ),
       );
@@ -49,7 +52,7 @@ Future<bool?> showAppConfirmationDialog({
   );
 }
 
-class _ConfirmationDialog extends StatelessWidget {
+class _ConfirmationDialog extends StatefulWidget {
   final String title;
   final String message;
   final String okText;
@@ -57,6 +60,8 @@ class _ConfirmationDialog extends StatelessWidget {
   final IconData? icon;
   final Color color;
   final bool showCancelButton;
+  final bool barrierDismissible;
+  final TextAlign messageAlign;
 
   const _ConfirmationDialog({
     required this.title,
@@ -66,123 +71,132 @@ class _ConfirmationDialog extends StatelessWidget {
     required this.icon,
     required this.color,
     required this.showCancelButton,
+    required this.barrierDismissible,
+    required this.messageAlign,
   });
+
+  @override
+  State<_ConfirmationDialog> createState() => _ConfirmationDialogState();
+}
+
+class _ConfirmationDialogState extends State<_ConfirmationDialog> {
+  late bool _allowPop;
+
+  @override
+  void initState() {
+    super.initState();
+    _allowPop = widget.barrierDismissible;
+  }
+
+  void _handlePop(bool result) {
+    if (!mounted) return;
+    setState(() {
+      _allowPop = true;
+    });
+    Navigator.of(context, rootNavigator: true).pop(result);
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
 
-    final primaryButtonColor = color;
-    final primaryLightColor = color.withValues(alpha: 0.10);
-
-    final cancelColor = scheme.onSurfaceVariant;
-    final cancelLightColor = scheme.surfaceContainerHighest.withValues(
-      alpha: 0.55,
-    );
-
-    return AlertDialog(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      contentPadding: EdgeInsets.zero,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 28),
-      content: ClipRRect(
-        borderRadius: BorderRadius.circular(28),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-          child: Container(
-            constraints: const BoxConstraints(maxWidth: 420),
-            padding: const EdgeInsets.fromLTRB(22, 24, 18, 16),
-            decoration: BoxDecoration(
-              color: scheme.surface.withValues(alpha: 0.94),
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(
-                color: scheme.outlineVariant.withValues(alpha: 0.35),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.12),
-                  blurRadius: 30,
-                  offset: const Offset(0, 14),
+    return PopScope(
+      canPop: _allowPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        // Block hardware Back button if barrierDismissible is false
+      },
+      child: Center(
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 32),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(28),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+              child: Container(
+                constraints: const BoxConstraints(maxWidth: 380),
+                padding: const EdgeInsets.fromLTRB(24, 24, 20, 16),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? scheme.surface.commonOpacity(0.88)
+                      : Colors.white.commonOpacity(0.94),
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(
+                    color: isDark
+                      ? Colors.white.commonOpacity(0.1)
+                      : scheme.outlineVariant.commonOpacity(0.3),
+                  ),
                 ),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (icon != null) ...[
-                  Center(
-                    child: Container(
-                      width: 64,
-                      height: 64,
-                      decoration: BoxDecoration(
-                        color: color.withValues(alpha: 0.10),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: color.withValues(alpha: 0.08),
+                child: Material(
+                  color: Colors.transparent,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: widget.messageAlign == TextAlign.center
+                        ? CrossAxisAlignment.center
+                        : CrossAxisAlignment.start,
+                    children: [
+                      if (widget.icon != null) ...[
+                        Align(
+                          alignment: Alignment.center,
+                          child: Container(
+                            width: 60,
+                            height: 60,
+                            decoration: BoxDecoration(
+                              color: widget.color.withOpacity(0.1),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(widget.icon, size: 28, color: widget.color),
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                      ],
+                      Align(
+                        alignment: Alignment.center,
+                        child: Text(
+                          widget.title,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: scheme.onSurface,
+                          ),
                         ),
                       ),
-                      child: Icon(icon, size: 30, color: color),
-                    ),
-                  ),
-                  18.verticalSpace,
-                ],
-
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.35,
-                    color: scheme.onSurface,
-                  ),
-                ),
-
-                8.verticalSpace,
-
-                Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    height: 1.45,
-                  ),
-                ),
-
-                24.verticalSpace,
-
-                // Right aligned compact buttons
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    if (showCancelButton) ...[
-                      _DialogActionButton(
-                        text: cancelText,
-                        foregroundColor: cancelColor,
-                        backgroundColor: cancelLightColor,
-                        borderColor: scheme.outlineVariant.withValues(
-                          alpha: 0.45,
+                      const SizedBox(height: 12),
+                      Text(
+                        widget.message,
+                        textAlign: widget.messageAlign,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                          height: 1.5,
+                          fontSize: 14,
                         ),
-                        onPressed: () {
-                          Navigator.of(context).pop(false);
-                        },
                       ),
-                      10.horizontalSpace,
+                      const SizedBox(height: 24),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          if (widget.showCancelButton) ...[
+                            _CompactButton(
+                              text: widget.cancelText,
+                              onPressed: () => _handlePop(false),
+                              color: scheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          _CompactButton(
+                            text: widget.okText,
+                            onPressed: () => _handlePop(true),
+                            color: widget.color,
+                            isPrimary: true,
+                          ),
+                        ],
+                      ),
                     ],
-                    _DialogActionButton(
-                      text: okText,
-                      foregroundColor: primaryButtonColor,
-                      backgroundColor: primaryLightColor,
-                      borderColor: primaryButtonColor.withValues(alpha: 0.14),
-                      onPressed: () {
-                        Navigator.of(context).pop(true);
-                      },
-                      isPrimary: true,
-                    ),
-                  ],
+                  ),
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -191,48 +205,39 @@ class _ConfirmationDialog extends StatelessWidget {
   }
 }
 
-class _DialogActionButton extends StatelessWidget {
+class _CompactButton extends StatelessWidget {
   final String text;
-  final Color foregroundColor;
-  final Color backgroundColor;
-  final Color borderColor;
   final VoidCallback onPressed;
+  final Color color;
   final bool isPrimary;
 
-  const _DialogActionButton({
+  const _CompactButton({
     required this.text,
-    required this.foregroundColor,
-    required this.backgroundColor,
-    required this.borderColor,
     required this.onPressed,
+    required this.color,
     this.isPrimary = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(20),
-        splashColor: foregroundColor.withValues(alpha: 0.12),
-        highlightColor: foregroundColor.withValues(alpha: 0.06),
-        child: Ink(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-          decoration: BoxDecoration(
-            color: backgroundColor,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: borderColor),
+    return InkWell(
+      onTap: onPressed,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+        decoration: BoxDecoration(
+          color: isPrimary ? color.commonOpacity(0.12) : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isPrimary ? color.commonOpacity(0.2) : Colors.transparent,
           ),
-          child: Text(
-            text,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: foregroundColor,
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-            ),
+        ),
+        child: Text(
+          text,
+          style: TextStyle(
+            color: color,
+            fontWeight: FontWeight.w700,
+            fontSize: 14,
           ),
         ),
       ),

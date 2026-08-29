@@ -21,7 +21,7 @@ class DeviceStatusCubit extends Cubit<DeviceStatusState> {
   //     emit(DeviceStatusError(e.toString()));
   //   }
   // }
-  Future<void> loadAll() async {
+  Future<void> loadAll({String? updatedPhone}) async {
     print("DeviceStatusCubit.loadAll() called");
 
     emit(DeviceStatusLoading());
@@ -34,98 +34,11 @@ class DeviceStatusCubit extends Cubit<DeviceStatusState> {
       for (var item in data) {
         print("Status -> ${item.systemStatus} | ${item.phoneNo}");
       }
-      // final List<DeviceStatus> data = [
-      //   //  CRITICAL (Battery LOW)
-      //   DeviceStatus(
-      //     userId: 1,
-      //     phoneNo: "92123461904",
-      //     mainsPower: "YES",
-      //     solarPower: "OK",
-      //     battery: "LOW",
-      //     signal: "GOOD",
-      //     systemStatus: "ARMED",
-      //     wiredAlarm: "OFF",
-      //     rfAlarm: "OFF",
-      //     extAlarm: "OFF",
-      //     receivedAt: DateTime.now().toIso8601String(),
-      //   ),
-      //
-      //   DeviceStatus(
-      //     userId: 2,
-      //     phoneNo: "92123461904",
-      //     mainsPower: "YES",
-      //     solarPower: "OK",
-      //     battery: "LOW",
-      //     signal: "FAIR",
-      //     systemStatus: "DISARMED",
-      //     wiredAlarm: "OFF",
-      //     rfAlarm: "OFF",
-      //     extAlarm: "OFF",
-      //     receivedAt: DateTime.now().toIso8601String(),
-      //   ),
-      //
-      //   // 🟠 MODERATE (Mains OFF)
-      //   DeviceStatus(
-      //     userId: 3,
-      //     phoneNo: "92123461904",
-      //     mainsPower: "NO",
-      //     solarPower: "OK",
-      //     battery: "GOOD",
-      //     signal: "GOOD",
-      //     systemStatus: "ARMED",
-      //     wiredAlarm: "OFF",
-      //     rfAlarm: "OFF",
-      //     extAlarm: "OFF",
-      //     receivedAt: DateTime.now().toIso8601String(),
-      //   ),
-      //
-      //   DeviceStatus(
-      //     userId: 4,
-      //     phoneNo: "92123461904",
-      //     mainsPower: "OFF",
-      //     solarPower: "OK",
-      //     battery: "GOOD",
-      //     signal: "FAIR",
-      //     systemStatus: "DISARMED",
-      //     wiredAlarm: "OFF",
-      //     rfAlarm: "OFF",
-      //     extAlarm: "OFF",
-      //     receivedAt: DateTime.now().toIso8601String(),
-      //   ),
-      //
-      //   // 🟢 NORMAL
-      //   DeviceStatus(
-      //     userId: 5,
-      //     phoneNo: "92123461904",
-      //     mainsPower: "YES",
-      //     solarPower: "OK",
-      //     battery: "GOOD",
-      //     signal: "EXCELLENT",
-      //     systemStatus: "ARMED",
-      //     wiredAlarm: "OFF",
-      //     rfAlarm: "OFF",
-      //     extAlarm: "OFF",
-      //     receivedAt: DateTime.now().toIso8601String(),
-      //   ),
-      //
-      //   DeviceStatus(
-      //     userId: 6,
-      //     phoneNo: "92123461904",
-      //     mainsPower: "YES",
-      //     solarPower: "OK",
-      //     battery: "GOOD",
-      //     signal: "GOOD",
-      //     systemStatus: "DISARMED",
-      //     wiredAlarm: "OFF",
-      //     rfAlarm: "OFF",
-      //     extAlarm: "OFF",
-      //     receivedAt: DateTime.now().toIso8601String(),
-      //   ),
-      // ];
+      
       list = data;
-      emit(DeviceStatusLoaded(data));
+      emit(DeviceStatusLoaded(data, lastUpdatedPhone: updatedPhone));
 
-      print("DeviceStatusLoaded emitted");
+      print("DeviceStatusLoaded emitted. Updated phone: $updatedPhone");
     } catch (e, stack) {
       print("DeviceStatus ERROR: $e");
       print(stack);
@@ -136,7 +49,7 @@ class DeviceStatusCubit extends Cubit<DeviceStatusState> {
 
   Future<void> saveStatus(DeviceStatus status) async {
     await repo.insert(status);
-    loadAll(); // refresh UI
+    loadAll(updatedPhone: status.phoneNo); // Pass the updated phone number
   }
 
   Future<void> clearAll() async {
