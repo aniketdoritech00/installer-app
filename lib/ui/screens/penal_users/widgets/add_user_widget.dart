@@ -28,7 +28,7 @@ class _AddUserWidgetState extends State<AddUserWidget> {
 
   static const List<int> numberOptions = [0, 1, 2, 3, 4, 5];
 
-  int get userNumber => (widget.panelId * 5) + widget.index + 1;
+  int get userNumber => (widget.panelId * 5) + widget.index;
 
   bool get isPrimary => widget.panelId == 0 && widget.index == 0;
 

@@ -1,8 +1,8 @@
 import 'package:di_cqur/constants/text_constants.dart';
 import 'package:di_cqur/cubits/site/site_cubit.dart';
-import 'package:di_cqur/helper/biomatric_check_helper.dart';
 import 'package:di_cqur/repository/auth_db_service.dart';
 import 'package:di_cqur/ui/screens/devices/widgets/device_card_view.dart';
+import 'package:di_cqur/utils/app_biometric_popup.dart';
 import 'package:di_cqur/utils/app_exports.dart';
 import 'package:di_cqur/views/auth_gateway.dart';
 import 'package:di_cqur/views/settings/add_device_form.dart';
@@ -37,248 +37,6 @@ class _DevicesScreenState extends State<DevicesScreen> {
         _isBiometricEnabled = enabled;
       });
     }
-  }
-
-  Future<void> _showBiometricSettings() async {
-    final status = await checkBiometricStatus();
-    if (!mounted) return;
-
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setModalState) {
-          return Container(
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(32),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.2),
-                  blurRadius: 20,
-                  offset: const Offset(0, -5),
-                ),
-              ],
-            ),
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(28, 12, 28, 28),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Handle bar
-                    Container(
-                      width: 36,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: colors.outlineVariant.withOpacity(0.4),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                    32.verticalSpace,
-
-                    // 🌟 Animated Biometric Icon
-                    TweenAnimationBuilder<double>(
-                      duration: const Duration(milliseconds: 600),
-                      tween: Tween(begin: 0, end: 1),
-                      curve: Curves.elasticOut,
-                      builder: (context, value, child) {
-                        return Transform.scale(
-                          scale: value,
-                          child: Container(
-                            width: 86,
-                            height: 86,
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [
-                                  colors.primary,
-                                  colors.primary.withOpacity(0.7),
-                                ],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: colors.primary.withOpacity(0.3),
-                                  blurRadius: 15,
-                                  offset: const Offset(0, 8),
-                                ),
-                              ],
-                            ),
-                            child: const Icon(
-                              Icons.fingerprint_rounded,
-                              size: 44,
-                              color: Colors.white,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-
-                    24.verticalSpace,
-                    Text(
-                      'Secure Access',
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -0.5,
-                      ),
-                    ),
-                    10.verticalSpace,
-                    Text(
-                      'Use biometric authentication to verify your identity for sensitive operations.',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colors.onSurfaceVariant.withOpacity(0.8),
-                        height: 1.5,
-                      ),
-                    ),
-
-                    32.verticalSpace,
-
-                    // 🛠 Premium Settings Tile
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 400),
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: _isBiometricEnabled
-                            ? colors.primary.withOpacity(0.06)
-                            : colors.surfaceContainerHighest.withOpacity(0.3),
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(
-                          color: _isBiometricEnabled
-                              ? colors.primary.withOpacity(0.3)
-                              : colors.outlineVariant.withOpacity(0.4),
-                          width: 1.5,
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              color: _isBiometricEnabled
-                                  ? colors.primary.withOpacity(0.12)
-                                  : colors.onSurfaceVariant.withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            child: Icon(
-                              _isBiometricEnabled
-                                  ? Icons.verified_user_rounded
-                                  : Icons.security_rounded,
-                              color: _isBiometricEnabled
-                                  ? colors.primary
-                                  : colors.onSurfaceVariant,
-                              size: 24,
-                            ),
-                          ),
-                          16.horizontalSpace,
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Biometric Login',
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                Text(
-                                  _isBiometricEnabled
-                                      ? 'Enhanced security active'
-                                      : 'Currently disabled',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: _isBiometricEnabled
-                                        ? colors.primary
-                                        : colors.onSurfaceVariant,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Switch.adaptive(
-                            value: _isBiometricEnabled,
-                            activeColor: colors.primary,
-                            onChanged: (value) async {
-                              if (status == BiometricStatus.noHardware) {
-                                _showErrorSnackBar(
-                                  'Biometric hardware not available',
-                                );
-                                return;
-                              }
-                              if (status == BiometricStatus.notEnrolled) {
-                                _showErrorSnackBar(
-                                  'No biometrics enrolled on this device',
-                                );
-                                return;
-                              }
-
-                              HapticFeedback.mediumImpact();
-                              await AuthDbService.updateBiometric(value);
-                              setModalState(() {
-                                _isBiometricEnabled = value;
-                              });
-                              setState(() {
-                                _isBiometricEnabled = value;
-                              });
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    32.verticalSpace,
-
-                    // 🏁 Done Button
-                    SizedBox(
-                      width: double.infinity,
-                      height: 58,
-                      child: FilledButton(
-                        onPressed: () => Navigator.pop(context),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: colors.primary,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          elevation: 0,
-                        ),
-                        child: const Text(
-                          'Done',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w900,
-                            fontSize: 16,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  void _showErrorSnackBar(String msg) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(msg),
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: Colors.red.shade700,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-    );
   }
 
   Future<void> _loadSites() async {
@@ -355,66 +113,17 @@ class _DevicesScreenState extends State<DevicesScreen> {
 
               if (!mounted) return;
 
-              _showSnackBar(
-                message: '${site.siteName} deleted successfully',
-                color: Theme.of(context).colorScheme.primary,
-                icon: Icons.check_circle_outline_rounded,
-              );
+              context.showSuccess('${site.siteName} deleted successfully');
 
               await _loadSites();
             } catch (e) {
               if (!mounted) return;
-
-              _showSnackBar(
-                message: 'Unable to delete device',
-                color: Theme.of(context).colorScheme.error,
-                icon: Icons.error_outline_rounded,
-              );
+              context.showWarning('Unable to delete device');
             }
           },
         ),
       ),
     );
-  }
-
-  void _showSnackBar({
-    required String message,
-    required Color color,
-    IconData? icon,
-  }) {
-    if (!mounted) return;
-
-    final messenger = ScaffoldMessenger.of(context);
-
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: color,
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-          content: Row(
-            children: [
-              if (icon != null) ...[
-                Icon(icon, color: Colors.white, size: 20),
-                10.horizontalSpace,
-              ],
-              Expanded(
-                child: Text(
-                  message,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
   }
 
   @override
@@ -426,18 +135,27 @@ class _DevicesScreenState extends State<DevicesScreen> {
       showBackButton: false,
       actions: [
         IconButton(
-          onPressed: _showBiometricSettings,
+          onPressed: () {
+            showBiometricSettings(
+              context: context,
+              isBiometricEnabled: _isBiometricEnabled,
+              onBiometricChanged: (value) {
+                _isBiometricEnabled = value;
+                setState(() {});
+              },
+            );
+          },
           icon: AnimatedContainer(
             duration: const Duration(milliseconds: 300),
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: _isBiometricEnabled
-                  ? colors.primary.withOpacity(0.12)
-                  : colors.onSurfaceVariant.withOpacity(0.08),
+                  ? colors.primary.commonOpacity(0.12)
+                  : colors.onSurfaceVariant.commonOpacity(0.08),
               shape: BoxShape.circle,
               border: Border.all(
                 color: _isBiometricEnabled
-                    ? colors.primary.withOpacity(0.2)
+                    ? colors.primary.commonOpacity(0.2)
                     : Colors.transparent,
                 width: 1,
               ),
@@ -448,7 +166,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
                   : Icons.fingerprint,
               color: _isBiometricEnabled
                   ? colors.primary
-                  : colors.onSurfaceVariant.withOpacity(0.4),
+                  : colors.onSurfaceVariant.commonOpacity(0.4),
               size: 20,
             ),
           ),
@@ -520,13 +238,15 @@ class _DevicesScreenState extends State<DevicesScreen> {
             totalCount: sites.length,
             activeCount: enabledSites.length,
           ),
-          14.verticalSpace,
-          ...List.generate(enabledSites.length, (index) {
-            final site = enabledSites[index];
-
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: DeviceCardView(
+          ListView.separated(
+            itemCount: enabledSites.length,
+            shrinkWrap: true,
+            padding: 15.vertical,
+            physics: NeverScrollableScrollPhysics(),
+            separatorBuilder: (context, index) => 10.verticalSpace,
+            itemBuilder: (context, index) {
+              var site = enabledSites[index];
+              return DeviceCardView(
                 site: site,
                 onEdit: () => _openEditDevice(site),
                 onDisable: () {
@@ -535,9 +255,9 @@ class _DevicesScreenState extends State<DevicesScreen> {
                   _updateDeviceStatus(site.simNumber, 0);
                 },
                 onDelete: () => _handleDelete(site),
-              ),
-            );
-          }),
+              );
+            },
+          ),
         ],
       ),
     );
@@ -610,12 +330,12 @@ class _DevicesScreenState extends State<DevicesScreen> {
         color: colors.primary,
         borderRadius: BorderRadius.circular(18),
         elevation: 4,
-        shadowColor: colors.primary.withOpacity(0.28),
+        shadowColor: colors.primary.commonOpacity(0.28),
         child: InkWell(
           onTap: _openAddDevice,
           borderRadius: BorderRadius.circular(18),
-          splashColor: colors.onPrimary.withOpacity(0.12),
-          highlightColor: colors.onPrimary.withOpacity(0.06),
+          splashColor: colors.onPrimary.commonOpacity(0.12),
+          highlightColor: colors.onPrimary.commonOpacity(0.06),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 13),
             child: Row(
@@ -658,7 +378,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
               width: 116,
               height: 116,
               decoration: BoxDecoration(
-                color: iconColor.withOpacity(0.07),
+                color: iconColor.commonOpacity(0.07),
                 shape: BoxShape.circle,
               ),
               child: Center(
@@ -666,9 +386,9 @@ class _DevicesScreenState extends State<DevicesScreen> {
                   width: 82,
                   height: 82,
                   decoration: BoxDecoration(
-                    color: iconColor.withOpacity(0.12),
+                    color: iconColor.commonOpacity(0.12),
                     shape: BoxShape.circle,
-                    border: Border.all(color: iconColor.withOpacity(0.10)),
+                    border: Border.all(color: iconColor.commonOpacity(0.10)),
                   ),
                   child: Icon(icon, size: 40, color: iconColor),
                 ),
@@ -713,7 +433,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
               width: 96,
               height: 96,
               decoration: BoxDecoration(
-                color: colors.error.withOpacity(0.08),
+                color: colors.error.commonOpacity(0.08),
                 shape: BoxShape.circle,
               ),
               child: Icon(

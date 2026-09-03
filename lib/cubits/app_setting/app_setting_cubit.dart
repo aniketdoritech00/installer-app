@@ -1,10 +1,8 @@
 import 'package:bloc/bloc.dart';
-import 'package:meta/meta.dart';
 
 import '../../repository/setting_table_repo.dart';
 
 part 'app_setting_state.dart';
-
 
 class SettingsCubit extends Cubit<SettingsState> {
   final SettingsRepository repo;
@@ -37,7 +35,6 @@ class SettingsCubit extends Cubit<SettingsState> {
     emit(SettingsLoaded({}));
   }
 }
-
 
 //
 // context.read<SettingsCubit>().setSetting('theme', 'dark'); , BlocBuilder<SettingsCubit, SettingsState>(

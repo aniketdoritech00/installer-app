@@ -15,8 +15,6 @@ import 'package:di_cqur/utils/permission_manager.dart';
 import 'package:di_cqur/views/auth_gateway.dart';
 import 'package:di_cqur/views/main_screen.dart';
 import 'package:di_cqur/widget/site_settings/sim_selection_sheet.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -173,9 +171,6 @@ class _SplashScreenState extends State<SplashScreen>
         return PermissionManager.getDetails(
           Permission.ignoreBatteryOptimizations,
         );
-
-      case PermissionStep.overlay:
-        return PermissionManager.getOverlayDetails();
 
       case PermissionStep.fullScreenIntent:
         return PermissionManager.getFullScreenDetails();
@@ -608,9 +603,6 @@ class _SplashScreenState extends State<SplashScreen>
       case PermissionStep.battery:
         return 'Verifying battery protection...';
 
-      case PermissionStep.overlay:
-        return 'Verifying overlay permission...';
-
       case PermissionStep.fullScreenIntent:
         return 'Verifying lock screen alerts...';
 
@@ -633,9 +625,6 @@ class _SplashScreenState extends State<SplashScreen>
       case PermissionStep.battery:
         return 'Configuring battery protection...';
 
-      case PermissionStep.overlay:
-        return 'Configuring emergency overlay...';
-
       case PermissionStep.fullScreenIntent:
         return 'Configuring lock screen alerts...';
 
@@ -657,9 +646,6 @@ class _SplashScreenState extends State<SplashScreen>
 
       case PermissionStep.battery:
         return 'Battery protection is required...';
-
-      case PermissionStep.overlay:
-        return 'Emergency overlay is required...';
 
       case PermissionStep.fullScreenIntent:
         return 'Lock screen alert permission is required...';

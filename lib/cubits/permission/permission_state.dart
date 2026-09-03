@@ -5,7 +5,6 @@ enum PermissionStep {
   phone,
   notification,
   battery,
-  overlay,
   fullScreenIntent,
   completed,
 }

@@ -121,14 +121,14 @@ class _PenalUserScreenState extends State<PenalUserScreen> {
       users
         ..clear()
         ..addAll(newForms);
-
+      safePrint('Users list => ${users.length}');
       _loadedFromDb = true;
     });
   }
 
   void _addUser() {
     if (users.length >= maxUsers) {
-      _showMessage('Maximum $maxUsers users are allowed.', isError: true);
+      context.showError('Maximum $maxUsers users are allowed.');
       return;
     }
 
@@ -155,26 +155,19 @@ class _PenalUserScreenState extends State<PenalUserScreen> {
       final phone = user.phone.text.trim();
 
       if (name.isEmpty) {
-        _showMessage(
-          'Please enter a name for User ${index + 1}.',
-          isError: true,
-        );
+        context.showError('Please enter a name for User ${index + 1}.');
         return false;
       }
 
       if (phone.length != 10) {
-        _showMessage(
+        context.showError(
           'Phone number for User ${index + 1} must contain 10 digits.',
-          isError: true,
         );
         return false;
       }
 
       if (user.userType == null) {
-        _showMessage(
-          'Please select a role for User ${index + 1}.',
-          isError: true,
-        );
+        context.showError('Please select a role for User ${index + 1}.');
         return false;
       }
     }
@@ -194,7 +187,7 @@ class _PenalUserScreenState extends State<PenalUserScreen> {
     final hasUsers = users.any(_hasInput);
 
     if (!hasUsers) {
-      _showMessage('Please add at least one user.', isError: true);
+      context.showError('Please add at least one user.');
       return;
     }
 
@@ -239,7 +232,7 @@ class _PenalUserScreenState extends State<PenalUserScreen> {
 
       if (!mounted) return;
 
-      _showMessage('Users added successfully.', isSuccess: true);
+      context.showSuccess('Users added successfully.');
 
       await Future.delayed(const Duration(milliseconds: 500));
 
@@ -249,7 +242,7 @@ class _PenalUserScreenState extends State<PenalUserScreen> {
     } catch (error) {
       if (!mounted) return;
 
-      _showMessage('Unable to save users. Please try again.', isError: true);
+      context.showError('Unable to save users. Please try again.');
 
       debugPrint('PenalUserScreen save error: $error');
     } finally {
@@ -261,54 +254,6 @@ class _PenalUserScreenState extends State<PenalUserScreen> {
     }
   }
 
-  void _showMessage(
-    String message, {
-    bool isError = false,
-    bool isSuccess = false,
-  }) {
-    final scheme = Theme.of(context).colorScheme;
-
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          margin: const EdgeInsets.all(16),
-          elevation: 4,
-          backgroundColor: isError
-              ? scheme.error
-              : isSuccess
-              ? Colors.green.shade600
-              : scheme.primary,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          content: Row(
-            children: [
-              Icon(
-                isError
-                    ? Icons.error_outline_rounded
-                    : isSuccess
-                    ? Icons.check_circle_outline_rounded
-                    : Icons.info_outline_rounded,
-                color: Colors.white,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  message,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-  }
-
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -316,9 +261,11 @@ class _PenalUserScreenState extends State<PenalUserScreen> {
     return BlocConsumer<PanelUserCubit, PanelUserState>(
       listenWhen: (previous, current) {
         // 🔹 Only listen if the update is for THIS specific SIM number
-        final cleanedIncoming = AppPreferences.normalizePhone(current.lastUpdatedPhone ?? '');
+        final cleanedIncoming = AppPreferences.normalizePhone(
+          current.lastUpdatedPhone ?? '',
+        );
         final cleanedCurrent = AppPreferences.normalizePhone(widget.simNumber);
-        
+
         return current is PanelUserLoaded && cleanedIncoming == cleanedCurrent;
       },
       listener: (context, state) {
@@ -327,11 +274,14 @@ class _PenalUserScreenState extends State<PenalUserScreen> {
         }
       },
       builder: (context, state) {
-        final cleanedIncoming = AppPreferences.normalizePhone(state.lastUpdatedPhone ?? '');
+        final cleanedIncoming = AppPreferences.normalizePhone(
+          state.lastUpdatedPhone ?? '',
+        );
         final cleanedCurrent = AppPreferences.normalizePhone(widget.simNumber);
         final isForThisSite = cleanedIncoming == cleanedCurrent;
 
-        final isInitialLoading = state is PanelUserLoading && !_loadedFromDb && isForThisSite;
+        final isInitialLoading =
+            state is PanelUserLoading && !_loadedFromDb && isForThisSite;
 
         return CustomScaffold(
           title: AppUtils.isUser ? 'Users Details' : 'Add Users',
@@ -347,11 +297,11 @@ class _PenalUserScreenState extends State<PenalUserScreen> {
                         children: [
                           if (!AppUtils.isUser) ...[
                             _buildHeader(scheme),
-                            const SizedBox(height: 16),
+                            16.verticalSpace,
                           ],
                           _buildUserList(),
-                          if (users.length < maxUsers) ...[
-                            const SizedBox(height: 2),
+                          if (users.length < maxUsers && !AppUtils.isUser) ...[
+                            2.verticalSpace,
                             _buildAddUserButton(scheme),
                           ],
                         ],
@@ -398,7 +348,7 @@ class _PenalUserScreenState extends State<PenalUserScreen> {
               size: 26,
             ),
           ),
-          const SizedBox(width: 13),
+          13.horizontalSpace,
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -409,7 +359,7 @@ class _PenalUserScreenState extends State<PenalUserScreen> {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 3),
+                3.verticalSpace,
                 Text(
                   'Configure up to $maxUsers panel users',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -487,7 +437,7 @@ class _PenalUserScreenState extends State<PenalUserScreen> {
                 ),
                 child: Icon(Icons.add_rounded, color: scheme.primary, size: 20),
               ),
-              const SizedBox(width: 10),
+              10.horizontalSpace,
               Text(
                 'Add Another User',
                 style: TextStyle(
@@ -541,7 +491,7 @@ class _PenalUserScreenState extends State<PenalUserScreen> {
               child: Row(
                 children: [
                   _buildGlassUserCount(scheme),
-                  const SizedBox(width: 12),
+                  12.horizontalSpace,
                   Expanded(child: _buildGlassSaveButton(scheme)),
                 ],
               ),
@@ -577,7 +527,7 @@ class _PenalUserScreenState extends State<PenalUserScreen> {
               color: scheme.primary,
             ),
           ),
-          const SizedBox(width: 8),
+          8.horizontalSpace,
           Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,

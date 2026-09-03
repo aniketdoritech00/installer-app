@@ -1,6 +1,6 @@
+import 'package:another_telephony/telephony.dart';
 import 'package:di_cqur/cubits/sync_time/sync_time_cubit.dart';
 import 'package:di_cqur/cubits/zone_label/zone_label_cubit.dart';
-import 'package:another_telephony/telephony.dart';
 import 'package:di_cqur/cubits/alarm/alarm_cubit.dart';
 import 'package:di_cqur/cubits/controls/controls_cubit.dart';
 import 'package:di_cqur/service/sms_background_helper.dart';
@@ -18,11 +18,7 @@ class SmsService {
 
   final Telephony _telephony = Telephony.instance;
 
-  // final SimDetailCubit simDetailCubit;
-
   bool _isListening = false;
-
-  // SmsService(this.simDetailCubit);
 
   Future<void> startListening(
     SimDetailCubit simDetailCubit,

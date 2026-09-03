@@ -1,3 +1,5 @@
+import 'package:di_cqur/model/common_model.dart';
+import 'package:intl/intl.dart';
 import 'app_exports.dart';
 import '../db/db_model/device_status_model.dart';
 import 'country_code_cleaner.dart';
@@ -92,23 +94,21 @@ class AppUtils {
     if (status == null || status.trim().isEmpty) {
       return '';
     }
-
-    final value = status.trim();
-
-    if (value.toUpperCase().startsWith('ARMED')) {
-      return 'Armed';
+    final value = status.trim().toUpperCase();
+    if (value.contains('DISARMED') || value.contains('DISARM')) {
+      return 'DISARMED';
     }
 
-    if (value.toUpperCase().startsWith('DISARMED')) {
-      return 'Disarmed';
+    if (value.contains('ARMED') || value.contains('ARM')) {
+      return 'ARMED';
     }
 
-    if (value.toUpperCase().startsWith('PANIC')) {
-      return 'Panic';
+    if (value.contains('PANIC')) {
+      return 'PANIC';
     }
 
-    if (value.toUpperCase().startsWith('RESET')) {
-      return 'Reset';
+    if (value.contains('RESET')) {
+      return 'RESET';
     }
 
     return value;
@@ -131,5 +131,120 @@ class AppUtils {
     final minute = local.minute.toString().padLeft(2, '0');
 
     return '$day/$month/$year  $hour:$minute';
+  }
+
+  static SystemStatusInfo getSystemStatusInfo(String? status) {
+    final value = status?.trim().toUpperCase() ?? '';
+
+    debugPrint('Status for view => $value');
+
+    if (value.contains('DISARMED') || value.contains('DISARM')) {
+      return SystemStatusInfo(
+        label: 'Disarmed',
+        color: Colors.green,
+        icon: Icons.lock_open_rounded,
+        description: 'System is disarmed',
+      );
+    }
+
+    if (value.contains('ARMED') || value.contains('ARM')) {
+      return SystemStatusInfo(
+        label: 'Armed',
+        color: Colors.red,
+        icon: Icons.lock_rounded,
+        description: 'System is armed',
+      );
+    }
+
+    if (value.contains('PANIC')) {
+      return SystemStatusInfo(
+        label: 'Panic',
+        color: Colors.deepOrange,
+        icon: Icons.warning_rounded,
+        description: 'Emergency triggered',
+      );
+    }
+
+    if (value.contains('RESET')) {
+      return SystemStatusInfo(
+        label: 'Reset',
+        color: Colors.blue,
+        icon: Icons.restart_alt_rounded,
+        description: 'System reset recently',
+      );
+    }
+
+    return SystemStatusInfo(
+      label: 'Unknown',
+      color: Colors.grey,
+      icon: Icons.help_outline_rounded,
+      description: 'Unknown status',
+    );
+  }
+
+  static DeviceStatusInfo getDeviceStatusInfo(DeviceStatus device) {
+    final battery = device.battery.toLowerCase();
+    final mains = device.mainsPower.toLowerCase();
+
+    // Critical → battery low
+    if (battery.contains('low')) {
+      return DeviceStatusInfo(
+        label: 'Critical',
+        color: Colors.red,
+        description: 'Battery is low',
+        icon: Icons.battery_alert_rounded,
+      );
+    }
+
+    // Moderate → mains power not available
+    if (!mains.contains('yes') && !mains.contains('available')) {
+      if (device.mainsPower == "NA") {
+        return DeviceStatusInfo(
+          label: 'Offline',
+          color: Colors.grey,
+          description: 'No data',
+          icon: Icons.cloud_off_rounded,
+        );
+      }
+      return DeviceStatusInfo(
+        label: 'Moderate',
+        color: Colors.orange,
+        description: 'Running on backup power',
+        icon: Icons.power_off_rounded,
+      );
+    }
+
+    // Normal
+    return DeviceStatusInfo(
+      label: 'Healthy',
+      color: Colors.green,
+      description: 'System operating normally',
+      icon: Icons.health_and_safety_rounded,
+    );
+  }
+
+  static Map<String, String> formatDateTimeSeparate(String dateTimeString) {
+    try {
+      final dateTime = DateTime.parse(dateTimeString);
+
+      // Format date as YYYY-MM-DD
+      final date = DateFormat('yyyy-MM-dd').format(dateTime);
+
+      // Format time as HH:mm:ss (24-hour)
+      final time = DateFormat('HH:mm:ss').format(dateTime);
+
+      return {'date': date, 'time': time};
+    } catch (e) {
+      return {'date': '', 'time': ''};
+    }
+  }
+
+  static String formatDateOnly(String dateTimeString) {
+    try {
+      final dateTime = DateTime.parse(dateTimeString);
+      return DateFormat('dd-MM-yyyy').format(dateTime);
+    } catch (e) {
+      return '';
+    }
   }
 }

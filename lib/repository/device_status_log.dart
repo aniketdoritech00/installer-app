@@ -66,9 +66,24 @@ class DeviceStatusRepository {
       return count;
     }
 
-    print('[DeviceStatusRepo] No record found for $searchPhone');
-
-    return 0;
+    print('[DeviceStatusRepo] No record found for $searchPhone, inserting new record');
+    final now = DateTime.now().toIso8601String();
+    final newStatus = DeviceStatus(
+      phoneNo: phoneNo,
+      mainsPower: "NA",
+      solarPower: "NA",
+      battery: "NA",
+      signal: "NA",
+      systemStatus: systemStatus,
+      wiredStatus: systemStatus.contains('WIRED') ? systemStatus : '',
+      rfStatus: systemStatus.contains('RF') ? systemStatus : '',
+      wiredAlarm: '',
+      rfAlarm: '',
+      extAlarm: '',
+      receivedAt: now,
+    );
+    await insert(newStatus);
+    return 1;
   }
 
   /// Fetch all (latest first)

@@ -31,7 +31,10 @@ class _SyncTimeScreenState extends State<SyncTimeScreen> {
     _startClock();
     _loadLastSync();
     // Check if there is an ongoing sync
-    context.read<SyncTimeCubit>().checkStatus(widget.simNumber, ConfigType.time);
+    context.read<SyncTimeCubit>().checkStatus(
+      widget.simNumber,
+      ConfigType.time,
+    );
   }
 
   void _startClock() {
@@ -126,14 +129,17 @@ class _SyncTimeScreenState extends State<SyncTimeScreen> {
 
   Future<void> _syncTime() async {
     final cubit = context.read<SyncTimeCubit>();
-    if (cubit.state.getStatus(widget.simNumber, ConfigType.time) == SyncStatus.syncing || !mounted) {
+    if (cubit.state.getStatus(widget.simNumber, ConfigType.time) ==
+            SyncStatus.syncing ||
+        !mounted) {
       return;
     }
 
     final confirmed = await showAppConfirmationDialog(
       context: context,
       title: 'Sync Time',
-      message: 'Are you sure you want to synchronize the device time? This will send an SMS to the panel.',
+      message:
+          'Are you sure you want to synchronize the device time? This will send an SMS to the panel.',
       okText: 'Sync Now',
       icon: Icons.sync_rounded,
     );
@@ -161,74 +167,8 @@ class _SyncTimeScreenState extends State<SyncTimeScreen> {
       safePrint(stackTrace);
 
       if (!mounted) return;
-      _showError();
+      context.showError('Unable to synchronize device time.');
     }
-  }
-
-  void _showSuccess() {
-    final colors = Theme.of(context).colorScheme;
-
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 3),
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          backgroundColor: colors.primary,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-          content: Row(
-            children: [
-              Icon(Icons.check_circle_rounded, color: colors.onPrimary),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Time synchronized successfully.',
-                  style: TextStyle(
-                    color: colors.onPrimary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-  }
-
-  void _showError() {
-    final colors = Theme.of(context).colorScheme;
-
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 4),
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          backgroundColor: colors.error,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-          content: Row(
-            children: [
-              Icon(Icons.error_outline_rounded, color: colors.onError),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Unable to synchronize device time.',
-                  style: TextStyle(
-                    color: colors.onError,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
   }
 
   @override
@@ -241,19 +181,22 @@ class _SyncTimeScreenState extends State<SyncTimeScreen> {
         listener: (context, state) {
           final status = state.getStatus(widget.simNumber, ConfigType.time);
           if (status == SyncStatus.updated) {
-            _showSuccess();
+            context.showSuccess('Time synchronized successfully.');
+
             _loadLastSync();
           } else if (status == SyncStatus.failed) {
-            _showError();
+            context.showError('Time synchronization failed.');
           }
         },
         builder: (context, state) {
           final status = state.getStatus(widget.simNumber, ConfigType.time);
-          final isSyncing = status == SyncStatus.syncing;
+          // final isSyncing = status == SyncStatus.syncing;
 
           return LayoutBuilder(
             builder: (context, constraints) {
-              final horizontalPadding = constraints.maxWidth >= 600 ? 48.0 : 20.0;
+              final horizontalPadding = constraints.maxWidth >= 600
+                  ? 48.0
+                  : 20.0;
 
               return SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
@@ -279,16 +222,10 @@ class _SyncTimeScreenState extends State<SyncTimeScreen> {
                         24.verticalSpace,
                         _InfoCard(colorScheme: colors),
                         20.verticalSpace,
-                        _SyncButton(
-                          status: status,
-                          onPressed: _syncTime,
-                        ),
+                        _SyncButton(status: status, onPressed: _syncTime),
                         if (_lastSync != null) ...[
                           24.verticalSpace,
-                          _LastSyncCard(
-                            syncData: _lastSync!,
-                            status: status,
-                          ),
+                          _LastSyncCard(syncData: _lastSync!, status: status),
                         ],
                       ],
                     ),
@@ -670,19 +607,19 @@ class _LastSyncCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    
+
     Color statusColor = Colors.green;
     IconData statusIcon = Icons.check_circle_rounded;
     String statusText = 'Updated';
-    
+
     if (status == SyncStatus.syncing) {
-       statusColor = colors.primary;
-       statusIcon = Icons.sync_rounded;
-       statusText = 'Syncing...';
+      statusColor = colors.primary;
+      statusIcon = Icons.sync_rounded;
+      statusText = 'Syncing...';
     } else if (status == SyncStatus.failed) {
-       statusColor = colors.error;
-       statusIcon = Icons.error_rounded;
-       statusText = 'Failed';
+      statusColor = colors.error;
+      statusIcon = Icons.error_rounded;
+      statusText = 'Failed';
     }
 
     return Container(
@@ -705,11 +642,7 @@ class _LastSyncCard extends StatelessWidget {
                   color: statusColor.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(11),
                 ),
-                child: Icon(
-                  statusIcon,
-                  color: statusColor,
-                  size: 21,
-                ),
+                child: Icon(statusIcon, color: statusColor, size: 21),
               ),
               const SizedBox(width: 10),
               Expanded(

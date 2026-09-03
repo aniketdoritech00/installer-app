@@ -1,6 +1,5 @@
 import 'package:di_cqur/cubits/sync_time/sync_time_cubit.dart';
 import 'package:di_cqur/utils/app_exports.dart';
-
 import '../../cubits/controls/controls_cubit.dart';
 import '../../repository/site_repo.dart';
 import '../../shared_preference/passcode_prefs.dart';
@@ -252,7 +251,7 @@ class _ChangePasscodePageState extends State<ChangePasscodePage> {
 
     final error = _validate();
     if (error != null) {
-      _message(error, error: true);
+      context.showError(error);
       return;
     }
 
@@ -275,7 +274,7 @@ class _ChangePasscodePageState extends State<ChangePasscodePage> {
         _currentLastLength = 0;
         _currentActiveIndex = 0;
         _resetOperation();
-        _message('Current passcode is incorrect', error: true);
+        context.showError('Current passcode is incorrect');
         _currentFocus.requestFocus();
         return;
       }
@@ -299,7 +298,8 @@ class _ChangePasscodePageState extends State<ChangePasscodePage> {
 
       if (!mounted) return;
       _resetOperation();
-      _message('Unable to change passcode. Please try again.', error: true);
+
+      context.showError('Unable to change passcode. Please try again.');
     }
   }
 
@@ -358,45 +358,152 @@ class _ChangePasscodePageState extends State<ChangePasscodePage> {
     });
   }
 
-  void _message(String text, {required bool error}) {
-    if (!mounted) return;
+  @override
+  void dispose() {
+    _currentFocus.removeListener(_rebuild);
+    _newFocus.removeListener(_rebuild);
+    _confirmFocus.removeListener(_rebuild);
+    _currentController.dispose();
+    _newController.dispose();
+    _confirmController.dispose();
+    _currentFocus.dispose();
+    _newFocus.dispose();
+    _confirmFocus.dispose();
+    super.dispose();
+  }
 
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 3),
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          backgroundColor: error
-              ? theme.colorScheme.error
-              : Colors.green.shade600,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-          content: Row(
+
+    return CustomScaffold(
+      title: 'Change Passcode',
+      subtitle: widget.siteName,
+      centerTitle: false,
+      body: BlocConsumer<SyncTimeCubit, SyncTimeState>(
+        listener: (context, state) async {
+          final status = state.getStatus(widget.simNumber, ConfigType.passcode);
+          if (!_changeStarted || _syncResultHandled) return;
+
+          if (status == SyncStatus.updated) {
+            if (_pendingNewPasscode == null) return;
+            _syncResultHandled = true;
+
+            try {
+              await _saveConfirmedPin();
+              if (!mounted) return;
+              setState(() => _isSaving = false);
+              context.showSuccess('Passcode changed successfully!');
+              _clearInputs();
+              _pendingNewPasscode = null;
+              _changeStarted = false;
+              await Future.delayed(const Duration(milliseconds: 700));
+              if (mounted) Navigator.of(context).pop(true);
+            } catch (e, stack) {
+              debugPrint('Save confirmed passcode error: $e');
+              debugPrintStack(stackTrace: stack);
+              if (!mounted) return;
+              setState(() => _isSaving = false);
+              _syncResultHandled = false;
+              context.showError(
+                'Panel updated, but local PIN could not be saved.',
+              );
+            }
+          } else if (status == SyncStatus.failed) {
+            _syncResultHandled = true;
+            if (!mounted) return;
+            setState(() => _isSaving = false);
+            context.showError(
+              'Sync failed. No response from panel. Please retry.',
+            );
+          }
+        },
+        builder: (context, state) {
+          final status = state.getStatus(widget.simNumber, ConfigType.passcode);
+          final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+
+          return Column(
             children: [
-              Icon(
-                error
-                    ? Icons.error_outline_rounded
-                    : Icons.check_circle_outline_rounded,
-                color: Colors.white,
-              ),
-              10.horizontalSpace,
               Expanded(
-                child: Text(
-                  text,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
+                child: SingleChildScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    keyboardOpen ? 8 : 14,
+                    16,
+                    keyboardOpen ? 24 : 140,
+                  ),
+                  child: Column(
+                    children: [
+                      if (!keyboardOpen) ...[_header(), 20.verticalSpace],
+                      _infoBox(),
+                      15.verticalSpace,
+                      _pinSection(
+                        title: 'Current Passcode',
+                        subtitle: 'Enter your existing PIN',
+                        icon: Icons.lock_open_rounded,
+                        color: theme.colorScheme.primary,
+                        controller: _currentController,
+                        focusNode: _currentFocus,
+                        visible: _showCurrent,
+                        visibilityType: 'current',
+                        nextFocus: _newFocus,
+                      ),
+                      11.verticalSpace,
+                      _pinSection(
+                        title: 'New Passcode',
+                        subtitle: 'Choose your new PIN',
+                        icon: Icons.lock_reset_rounded,
+                        color: Colors.deepPurple,
+                        controller: _newController,
+                        focusNode: _newFocus,
+                        visible: _showNew,
+                        visibilityType: 'new',
+                        nextFocus: _confirmFocus,
+                      ),
+                      11.verticalSpace,
+                      _pinSection(
+                        title: 'Confirm Passcode',
+                        subtitle: 'Re-enter your new PIN',
+                        icon: Icons.verified_user_rounded,
+                        color: Colors.green,
+                        controller: _confirmController,
+                        focusNode: _confirmFocus,
+                        visible: _showConfirm,
+                        visibilityType: 'confirm',
+                        nextFocus: null,
+                      ),
+                      _matchIndicator(),
+                      15.verticalSpace,
+                      _securityInfo(),
+                    ],
                   ),
                 ),
               ),
+              if (!keyboardOpen)
+                SafeArea(
+                  top: false,
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(16, 9, 16, 12),
+                    decoration: BoxDecoration(
+                      color: theme.scaffoldBackgroundColor,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.commonOpacity(.06),
+                          blurRadius: 12,
+                          offset: const Offset(0, -3),
+                        ),
+                      ],
+                    ),
+                    child: _actionButton(status),
+                  ),
+                ),
             ],
-          ),
-        ),
-      );
+          );
+        },
+      ),
+    );
   }
 
   Widget _header() {
@@ -845,156 +952,6 @@ class _ChangePasscodePageState extends State<ChangePasscodePage> {
                   ),
                 ],
               ),
-      ),
-    );
-  }
-
-  @override
-  void dispose() {
-    _currentFocus.removeListener(_rebuild);
-    _newFocus.removeListener(_rebuild);
-    _confirmFocus.removeListener(_rebuild);
-    _currentController.dispose();
-    _newController.dispose();
-    _confirmController.dispose();
-    _currentFocus.dispose();
-    _newFocus.dispose();
-    _confirmFocus.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return CustomScaffold(
-      title: 'Change Passcode',
-      subtitle: widget.siteName,
-      centerTitle: false,
-      body: BlocConsumer<SyncTimeCubit, SyncTimeState>(
-        listener: (context, state) async {
-          final status = state.getStatus(widget.simNumber, ConfigType.passcode);
-          if (!_changeStarted || _syncResultHandled) return;
-
-          if (status == SyncStatus.updated) {
-            if (_pendingNewPasscode == null) return;
-            _syncResultHandled = true;
-
-            try {
-              await _saveConfirmedPin();
-              if (!mounted) return;
-              setState(() => _isSaving = false);
-              _message('Passcode changed successfully!', error: false);
-              _clearInputs();
-              _pendingNewPasscode = null;
-              _changeStarted = false;
-              await Future.delayed(const Duration(milliseconds: 700));
-              if (mounted) Navigator.of(context).pop(true);
-            } catch (e, stack) {
-              debugPrint('Save confirmed passcode error: $e');
-              debugPrintStack(stackTrace: stack);
-              if (!mounted) return;
-              setState(() => _isSaving = false);
-              _syncResultHandled = false;
-              _message(
-                'Panel updated, but local PIN could not be saved.',
-                error: true,
-              );
-            }
-          } else if (status == SyncStatus.failed) {
-            _syncResultHandled = true;
-            if (!mounted) return;
-            setState(() => _isSaving = false);
-            _message(
-              'Sync failed. No response from panel. Please retry.',
-              error: true,
-            );
-          }
-        },
-        builder: (context, state) {
-          final status = state.getStatus(widget.simNumber, ConfigType.passcode);
-          final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
-
-          return Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: EdgeInsets.fromLTRB(
-                    16,
-                    keyboardOpen ? 8 : 14,
-                    16,
-                    keyboardOpen ? 24 : 140,
-                  ),
-                  child: Column(
-                    children: [
-                      if (!keyboardOpen) ...[_header(), 20.verticalSpace],
-                      _infoBox(),
-                      15.verticalSpace,
-                      _pinSection(
-                        title: 'Current Passcode',
-                        subtitle: 'Enter your existing PIN',
-                        icon: Icons.lock_open_rounded,
-                        color: theme.colorScheme.primary,
-                        controller: _currentController,
-                        focusNode: _currentFocus,
-                        visible: _showCurrent,
-                        visibilityType: 'current',
-                        nextFocus: _newFocus,
-                      ),
-                      11.verticalSpace,
-                      _pinSection(
-                        title: 'New Passcode',
-                        subtitle: 'Choose your new PIN',
-                        icon: Icons.lock_reset_rounded,
-                        color: Colors.deepPurple,
-                        controller: _newController,
-                        focusNode: _newFocus,
-                        visible: _showNew,
-                        visibilityType: 'new',
-                        nextFocus: _confirmFocus,
-                      ),
-                      11.verticalSpace,
-                      _pinSection(
-                        title: 'Confirm Passcode',
-                        subtitle: 'Re-enter your new PIN',
-                        icon: Icons.verified_user_rounded,
-                        color: Colors.green,
-                        controller: _confirmController,
-                        focusNode: _confirmFocus,
-                        visible: _showConfirm,
-                        visibilityType: 'confirm',
-                        nextFocus: null,
-                      ),
-                      _matchIndicator(),
-                      15.verticalSpace,
-                      _securityInfo(),
-                    ],
-                  ),
-                ),
-              ),
-              if (!keyboardOpen)
-                SafeArea(
-                  top: false,
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(16, 9, 16, 12),
-                    decoration: BoxDecoration(
-                      color: theme.scaffoldBackgroundColor,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.commonOpacity(.06),
-                          blurRadius: 12,
-                          offset: const Offset(0, -3),
-                        ),
-                      ],
-                    ),
-                    child: _actionButton(status),
-                  ),
-                ),
-            ],
-          );
-        },
       ),
     );
   }

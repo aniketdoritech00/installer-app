@@ -14,8 +14,7 @@ class ControlState {
   final Color statusColor;
   final int buttonIndex;
 
-  /// Device health (from STATUS command)
-  //final DeviceStatus? deviceStatus;
+  final DeviceStatus? deviceStatus;
   final String? rawStatusMessage; //  ADD THIS
   /// Alarm event flag
   final bool hasNewAlarm;
@@ -33,6 +32,7 @@ class ControlState {
     this.armingDisarmingFailed = false,
     this.isSilentLoading = false,
     this.silentFailed = false,
+    this.deviceStatus,
     required this.isLoading,
     required this.status,
     required this.statusColor,
@@ -79,6 +79,7 @@ class ControlState {
     String? deliveryStatus,
     String? alarmMessage,
     String? errorMessage,
+    DeviceStatus? deviceStatus,
   }) {
     return ControlState(
       isLoading: isLoading ?? this.isLoading,
@@ -97,6 +98,7 @@ class ControlState {
       deliveryStatus: deliveryStatus ?? this.deliveryStatus,
       alarmMessage: alarmMessage,
       errorMessage: errorMessage,
+      deviceStatus: deviceStatus ?? this.deviceStatus,
     );
   }
 }

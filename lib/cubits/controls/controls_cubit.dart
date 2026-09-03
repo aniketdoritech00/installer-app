@@ -1,4 +1,3 @@
-import 'package:another_telephony/telephony.dart';
 import 'package:di_cqur/repository/site_repo.dart';
 import 'package:di_cqur/repository/user_repo.dart';
 import 'package:di_cqur/service/alarm_handle.dart';
@@ -15,8 +14,6 @@ import '../audit_logs/audit_log_cubit.dart';
 part 'controls_state.dart';
 
 class ControlCubit extends Cubit<ControlState> {
-  //final DeviceStatusCubit deviceStatusCubit;
-  final Telephony _telephony = Telephony.instance;
   final AuditLogCubit auditLogCubit = AuditLogCubit();
   final UserRepository userRepository = UserRepository();
   final SiteRepository repository = SiteRepository();
@@ -200,6 +197,7 @@ class ControlCubit extends Cubit<ControlState> {
       _performAction(phoneNo, "Time $vale", Colors.green, 1);
 
   Future<void> hooterOnOff(String phoneNo, bool value) async {
+    final normalized = AppPreferences.normalizePhone(phoneNo);
     _performAction(
       phoneNo,
       value == true ? "SILENT 1" : "SILENT 0",
@@ -212,10 +210,10 @@ class ControlCubit extends Cubit<ControlState> {
         isSilentLoading: true,
         silentFailed: false,
         errorMessage: null,
+        lastUpdatedPhone: normalized,
       ),
     );
 
-    final normalized = AppPreferences.normalizePhone(phoneNo);
     await AppPreferences.put(
       '${PreferenceKeys.isSilentMode}$normalized',
       value,
@@ -330,16 +328,17 @@ class ControlCubit extends Cubit<ControlState> {
       _performAction(phoneNo, "ZONE 9", Colors.blue, 10);
 
   Future<void> arm(String phoneNo) async {
+    final normalized = AppPreferences.normalizePhone(phoneNo);
     _performAction(phoneNo, "ARM", Colors.green, 1);
     emit(
       state.copyWith(
         isArmingDisarming: true,
         armingDisarmingFailed: false,
         errorMessage: null,
+        lastUpdatedPhone: normalized,
       ),
     );
 
-    final normalized = AppPreferences.normalizePhone(phoneNo);
     await AppPreferences.put(
       "${PreferenceKeys.armDisarmLastAttemptFailed}_$normalized",
       false,
@@ -349,16 +348,17 @@ class ControlCubit extends Cubit<ControlState> {
   }
 
   Future<void> disarm(String phoneNo) async {
+    final normalized = AppPreferences.normalizePhone(phoneNo);
     _performAction(phoneNo, "DISARM", Colors.blue, 2);
     emit(
       state.copyWith(
         isArmingDisarming: true,
         armingDisarmingFailed: false,
         errorMessage: null,
+        lastUpdatedPhone: normalized,
       ),
     );
 
-    final normalized = AppPreferences.normalizePhone(phoneNo);
     await AppPreferences.put(
       "${PreferenceKeys.armDisarmLastAttemptFailed}_$normalized",
       false,
@@ -440,7 +440,14 @@ class ControlCubit extends Cubit<ControlState> {
   }) async {
     if (state.isLoading) return;
 
-    emit(state.copyWith(isLoading: true, errorMessage: null));
+    final normalized = AppPreferences.normalizePhone(phoneNo);
+    emit(
+      state.copyWith(
+        isLoading: true,
+        errorMessage: null,
+        lastUpdatedPhone: normalized,
+      ),
+    );
 
     try {
       this.phoneNumber = phoneNo;
@@ -506,11 +513,24 @@ class ControlCubit extends Cubit<ControlState> {
     }
 
     if (!(manualIsPending ?? true)) {
+      String extractedStatus = '';
+      if (body != null && body.isNotEmpty) {
+        final parsed = parseSmsResponse(0, phoneNo, body);
+        extractedStatus = parsed.systemStatus;
+        if (extractedStatus.isEmpty) {
+          extractedStatus = AppUtils.cleanSystemStatusBody(body);
+        }
+      }
+
       var result = await repo.updateLatestStatus(
         phoneNo: phoneNo,
-        systemStatus: AppUtils.cleanSystemStatus(body ?? ''),
+        systemStatus: extractedStatus,
       );
-      print("table update => ${deviceStatus?.systemStatus} $result $phoneNo");
+      print("table update => $extractedStatus $result $phoneNo");
+
+      if (extractedStatus.isNotEmpty) {
+        await AppPreferences.setSystemStatus(normalized, extractedStatus);
+      }
     }
 
     // 3. Database fallback for system status
@@ -521,19 +541,44 @@ class ControlCubit extends Cubit<ControlState> {
       final String sysStatus = AppUtils.cleanSystemStatusBody(
         deviceStatus!.systemStatus.toUpperCase(),
       );
-      if (sysStatus.contains("DISARMED")) {
-        isArmed = false;
-        await AppPreferences.put(
-          '${PreferenceKeys.isArmDisarm}$normalized',
-          false,
-        );
-      } else if (sysStatus.contains("ARMED")) {
+
+      // Toggle is ON ONLY if status is specifically ARMED.
+      // For DISARMED, PANIC, RESET or any other case, it should be OFF.
+      if (sysStatus == "ARMED") {
         isArmed = true;
-        await AppPreferences.put(
-          '${PreferenceKeys.isArmDisarm}$normalized',
-          true,
-        );
+      } else {
+        isArmed = false;
       }
+
+      await AppPreferences.put(
+        '${PreferenceKeys.isArmDisarm}$normalized',
+        isArmed,
+      );
+
+      // Sync the raw status message to preferences for the dashboard
+      await AppPreferences.setSystemStatus(
+        normalized,
+        deviceStatus!.systemStatus,
+      );
+    }
+
+    // Ensure deviceStatus has a valid systemStatus fallback derived from isArmed
+    if (deviceStatus == null || deviceStatus!.systemStatus.isEmpty) {
+      final fallbackStatus = isArmed ? "ARMED" : "DISARMED";
+      deviceStatus = DeviceStatus(
+        phoneNo: phoneNo,
+        mainsPower: deviceStatus?.mainsPower ?? "NA",
+        solarPower: deviceStatus?.solarPower ?? "NA",
+        battery: deviceStatus?.battery ?? "NA",
+        signal: deviceStatus?.signal ?? "NA",
+        systemStatus: fallbackStatus,
+        wiredStatus: deviceStatus?.wiredStatus ?? "",
+        rfStatus: deviceStatus?.rfStatus ?? "",
+        wiredAlarm: deviceStatus?.wiredAlarm ?? "",
+        rfAlarm: deviceStatus?.rfAlarm ?? "",
+        extAlarm: deviceStatus?.extAlarm ?? "",
+        receivedAt: deviceStatus?.receivedAt ?? DateTime.now().toIso8601String(),
+      );
     }
 
     // 4. Handle Loading/Pending state
@@ -634,6 +679,7 @@ class ControlCubit extends Cubit<ControlState> {
         isHooterOn: isSilent,
         lastUpdatedPhone: normalized,
         errorMessage: null,
+        deviceStatus: deviceStatus,
       ),
     );
   }
@@ -681,79 +727,15 @@ class ControlCubit extends Cubit<ControlState> {
     }
     await SimSmsService.sendSms(
       phoneNumber: phoneNo,
-      message: sendCmd ?? '',
+      message: sendCmd,
       statusListener: (status) {
         print('sms sent status => $status');
       },
     );
 
     await addCommandLogs(phoneNo, command, "Send", 1);
-    // await _telephony.sendSms(
-    //   to: phoneNo,
-    //   message: _command ?? command,
-    //   statusListener: _smsStatusListener,
-    // );
   }
 
-  void _smsStatusListener(SendStatus status) {
-    switch (status) {
-      case SendStatus.SENT:
-        dbStatus = 'sent';
-        break;
-      case SendStatus.DELIVERED:
-        dbStatus = 'delivered';
-        break;
-      default:
-        dbStatus = 'no_response';
-    }
-  }
-
-  /* -----------------------------------------------------------
-      HANDLE STATUS RESPONSE
-  ------------------------------------------------------------*/
-
-  // Future<void> _handleStatus(SmsMessage message) async {
-  //   saveDeviceHealthStatus(message.body);
-  //   deviceStatusCubit.loadAll();
-  //   emit(state.copyWith(rawStatusMessage: message.body, status: "STATUS"));
-  // }
-
-  /* -----------------------------------------------------------
-      HANDLE CONFIRMATION
-  ------------------------------------------------------------*/
-
-  Future<void> _handleConfirmation(String body) async {
-    final clean = body.replaceAll("DIGITALS ALERT:", "").trim();
-
-    emit(state.copyWith(status: clean));
-
-    debugPrint("CONFIRMATION: $clean");
-  }
-
-  /* -----------------------------------------------------------
-      HANDLE ALARM EVENT
-  ------------------------------------------------------------*/
-
-  Future<void> _handleAlarm(String body) async {
-    debugPrint("ALARM EVENT RECEIVED: $body");
-
-    /// Save to alarm log DB
-  }
-
-  /* -----------------------------------------------------------
-      CLEAR PENDING
-  ------------------------------------------------------------*/
-
-  void _clearPending() {
-    _pendingCommand = null;
-    _commandSentAt = null;
-  }
-
-  /*-------------------------------------------------------------------
-  Update System status and hooter
-
-
-   */
   Future<bool> loadHooterStatus() async {
     final systemStatus = await AppPreferences.getSystemStatus("38746237");
     if (systemStatus.toUpperCase() == "ARM") {

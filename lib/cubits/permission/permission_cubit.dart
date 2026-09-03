@@ -87,10 +87,6 @@ class PermissionCubit extends Cubit<PermissionState> {
       return;
     }
 
-    if (!await _handleOverlayPermission()) {
-      return;
-    }
-
     if (!await _handleFullScreenIntent(sdk)) {
       return;
     }
@@ -216,22 +212,6 @@ class PermissionCubit extends Cubit<PermissionState> {
     return false;
   }
 
-  Future<bool> _handleOverlayPermission() async {
-    if (await _service.isOverlayGranted()) {
-      return true;
-    }
-
-    emit(
-      state.copyWith(
-        step: PermissionStep.overlay,
-        currentPermission: Permission.systemAlertWindow,
-        status: PermissionFlowStatus.rationale,
-      ),
-    );
-
-    return false;
-  }
-
   Future<bool> _handleFullScreenIntent(int sdk) async {
     if (!Platform.isAndroid || sdk < 34) {
       return true;
@@ -266,10 +246,6 @@ class PermissionCubit extends Cubit<PermissionState> {
 
       case PermissionStep.battery:
         await _requestBattery();
-        break;
-
-      case PermissionStep.overlay:
-        await _requestOverlay();
         break;
 
       case PermissionStep.fullScreenIntent:
@@ -333,12 +309,6 @@ class PermissionCubit extends Cubit<PermissionState> {
     _waitForSettings();
 
     await _service.requestBatteryOptimization();
-  }
-
-  Future<void> _requestOverlay() async {
-    _waitForSettings();
-
-    await _service.requestOverlay();
   }
 
   Future<void> _requestFullScreenIntent() async {

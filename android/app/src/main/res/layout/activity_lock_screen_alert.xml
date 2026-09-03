@@ -41,7 +41,7 @@
             android:letterSpacing="0.05"
             android:text="EMERGENCY ALERT"
             android:textColor="#FFFFFF"
-            android:textSize="30sp"
+            android:textSize="22sp"
             android:textStyle="bold" />
 
         <View

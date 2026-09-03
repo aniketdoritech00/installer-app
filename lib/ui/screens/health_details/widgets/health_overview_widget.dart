@@ -183,7 +183,8 @@ class _HealthOverviewWidgetState extends State<HealthOverviewWidget> {
                 ),
               ),
               10.horizontalSpace,
-              _buildLiveIndicator(scheme, unavailable),
+              if (!unavailable && normalizedValue != 'Not Installed')
+                _buildLiveIndicator(scheme, unavailable),
             ],
           ),
         ],

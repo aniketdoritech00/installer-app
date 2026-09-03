@@ -1,16 +1,9 @@
-import 'package:another_telephony/telephony.dart';
 import 'package:di_cqur/utils/app_exports.dart';
 import 'package:di_cqur/utils/country_code_cleaner.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:page_transition/page_transition.dart';
-
 import '../cubits/device_status/device_status_cubit.dart';
 import '../cubits/site/site_cubit.dart';
 import '../db/db_model/device_status_model.dart';
 import '../repository/user_repo.dart';
-import '../utils/formate_date_time.dart';
 import '../ui/screens/health_details/health_details.dart';
 
 class HealthScreen extends StatefulWidget {
@@ -116,18 +109,13 @@ class _HealthScreenState extends State<HealthScreen> {
                 Map<String, DeviceStatus> statusMap = {};
 
                 if (statusState is DeviceStatusLoaded) {
-                  // Step 1: sort full list by latest date
                   final sortedList = List<DeviceStatus>.from(statusState.list)
                     ..sort((a, b) => b.receivedAt.compareTo(a.receivedAt));
-
-                  // Step 2: keep ONLY latest per phone
                   for (var s in sortedList) {
                     final key = cleanPhoneNumber(s.phoneNo);
                     statusMap.putIfAbsent(key, () => s);
                   }
                 }
-
-                // Step 3: sort sites by priority + date
                 enabledSite.sort((a, b) {
                   final aStatus =
                       statusMap[cleanPhoneNumber(a.simNumber)] ??
@@ -139,8 +127,6 @@ class _HealthScreenState extends State<HealthScreen> {
                   final priorityCompare = getDevicePriority(
                     aStatus,
                   ).compareTo(getDevicePriority(bStatus));
-
-                  // If same priority → sort by latest date
                   if (priorityCompare == 0) {
                     return bStatus.receivedAt.compareTo(aStatus.receivedAt);
                   }
@@ -200,10 +186,6 @@ class _HealthScreenState extends State<HealthScreen> {
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // UI Helpers
-  // ---------------------------------------------------------------------------
-
   Widget _buildEmptyState({
     required ColorScheme colors,
     required IconData icon,
@@ -220,13 +202,13 @@ class _HealthScreenState extends State<HealthScreen> {
             Container(
               padding: const EdgeInsets.all(28),
               decoration: BoxDecoration(
-                color: iconColor.withOpacity(0.08),
+                color: iconColor.commonOpacity(0.08),
                 shape: BoxShape.circle,
               ),
               child: Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: iconColor.withOpacity(0.15),
+                  color: iconColor.commonOpacity(0.15),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(icon, size: 56, color: iconColor),
@@ -281,31 +263,24 @@ class _HealthScreenState extends State<HealthScreen> {
   }
 }
 
-// -----------------------------------------------------------------------------
-// Premium Health Card
-// -----------------------------------------------------------------------------
-
 class _HealthCard extends StatelessWidget {
   final String siteName;
   final String simNumber;
   final DeviceStatus device;
 
   const _HealthCard({
-    Key? key,
     required this.simNumber,
     required this.siteName,
     required this.device,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-
-    final deviceHealth = getDeviceStatusInfo(device);
-    final dateTime = formatDateTimeSeparate(device.receivedAt);
-    final info = getSystemStatusInfo(device.systemStatus);
-
+    final deviceHealth = AppUtils.getDeviceStatusInfo(device);
+    final dateTime = AppUtils.formatDateTimeSeparate(device.receivedAt);
+    final info = AppUtils.getSystemStatusInfo(device.systemStatus);
     return Container(
       decoration: BoxDecoration(
         color: colors.surface,
@@ -336,7 +311,6 @@ class _HealthCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Header: Title & Arrow
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -360,10 +334,7 @@ class _HealthCard extends StatelessWidget {
                           ),
                         ],
                       ),
-
-                      const SizedBox(height: 12),
-
-                      // Status Badges (Pills)
+                      12.verticalSpace,
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
@@ -377,14 +348,12 @@ class _HealthCard extends StatelessWidget {
                         ],
                       ),
 
-                      const SizedBox(height: 16),
+                      16.verticalSpace,
                       Divider(
                         height: 1,
                         color: colors.outlineVariant.commonOpacity(0.3),
                       ),
-                      const SizedBox(height: 12),
-
-                      // Footer: Timestamp
+                      12.verticalSpace,
                       Row(
                         children: [
                           Icon(
@@ -397,7 +366,7 @@ class _HealthCard extends StatelessWidget {
                             device.receivedAt == "NA" ||
                                     device.receivedAt.isEmpty
                                 ? "No data received"
-                                : "Updated: ${formatDateOnly(dateTime['date'] ?? '')} at ${dateTime['time'] ?? ''}",
+                                : "Updated: ${AppUtils.formatDateOnly(dateTime['date'] ?? '')} at ${dateTime['time'] ?? ''}",
                             style: TextStyle(
                               fontSize: 12,
                               color: colors.onSurfaceVariant,
@@ -443,121 +412,4 @@ class _HealthCard extends StatelessWidget {
       ),
     );
   }
-}
-
-// -----------------------------------------------------------------------------
-// Helper Functions & Models (Kept Intact)
-// -----------------------------------------------------------------------------
-
-SystemStatusInfo getSystemStatusInfo(String status) {
-  final upperStatus = status.toUpperCase().trim();
-
-  if (upperStatus.contains('ARMED:')) {
-    return SystemStatusInfo(
-      label: 'Armed',
-      color: Colors.red,
-      icon: Icons.lock,
-      description: 'System is armed',
-    );
-  }
-  if (upperStatus.contains('DISARMED')) {
-    return SystemStatusInfo(
-      label: 'Disarmed',
-      color: Colors.green,
-      icon: Icons.lock_open,
-      description: 'System is disarmed',
-    );
-  }
-  if (upperStatus.contains('PANIC')) {
-    return SystemStatusInfo(
-      label: 'Panic',
-      color: Colors.deepOrange,
-      icon: Icons.warning,
-      description: 'Emergency triggered',
-    );
-  }
-  if (upperStatus.contains('RESET')) {
-    return SystemStatusInfo(
-      label: 'Reset',
-      color: Colors.blue,
-      icon: Icons.restart_alt,
-      description: 'System reset recently',
-    );
-  }
-
-  return SystemStatusInfo(
-    label: 'Unknown',
-    color: Colors.grey,
-    icon: Icons.help_outline,
-    description: 'Unknown status',
-  );
-}
-
-class SystemStatusInfo {
-  final String label;
-  final Color color;
-  final IconData icon;
-  final String description;
-
-  SystemStatusInfo({
-    required this.label,
-    required this.color,
-    required this.icon,
-    required this.description,
-  });
-}
-
-DeviceStatusInfo getDeviceStatusInfo(DeviceStatus device) {
-  final battery = device.battery.toLowerCase();
-  final mains = device.mainsPower.toLowerCase();
-
-  // Critical → battery low
-  if (battery.contains('low')) {
-    return DeviceStatusInfo(
-      label: 'Critical',
-      color: Colors.red,
-      description: 'Battery is low',
-      icon: Icons.battery_alert_rounded,
-    );
-  }
-
-  // Moderate → mains power not available
-  if (!mains.contains('yes') && !mains.contains('available')) {
-    if (device.mainsPower == "NA") {
-      return DeviceStatusInfo(
-        label: 'Offline',
-        color: Colors.grey,
-        description: 'No data',
-        icon: Icons.cloud_off_rounded,
-      );
-    }
-    return DeviceStatusInfo(
-      label: 'Moderate',
-      color: Colors.orange,
-      description: 'Running on backup power',
-      icon: Icons.power_off_rounded,
-    );
-  }
-
-  // Normal
-  return DeviceStatusInfo(
-    label: 'Healthy',
-    color: Colors.green,
-    description: 'System operating normally',
-    icon: Icons.health_and_safety_rounded,
-  );
-}
-
-class DeviceStatusInfo {
-  final String label;
-  final Color color;
-  final String description;
-  final IconData icon;
-
-  DeviceStatusInfo({
-    required this.label,
-    required this.color,
-    required this.description,
-    required this.icon,
-  });
 }

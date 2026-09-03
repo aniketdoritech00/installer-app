@@ -18,7 +18,7 @@ class ShowUserDetails extends StatefulWidget {
 }
 
 class _ShowUserDetailsState extends State<ShowUserDetails> {
-  int get userNumber => (widget.panelId * 5) + widget.index + 1;
+  int get userNumber => (widget.panelId * 5) + widget.index;
 
   @override
   Widget build(BuildContext context) {
@@ -52,11 +52,11 @@ class _ShowUserDetailsState extends State<ShowUserDetails> {
             scheme: scheme,
           ),
 
-          const SizedBox(height: 16),
+          16.verticalSpace,
 
           _buildDetailsDivider(scheme),
 
-          const SizedBox(height: 12),
+          12.verticalSpace,
 
           Row(
             children: [
@@ -68,7 +68,7 @@ class _ShowUserDetailsState extends State<ShowUserDetails> {
                   accent: _roleColor(role),
                 ),
               ),
-              const SizedBox(width: 10),
+              10.horizontalSpace,
               Expanded(
                 child: _buildCompactDetail(
                   icon: Icons.layers_outlined,
@@ -80,10 +80,7 @@ class _ShowUserDetailsState extends State<ShowUserDetails> {
             ],
           ),
 
-          if (isPrimary) ...[
-            const SizedBox(height: 12),
-            _buildPrimaryBadge(scheme),
-          ],
+          if (isPrimary) ...[12.verticalSpace, _buildPrimaryBadge(scheme)],
         ],
       ),
     );
@@ -118,7 +115,7 @@ class _ShowUserDetailsState extends State<ShowUserDetails> {
           child: Icon(Icons.person_rounded, color: accent, size: 27),
         ),
 
-        const SizedBox(width: 12),
+        12.horizontalSpace,
 
         Expanded(
           child: Column(
@@ -150,7 +147,7 @@ class _ShowUserDetailsState extends State<ShowUserDetails> {
               ),
 
               if (phone.isNotEmpty) ...[
-                const SizedBox(height: 4),
+                4.verticalSpace,
                 Row(
                   children: [
                     Icon(
@@ -158,7 +155,7 @@ class _ShowUserDetailsState extends State<ShowUserDetails> {
                       size: 13,
                       color: scheme.onSurfaceVariant.withValues(alpha: 0.65),
                     ),
-                    const SizedBox(width: 5),
+                    5.horizontalSpace,
                     Text(
                       phone,
                       style: TextStyle(
@@ -213,7 +210,7 @@ class _ShowUserDetailsState extends State<ShowUserDetails> {
             child: Icon(icon, size: 17, color: accent),
           ),
 
-          const SizedBox(width: 8),
+          8.horizontalSpace,
 
           Expanded(
             child: Column(
@@ -227,7 +224,7 @@ class _ShowUserDetailsState extends State<ShowUserDetails> {
                     color: scheme.onSurfaceVariant.withValues(alpha: 0.60),
                   ),
                 ),
-                const SizedBox(height: 2),
+                2.verticalSpace,
                 Text(
                   value,
                   maxLines: 1,
@@ -285,7 +282,7 @@ class _ShowUserDetailsState extends State<ShowUserDetails> {
       child: Row(
         children: [
           Icon(Icons.verified_rounded, size: 17, color: scheme.primary),
-          const SizedBox(width: 8),
+          8.horizontalSpace,
           Expanded(
             child: Text(
               'Primary panel administrator',

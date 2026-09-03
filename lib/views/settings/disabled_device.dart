@@ -1,7 +1,7 @@
 import 'package:di_cqur/constants/text_constants.dart';
 import 'package:di_cqur/cubits/site/site_cubit.dart';
 import 'package:di_cqur/utils/app_exports.dart';
-import 'package:di_cqur/views/control_screen.dart';
+import 'package:di_cqur/ui/screens/control_panel/control_screen.dart';
 import 'package:di_cqur/views/settings/add_device_form.dart';
 
 class DisabledDevices extends StatefulWidget {

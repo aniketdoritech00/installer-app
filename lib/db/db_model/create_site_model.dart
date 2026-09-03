@@ -79,34 +79,3 @@ class SiteMasterModel {
     );
   }
 }
-
-// await db.insert(
-// 'site_master',
-// SiteMasterModel(
-// siteName: "Delhi Warehouse",
-// address: "Okhla Phase 2, Delhi",
-// panelType: "security",
-// panelModel: "Honeywell HX200",
-// simNumber: "9212346190",
-// smsProtocolType: "DIGITALS_V1",
-// panelPin: "1234",
-// timeZone: "IST",
-// businessHours: "09:00-18:00",
-// contactPersonDetails: jsonEncode([
-// {
-// "name": "Rohit",
-// "phone": "9876543210",
-// "role": "Manager"
-// }
-// ]),
-// createdAt: DateTime.now().toIso8601String(),
-// ).toMap(),
-// );
-
-// Future<List<SiteMasterModel>> getAllSites() async {
-//   final db = await AppDatabase.instance.database;
-//
-//   final res = await db.query('site_master', orderBy: 'site_name ASC');
-//
-//   return res.map((e) => SiteMasterModel.fromMap(e)).toList();
-// }

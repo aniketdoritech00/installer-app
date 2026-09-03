@@ -8,6 +8,7 @@ import 'package:di_cqur/views/settings/set_delay_time.dart';
 import 'package:di_cqur/ui/screens/show_panel_user/show_panel_user_list.dart';
 import 'package:di_cqur/ui/screens/sync_time/sync_time_screen.dart';
 import 'package:di_cqur/views/settings/zone_setting_menu.dart';
+import 'package:di_cqur/ui/screens/commands/command_log_screen.dart';
 import 'package:di_cqur/widget/site_settings/change_passcode.dart';
 import 'package:di_cqur/widget/site_settings/dial_count_setting.dart';
 import 'package:di_cqur/widget/site_settings/switch_control_page.dart';
@@ -544,13 +545,14 @@ class _SiteSettingsDetailsState extends State<SiteSettingsDetails> {
   }
 
   void _openRPLogs() async {
-    await showAppConfirmationDialog(
-      context: context,
-      title: 'RP LOG',
-      message: 'Coming Soon',
-      okText: 'OKY',
-      icon: Icons.upcoming_rounded,
-      showCancelButton: false,
-    );
+    _navigateTo(CommandLogScreen(mobileNo: widget.site.simNumber));
+    // await showAppConfirmationDialog(
+    //   context: context,
+    //   title: 'RP LOG',
+    //   message: 'Coming Soon',
+    //   okText: 'OKY',
+    //   icon: Icons.upcoming_rounded,
+    //   showCancelButton: false,
+    // );
   }
 }

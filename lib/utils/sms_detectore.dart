@@ -23,8 +23,6 @@ final List<String> configKeywords = [
   "DELAY TIME CHANGED",
   "ALARM TIME CHANGED",
   "PROTECTION MODE",
-  "SYSTEM RESET.",
-  "RESET",
 ];
 
 SmsCategory detectSmsCategory(String body) {
@@ -39,12 +37,6 @@ SmsCategory detectSmsCategory(String body) {
     return SmsCategory.healthStatus;
   }
 
-  /// Alarm Events
-  if (text.contains("ALARM ->")||text.contains("RESET")) {
-    debugPrint("Matched: alarmEvent (ALARM ->)");
-    return SmsCategory.alarmEvent;
-  }
-
   if (isPanelUserDataMessage(text)) {
     debugPrint("Matched: panelUserData");
     return SmsCategory.panelUserData;
@@ -55,12 +47,8 @@ SmsCategory detectSmsCategory(String body) {
     debugPrint("Matched: systemStatus");
     return SmsCategory.systemStatus;
   }
-  for (var keyword in configKeywords) {
-    debugPrint("Checking keyword: >$keyword<");
-    debugPrint("Contains? ${text.contains(keyword)}");
-  }
 
-  /// Configuration Changes
+  /// Configuration Changes - Check this BEFORE Alarm Events to handle "RESET" in config messages correctly
   final matchedKeyword = configKeywords.firstWhere(
     (k) => text.contains(k),
     orElse: () => '',
@@ -69,6 +57,17 @@ SmsCategory detectSmsCategory(String body) {
   if (matchedKeyword.isNotEmpty) {
     debugPrint("Matched: configurationChange (keyword: $matchedKeyword)");
     return SmsCategory.configurationChange;
+  }
+
+  /// Alarm Events
+  if (text.contains("ALARM ->") || text.contains("RESET")) {
+    debugPrint("Matched: alarmEvent (ALARM ->)");
+    return SmsCategory.alarmEvent;
+  }
+
+  for (var keyword in configKeywords) {
+    debugPrint("Checking keyword: >$keyword<");
+    debugPrint("Contains? ${text.contains(keyword)}");
   }
 
   debugPrint("Matched: unknown");

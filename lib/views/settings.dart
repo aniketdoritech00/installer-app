@@ -1,9 +1,10 @@
+import 'package:di_cqur/db/database_helper.dart';
 import 'package:di_cqur/model/sim_info_model.dart';
 import 'package:di_cqur/service/sim_sms_service.dart';
 import 'package:di_cqur/utils/app_exports.dart';
 import 'package:di_cqur/views/settings/device_for_settings.dart';
 import 'package:di_cqur/views/settings/disabled_device.dart';
-import 'package:di_cqur/views/sms_command_log_screen.dart';
+import 'package:di_cqur/ui/screens/commands/command_log_screen.dart';
 import 'package:di_cqur/views/splash.dart';
 import 'package:di_cqur/views/user_register_update.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -12,7 +13,7 @@ import '../cubits/sim_detail/sim_detail_cubit.dart';
 import '../cubits/theme_cubit/theme_cubit.dart';
 import '../cubits/user/user_cubit.dart';
 import '../db/db_model/sim_detail_model.dart';
-import '../helper/biomatric_check_helper.dart';
+import '../helper/biometric_helper.dart';
 import '../repository/auth_db_service.dart';
 import '../repository/user_repo.dart';
 import '../utils/theme_mapper.dart';
@@ -31,6 +32,7 @@ class _SettingsState extends State<Settings> {
   List<SimInfoModel> simData = [];
   SimDetailModel? selectedSim;
   String? storedPasscode;
+  UserModel? user;
 
   @override
   void initState() {
@@ -270,7 +272,7 @@ class _SettingsState extends State<Settings> {
           context,
           PageTransition(
             type: PageTransitionType.rightToLeft,
-            child: const CommandLogScreen(),
+            child: CommandLogScreen(mobileNo: ''),
           ),
         );
       },

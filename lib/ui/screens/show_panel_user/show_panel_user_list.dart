@@ -86,11 +86,15 @@ class _ShowPanelUserListState extends State<ShowPanelUserList> {
 
   Future<void> _loadPersistedUpdates() async {
     try {
-      final jsonStr = await AppPreferences.getUpdatedUserGroups(widget.simNumber);
+      final jsonStr = await AppPreferences.getUpdatedUserGroups(
+        widget.simNumber,
+      );
       if (jsonStr != null && jsonStr.isNotEmpty) {
         final Map<String, dynamic> decoded = jsonDecode(jsonStr);
         decoded.forEach((key, value) {
-          _updatedPanelGroups[int.parse(key)] = Map<String, dynamic>.from(value);
+          _updatedPanelGroups[int.parse(key)] = Map<String, dynamic>.from(
+            value,
+          );
         });
         if (mounted) setState(() {});
       }
@@ -316,14 +320,11 @@ class _ShowPanelUserListState extends State<ShowPanelUserList> {
                 separatorBuilder: (context, index) => 10.verticalSpace,
                 itemBuilder: (_, index) {
                   final rawCode = DropdownsList.panelUserCodes[index];
-                  final groupIndex = (rawCode is int)
-                      ? rawCode
-                      : (int.tryParse(rawCode.toString()) ?? index);
 
                   final isLiveUpdated = _updatedPanelGroups.containsKey(
-                    groupIndex,
+                    rawCode,
                   );
-                  final updateInfo = _updatedPanelGroups[groupIndex];
+                  final updateInfo = _updatedPanelGroups[rawCode];
 
                   return TweenAnimationBuilder<double>(
                     duration: Duration(milliseconds: 250 + (index * 60)),
@@ -339,15 +340,13 @@ class _ShowPanelUserListState extends State<ShowPanelUserList> {
                       );
                     },
                     child: PanelGroupView(
-                      groupNo: groupIndex,
+                      groupNo: rawCode,
                       isHighlighted: isLiveUpdated,
                       updatedTime: updateInfo?['time'],
                       updatedUserIndex: updateInfo?['lastUserIndex'],
-                      onTap: () => _openUsers(groupIndex),
-                      onFetch: () => _showFetchDialog(
-                        fetchAll: false,
-                        panelId: groupIndex,
-                      ),
+                      onTap: () => _openUsers(rawCode),
+                      onFetch: () =>
+                          _showFetchDialog(fetchAll: false, panelId: rawCode),
                     ),
                   );
                 },

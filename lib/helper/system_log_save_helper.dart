@@ -23,7 +23,6 @@ enum ConfigChangeType {
 }
 
 const Map<ConfigChangeType, String> configKeywords = {
-  ConfigChangeType.reset: "RESET",
   ConfigChangeType.passcodeChanged: "PASSCODE CHANGED",
   ConfigChangeType.zoneLabelChanged: "LABEL:",
   ConfigChangeType.zonePropertyChanged: "ZONE PROPERTY CHANGED",
@@ -34,6 +33,7 @@ const Map<ConfigChangeType, String> configKeywords = {
   ConfigChangeType.alarmTimeChanged: "ALARM TIME CHANGED",
   ConfigChangeType.delayTimeChanged: "DELAY TIME CHANGED",
   ConfigChangeType.protectionModeChanged: "PROTECTION MODE",
+  ConfigChangeType.reset: "RESET",
 };
 
 /// Detect configuration change type from SMS body

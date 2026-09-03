@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_overlay_window/flutter_overlay_window.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 class PermissionService {
@@ -131,36 +130,6 @@ class PermissionService {
       debugPrint('[PermissionService] Battery request error: $e');
 
       return PermissionStatus.denied;
-    }
-  }
-
-  Future<bool> isOverlayGranted() async {
-    if (!Platform.isAndroid) {
-      return true;
-    }
-
-    try {
-      return await FlutterOverlayWindow.isPermissionGranted();
-    } catch (e) {
-      debugPrint('[PermissionService] Overlay status error: $e');
-
-      return false;
-    }
-  }
-
-  Future<bool> requestOverlay() async {
-    if (!Platform.isAndroid) {
-      return true;
-    }
-
-    try {
-      final result = await FlutterOverlayWindow.requestPermission();
-
-      return result ?? false;
-    } catch (e) {
-      debugPrint('[PermissionService] Overlay request error: $e');
-
-      return false;
     }
   }
 

@@ -9,6 +9,7 @@ import '../../cubits/site/site_cubit.dart';
 class ProtectionModePage extends StatefulWidget {
   final String simNumber;
   final String siteName;
+
   const ProtectionModePage({
     super.key,
     required this.simNumber,
@@ -30,7 +31,7 @@ class _ProtectionModePageState extends State<ProtectionModePage> {
 
   Future<void> _loadProtectionMode() async {
     final mode = await SaveProtectionMode().getProtectionMode(widget.simNumber);
-    print("Saved protection mode ${mode}");
+    print("Saved protection mode $mode");
     setState(() {
       _selectedMode = mode ?? DropdownsList.securityOptions[0];
     });
@@ -114,7 +115,7 @@ class _ProtectionModePageState extends State<ProtectionModePage> {
                 ),
               ),
               const SizedBox(height: 30),
-        
+
               // The Dropdown Menu
               DropdownButtonFormField<String>(
                 value: _selectedMode,
@@ -123,8 +124,8 @@ class _ProtectionModePageState extends State<ProtectionModePage> {
                   labelText: "Protection Type",
                   prefixIcon: Icon(Icons.security),
                 ),
-                dropdownColor:
-                    theme.canvasColor, // Ensures dropdown list matches theme
+                dropdownColor: theme.canvasColor,
+                // Ensures dropdown list matches theme
                 items: DropdownsList.securityOptions.map((String mode) {
                   return DropdownMenuItem<String>(
                     value: mode,
@@ -140,9 +141,9 @@ class _ProtectionModePageState extends State<ProtectionModePage> {
                   });
                 },
               ),
-        
+
               const Spacer(),
-        
+
               // Action Button
               SizedBox(
                 width: double.infinity,

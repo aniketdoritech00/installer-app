@@ -9,11 +9,7 @@ import 'package:di_cqur/repository/site_repo.dart';
 import 'package:di_cqur/repository/zone_label_repo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-
-import '../constants/app_navigation_key.dart';
 import '../repository/alarm_repository.dart';
-import '../service/alarm_vibration_ring.dart';
-import '../service/alert_notification_service.dart';
 import 'device_control.dart';
 
 // Keep all your existing imports — only the handleAlarm method changes
@@ -71,78 +67,126 @@ class AlarmControl {
         await AlarmRepository.insertAlert(body, phone);
         debugPrint("Alert saved successfully");
 
-        // --- NEW: Update Zone Status in DB by matching Operator Label ---
+        // --- Sync Alarm Event to Zone Status in DB ---
         try {
           final alert = DigitalAlertModel.parse(
             body.toString(),
             phone.toString(),
           );
-          if (alert.eventType.toUpperCase().contains("ALARM")) {
-            final site = await SiteRepository().getByPhone(phone);
-            if (site != null && site.id != null) {
-              final zones = await ZoneService().getAllZonesBySiteId(site.id!);
-              final op = alert.operator.trim().toUpperCase();
 
-              bool updated = false;
-              for (var zone in zones) {
-                final wiredLabel = (zone.zoneLabel ?? '').trim().toUpperCase();
-                final rfLabel = (zone.zoneRfLabel ?? '').trim().toUpperCase();
+          final rawOp = alert.operator.trim();
+          final upperOp = rawOp.toUpperCase();
 
-                if (op == wiredLabel && wiredLabel.isNotEmpty) {
-                  await ZoneService().upsertZone(
-                    zone.copyWith(isActive: false),
-                  );
-                  updated = true;
-                  debugPrint(
-                    "Matched Wired Zone ${zone.zoneIndex} via Label: $wiredLabel",
-                  );
-                } else if (op == rfLabel && rfLabel.isNotEmpty) {
-                  await ZoneService().upsertZone(
-                    zone.copyWith(isRfActive: false),
-                  );
-                  updated = true;
-                  debugPrint(
-                    "Matched RF Zone ${zone.zoneIndex} via Label: $rfLabel",
-                  );
-                }
-              }
+          // Determine if RF or Wired
+          final bool isRf = upperOp.contains("RF");
 
-              if (!updated) {
-                // Fallback to index-based if label doesn't match directly
-                final zoneMatch = RegExp(
-                  r'Zone\s*(\d+)',
-                  caseSensitive: false,
-                ).firstMatch(alert.operator);
-                if (zoneMatch != null) {
-                  final zoneIndex = int.tryParse(zoneMatch.group(1) ?? '');
-                  if (zoneIndex != null) {
-                    final zone = zones.firstWhere(
-                      (z) => z.zoneIndex == zoneIndex,
-                      orElse: () => ZoneMasterModel(
-                        siteId: site.id,
-                        zoneIndex: zoneIndex,
-                      ),
-                    );
-                    bool isRf = alert.operator.toUpperCase().contains("RF");
-                    final updatedZone = isRf
-                        ? zone.copyWith(isRfActive: false)
-                        : zone.copyWith(isActive: false);
-                    await ZoneService().upsertZone(updatedZone);
-                    updated = true;
-                    debugPrint(
-                      "Updated Zone $zoneIndex via Index Fallback (${isRf ? 'RF' : 'Wired'})",
-                    );
-                  }
-                }
-              }
+          // Extract digits for zone index (e.g., RFZone3 -> 3, Zone 3 -> 3, RF Zone 3 -> 3)
+          final indexMatch = RegExp(r'(\d+)').firstMatch(rawOp);
+          final int? extractedIndex = indexMatch != null
+              ? int.tryParse(indexMatch.group(1)!)
+              : null;
 
-              if (updated && zoneCubit != null) {
-                zoneCubit.loadZones(site.id!);
+          // Normalized label variants to match
+          final String opClean = upperOp.replaceAll(
+            RegExp(r'[^A-Z0-9]'),
+            '',
+          ); // e.g. RFZONE3
+          final String opNoRf = opClean.replaceFirst(
+            RegExp(r'^RF'),
+            '',
+          ); // e.g. ZONE3
+
+          final String msgText = alert.message.isNotEmpty
+              ? alert.message
+              : (alert.eventType.isNotEmpty ? alert.eventType : "Alarm");
+
+          final site = await SiteRepository().getByPhone(phone);
+          if (site != null && site.id != null) {
+            final zones = await ZoneService().getAllZonesBySiteId(site.id!);
+
+            ZoneMasterModel? matchedZone;
+
+            for (var z in zones) {
+              final wLabel = (z.zoneLabel ?? '')
+                  .trim()
+                  .toUpperCase()
+                  .replaceAll(RegExp(r'[^A-Z0-9]'), '');
+              final rLabel = (z.zoneRfLabel ?? '')
+                  .trim()
+                  .toUpperCase()
+                  .replaceAll(RegExp(r'[^A-Z0-9]'), '');
+              final zName = (z.zoneName ?? '').trim().toUpperCase().replaceAll(
+                RegExp(r'[^A-Z0-9]'),
+                '',
+              );
+
+              // Check match by index first or by cleaned labels
+              if ((extractedIndex != null && z.zoneIndex == extractedIndex) ||
+                  (opClean.isNotEmpty &&
+                      (wLabel == opClean ||
+                          rLabel == opClean ||
+                          zName == opClean)) ||
+                  (opNoRf.isNotEmpty &&
+                      (wLabel == opNoRf ||
+                          rLabel == opNoRf ||
+                          zName == opNoRf))) {
+                matchedZone = z;
+                break;
               }
             }
+
+            if (matchedZone != null) {
+              // Update existing zone
+              final updated = isRf
+                  ? matchedZone.copyWith(
+                      isRfActive: false,
+                      zoneMessage: msgText,
+                    )
+                  : matchedZone.copyWith(isActive: false, zoneMessage: msgText);
+              await ZoneService().upsertZone(updated);
+              debugPrint(
+                "Updated existing Zone ${matchedZone.zoneIndex} (${isRf ? 'RF' : 'Wired'}) with message: $msgText",
+              );
+            } else {
+              // Add new zone if no match found
+              int targetIndex = extractedIndex ?? 1;
+              if (extractedIndex == null && zones.isNotEmpty) {
+                targetIndex =
+                    zones
+                        .map((z) => z.zoneIndex ?? 0)
+                        .reduce((a, b) => a > b ? a : b) +
+                    1;
+              }
+
+              final zoneLabelName = extractedIndex != null
+                  ? "Zone $extractedIndex"
+                  : (rawOp.isNotEmpty ? rawOp : "Zone $targetIndex");
+
+              final newZone = ZoneMasterModel(
+                siteId: site.id,
+                zoneIndex: targetIndex,
+                zoneName: "Zone $targetIndex",
+                zoneLabel: isRf ? null : zoneLabelName,
+                zoneRfLabel: isRf ? zoneLabelName : null,
+                isActive: !isRf ? false : true,
+                // false = Alarm
+                isRfActive: isRf ? false : true,
+                // false = Alarm
+                zoneMessage: msgText,
+              );
+
+              await ZoneService().upsertZone(newZone);
+              debugPrint(
+                "Created NEW Zone $targetIndex (${isRf ? 'RF' : 'Wired'}) with label: $zoneLabelName",
+              );
+            }
+
+            if (zoneCubit != null) {
+              zoneCubit.loadZones(site.id!);
+            }
           }
-        } catch (e) {
-          debugPrint("Failed to update zone status from alarm: $e");
+        } catch (e, st) {
+          debugPrint("Failed to update zone status from alarm: $e\n$st");
         }
         // -------------------------------------
 

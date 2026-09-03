@@ -1,10 +1,5 @@
-import 'package:di_cqur/shared_preference/app_preferences.dart';
-import 'package:di_cqur/utils/app_confirmation_popup.dart';
 import 'package:di_cqur/utils/app_exports.dart';
 import 'package:di_cqur/utils/input_formater.dart';
-import 'package:di_cqur/widget/custom_scaffold.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../cubits/controls/controls_cubit.dart';
 import '../../cubits/sync_time/sync_time_cubit.dart';
@@ -35,7 +30,10 @@ class _SetDelayPageState extends State<SetDelayPage> {
   void initState() {
     super.initState();
     _loadDelay();
-    context.read<SyncTimeCubit>().checkStatus(widget.simNumber, ConfigType.delay);
+    context.read<SyncTimeCubit>().checkStatus(
+      widget.simNumber,
+      ConfigType.delay,
+    );
   }
 
   Future<void> _loadDelay() async {
@@ -66,7 +64,7 @@ class _SetDelayPageState extends State<SetDelayPage> {
 
       setState(() => _isLoading = false);
 
-      _showMessage('Unable to load delay settings.', error: true);
+      context.showError('Unable to load delay settings.');
     }
   }
 
@@ -86,7 +84,10 @@ class _SetDelayPageState extends State<SetDelayPage> {
 
   Future<void> _save() async {
     final cubit = context.read<SyncTimeCubit>();
-    if (cubit.state.getStatus(widget.simNumber, ConfigType.delay) == SyncStatus.syncing || _isSaving) return;
+    if (cubit.state.getStatus(widget.simNumber, ConfigType.delay) ==
+            SyncStatus.syncing ||
+        _isSaving)
+      return;
 
     final entry = _parseDelay(_entryController.text);
     final exit = _parseDelay(_exitController.text);
@@ -133,47 +134,8 @@ class _SetDelayPageState extends State<SetDelayPage> {
 
       if (!mounted) return;
 
-      _showMessage('Unable to update delay settings.', error: true);
+      context.showError('Unable to update delay settings.');
     }
-  }
-
-  void _showMessage(String message, {bool error = false}) {
-    final scheme = Theme.of(context).colorScheme;
-
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          margin: const EdgeInsets.all(16),
-          backgroundColor: error ? scheme.error : scheme.primary,
-          elevation: 4,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-          content: Row(
-            children: [
-              Icon(
-                error
-                    ? Icons.error_outline_rounded
-                    : Icons.check_circle_outline_rounded,
-                color: Colors.white,
-                size: 20,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  message,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
   }
 
   @override
@@ -193,14 +155,13 @@ class _SetDelayPageState extends State<SetDelayPage> {
         listener: (context, state) {
           final status = state.getStatus(widget.simNumber, ConfigType.delay);
           if (status == SyncStatus.updated) {
-            _showMessage('Delay settings updated successfully.');
+            context.showSuccess('Delay settings updated successfully.');
           } else if (status == SyncStatus.failed) {
-            _showMessage('Sync Failed: No response from panel.', error: true);
+            context.showError('Sync Failed: No response from panel.');
           }
         },
         builder: (context, state) {
           final status = state.getStatus(widget.simNumber, ConfigType.delay);
-          final isSyncing = status == SyncStatus.syncing;
 
           return _isLoading
               ? Center(

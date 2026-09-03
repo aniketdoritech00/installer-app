@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 
-import '../helper/biomatric_check_helper.dart';
+import '../helper/biometric_helper.dart';
 
 class BiometricAuthCard extends StatefulWidget {
   final VoidCallback onSuccess;
@@ -58,7 +58,8 @@ class _BiometricAuthCardState extends State<BiometricAuthCard>
     try {
       final biometricStatus = await checkBiometricStatus();
 
-      if (biometricStatus == BiometricStatus.available && biometricStatus != BiometricStatus.notEnrolled) {
+      if (biometricStatus == BiometricStatus.available &&
+          biometricStatus != BiometricStatus.notEnrolled) {
         _availableBiometrics = await _localAuth.getAvailableBiometrics();
       } else {
         _availableBiometrics = [];

@@ -50,7 +50,13 @@ Future<void> processIncomingSms(
   switch (type) {
     case SmsCategory.healthStatus:
       print("Save sms health called inside processIncoming sms");
-      StatusSaveHelper().healthStatus(body, sender, cubit: cubit);
+      StatusSaveHelper().healthStatus(
+        body,
+        sender,
+        cubit: cubit,
+        controlCubit: controlCubit,
+        zoneCubit: zoneCubit,
+      );
       break;
     case SmsCategory.systemStatus:
       DeviceControl().deviceControlFun(

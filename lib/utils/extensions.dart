@@ -1,4 +1,5 @@
 import 'package:di_cqur/utils/app_exports.dart';
+import 'package:di_cqur/widget/custom_snack_bar.dart';
 
 extension ColorOpacityExtension on Color {
   Color commonOpacity(double value) {
@@ -23,4 +24,22 @@ extension DimensionsExtension on num {
   EdgeInsets get horizontal => EdgeInsets.symmetric(horizontal: toDouble());
 
   EdgeInsets get vertical => EdgeInsets.symmetric(vertical: toDouble());
+}
+
+extension SnackBarExtension on BuildContext {
+  void showSuccess(String message) {
+    CustomSnackBar.showSuccess(this, message: message);
+  }
+
+  void showError(String? message) {
+    CustomSnackBar.showError(this, message: message ?? 'Something went wrong');
+  }
+
+  void showWarning(String message) {
+    CustomSnackBar.showWarning(this, message: message);
+  }
+
+  void showInfo(String message) {
+    CustomSnackBar.showInfo(this, message: message);
+  }
 }

@@ -35,7 +35,10 @@ class ZoneItems extends StatelessWidget {
         color: zoneHealthy
             ? scheme.surface
             : scheme.error.withValues(alpha: 0.025),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.vertical(
+          bottom: Radius.circular(isLast ? 20 : 0),
+          top: Radius.circular(zoneNumber == 1 ? 20 : 0),
+        ),
         border: isLast
             ? null
             : Border(
@@ -107,6 +110,7 @@ class ZoneItems extends StatelessWidget {
     required bool isRfActive,
   }) {
     final textTheme = Theme.of(context).textTheme;
+    final bool zoneHealthy = isWiredActive && isRfActive;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -126,6 +130,32 @@ class ZoneItems extends StatelessWidget {
                 ),
               ),
             ),
+            if (zoneModel?.zoneMessage != null &&
+                zoneModel!.zoneMessage!.trim().isNotEmpty &&
+                !zoneHealthy) ...[
+              8.horizontalSpace,
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 6,
+                  vertical: 2,
+                ),
+                decoration: BoxDecoration(
+                  color: scheme.error.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(
+                    color: scheme.error.withValues(alpha: 0.2),
+                  ),
+                ),
+                child: Text(
+                  zoneModel!.zoneMessage!,
+                  style: TextStyle(
+                    fontSize: 9,
+                    fontWeight: FontWeight.bold,
+                    color: scheme.error,
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
 

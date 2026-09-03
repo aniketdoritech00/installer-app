@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../utils/sms_router.dart';
 
 @pragma('vm:entry-point')
-void backgroundMessageHandler(SmsMessage message) async{
+void backgroundMessageHandler(SmsMessage message) async {
   WidgetsFlutterBinding.ensureInitialized();
   // final AlarmStorageService alarmStorageService = AlarmStorageService();
   if (message.body == null) return;
@@ -11,12 +11,9 @@ void backgroundMessageHandler(SmsMessage message) async{
   final body = message.body!;
   final phone = message.address!;
   try {
-
     await processIncomingSms(body, phone, isBackground: true);
     print("Background Listener body $body , $phone");
-
   } catch (e) {
     print("SMS parse failed: $e");
   }
 }
-
