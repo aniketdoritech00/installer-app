@@ -1,9 +1,5 @@
 import 'dart:ui';
 import 'package:di_cqur/utils/app_exports.dart';
-import 'package:google_fonts/google_fonts.dart';
-
-// Note: Replace or remove this if you don't need app_exports
-// import 'package:di_cqur/utils/app_exports.dart';
 
 enum SnackBarPosition { top, bottom }
 
@@ -14,6 +10,10 @@ class CustomSnackBar {
 
   static const Duration defaultDuration = Duration(seconds: 4);
   static SnackBarPosition defaultPosition = SnackBarPosition.top;
+
+  // Track the currently showing top overlay so we can dismiss/replace it.
+  static OverlayEntry? _topEntry;
+  static Timer? _topTimer;
 
   static Color getStatusBackgroundColor(
     BuildContext context,
@@ -67,8 +67,25 @@ class CustomSnackBar {
     final activePosition = position ?? defaultPosition;
     final backgroundColor = getStatusBackgroundColor(context, status);
     final statusColor = getStatusColor(context, status);
-    final messenger = ScaffoldMessenger.of(context);
 
+    if (activePosition == SnackBarPosition.top) {
+      _showTop(
+        context,
+        message: message,
+        title: title,
+        backgroundColor: backgroundColor,
+        statusColor: statusColor,
+        icon: _getIconForStatus(status),
+        actionLabel: actionLabel,
+        onAction: onAction,
+        duration: duration,
+      );
+      return;
+    }
+
+    // Bottom position: ScaffoldMessenger's native anchoring works fine here,
+    // no need for the fragile giant-margin trick.
+    final messenger = ScaffoldMessenger.of(context);
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -76,13 +93,10 @@ class CustomSnackBar {
           backgroundColor: Colors.transparent,
           elevation: 0,
           behavior: SnackBarBehavior.floating,
-          // Add native swipe-to-dismiss corresponding to the position
-          dismissDirection: activePosition == SnackBarPosition.top
-              ? DismissDirection.up
-              : DismissDirection.down,
+          dismissDirection: DismissDirection.down,
           duration: duration,
           padding: EdgeInsets.zero,
-          margin: _calculateMargin(context, activePosition),
+          margin: _calculateBottomMargin(context),
           content: _AnimatedSnackBarContent(
             message: message,
             title: title,
@@ -96,32 +110,79 @@ class CustomSnackBar {
       );
   }
 
-  /// Dynamically handles Notch / Status bar / Dynamic Island for top positioning,
-  /// and bottom safe areas / keyboards for bottom positioning.
-  static EdgeInsets _calculateMargin(
-    BuildContext context,
-    SnackBarPosition position,
-  ) {
+  /// Shows a top-anchored notification via [Overlay] instead of
+  /// [ScaffoldMessenger]. This avoids the "Floating SnackBar presented off
+  /// screen" assertion, which is triggered when a huge `margin.bottom` is
+  /// used to fake a top position and the Scaffold's bottomNavigationBar/FAB
+  /// reserve enough space to make the SnackBar's own content area too small.
+  static void _showTop(
+    BuildContext context, {
+    required String message,
+    String? title,
+    required Color backgroundColor,
+    required Color statusColor,
+    required IconData icon,
+    String? actionLabel,
+    VoidCallback? onAction,
+    required Duration duration,
+  }) {
+    // Dismiss any currently showing top notification first.
+    _dismissTop();
+
+    final overlay = Overlay.of(context, rootOverlay: true);
+
+    late final OverlayEntry entry;
+    entry = OverlayEntry(
+      builder: (overlayContext) {
+        // Read padding from the overlay's own context, not the caller's.
+        // The caller's context may sit inside a SafeArea (common inside a
+        // Scaffold body), which zeroes out padding.top for its descendants
+        // via MediaQuery.removePadding — using it here would under-offset
+        // the notification and let it hide behind the status bar/notch.
+        final topPadding = MediaQuery.of(overlayContext).padding.top;
+        final topOffset = topPadding > 0 ? topPadding + 12.0 : 24.0;
+
+        return Positioned(
+          top: topOffset,
+          left: 16,
+          right: 16,
+          child: Material(
+            color: Colors.transparent,
+            child: _AnimatedSnackBarContent(
+              message: message,
+              title: title,
+              backgroundColor: backgroundColor,
+              statusColor: statusColor,
+              icon: icon,
+              actionLabel: actionLabel,
+              onAction: () {
+                onAction?.call();
+                _dismissTop();
+              },
+            ),
+          ),
+        );
+      },
+    );
+
+    _topEntry = entry;
+    overlay.insert(entry);
+
+    _topTimer = Timer(duration, _dismissTop);
+  }
+
+  static void _dismissTop() {
+    _topTimer?.cancel();
+    _topTimer = null;
+    _topEntry?.remove();
+    _topEntry = null;
+  }
+
+  static EdgeInsets _calculateBottomMargin(BuildContext context) {
     final mediaQuery = MediaQuery.of(context);
-    final topPadding = mediaQuery.padding.top;
-
-    // Handle keyboard being open for bottom positioning
-    final bottomPadding = mediaQuery.viewInsets.bottom > 0
-        ? mediaQuery.viewInsets.bottom
-        : mediaQuery.padding.bottom;
-
-    if (position == SnackBarPosition.top) {
-      // Safely offset below the status bar/notch (adds 12px breathing room)
-      final topSafeMargin = topPadding > 0 ? topPadding + 12.0 : 24.0;
-      return EdgeInsets.only(
-        // We use 120 as a safe estimated max height to push it from the bottom
-        bottom: mediaQuery.size.height - topSafeMargin - 120,
-        left: 16,
-        right: 16,
-      );
-    } else {
-      return EdgeInsets.only(bottom: bottomPadding + 24.0, left: 16, right: 16);
-    }
+    final bottomInset = mediaQuery.viewInsets.bottom;
+    final safeBottomMargin = bottomInset > 0 ? bottomInset + 16.0 : 24.0;
+    return EdgeInsets.only(bottom: safeBottomMargin, left: 16, right: 16);
   }
 
   static IconData _getIconForStatus(SnackBarStatus status) {
@@ -143,7 +204,7 @@ class CustomSnackBar {
   static void showSuccess(
     BuildContext context, {
     required String message,
-    String title = 'Success',
+    String? title = 'Success',
     SnackBarPosition? position,
   }) {
     show(
@@ -157,8 +218,8 @@ class CustomSnackBar {
 
   static void showError(
     BuildContext context, {
-    required String message,
-    String title = 'Error',
+    String message = 'Something went wrong.',
+    String? title = 'Error',
     SnackBarPosition? position,
   }) {
     show(
@@ -173,7 +234,7 @@ class CustomSnackBar {
   static void showWarning(
     BuildContext context, {
     required String message,
-    String title = 'Warning',
+    String? title = 'Warning',
     SnackBarPosition? position,
   }) {
     show(
@@ -188,7 +249,7 @@ class CustomSnackBar {
   static void showInfo(
     BuildContext context, {
     required String message,
-    String title = 'Info',
+    String? title = 'Info',
     SnackBarPosition? position,
   }) {
     show(
@@ -241,7 +302,6 @@ class _AnimatedSnackBarContentState extends State<_AnimatedSnackBarContent>
       duration: const Duration(milliseconds: 600),
     );
 
-    // 1. Container slides down and scales in
     _containerSlide =
         Tween<Offset>(begin: const Offset(0, -0.3), end: Offset.zero).animate(
           CurvedAnimation(
@@ -256,7 +316,6 @@ class _AnimatedSnackBarContentState extends State<_AnimatedSnackBarContent>
       ),
     );
 
-    // 2. Icon pops in slightly after container
     _iconScale = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
@@ -264,7 +323,6 @@ class _AnimatedSnackBarContentState extends State<_AnimatedSnackBarContent>
       ),
     );
 
-    // 3. Text fades in last for a smooth reading experience
     _textFade = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
@@ -313,7 +371,7 @@ class _AnimatedSnackBarContentState extends State<_AnimatedSnackBarContent>
                   ),
                 ),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     ScaleTransition(
                       scale: _iconScale,
@@ -448,10 +506,7 @@ class _SnackBarAction extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
-          onTap: () {
-            ScaffoldMessenger.of(context).hideCurrentSnackBar();
-            onPressed?.call();
-          },
+          onTap: onPressed,
           splashColor: color.commonOpacity(0.2),
           highlightColor: color.commonOpacity(0.1),
           child: Padding(

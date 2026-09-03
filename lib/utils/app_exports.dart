@@ -30,3 +30,5 @@ export 'package:di_cqur/widget/custom_scaffold.dart';
 export 'package:di_cqur/utils/app_utils.dart';
 
 export 'package:di_cqur/utils/app_confirmation_popup.dart';
+
+export 'package:google_fonts/google_fonts.dart';
