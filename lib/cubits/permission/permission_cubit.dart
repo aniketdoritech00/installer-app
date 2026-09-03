@@ -15,6 +15,10 @@ class PermissionCubit extends Cubit<PermissionState> {
   bool _isRunning = false;
   bool _waitingForSettings = false;
 
+  // Token used to invalidate stale/duplicate resume callbacks (fixes
+  // double-popup when Android fires AppLifecycleState.resumed twice).
+  int _resumeToken = 0;
+
   final Map<Permission, int> _denialCount = {};
 
   Future<void> startPermissionFlow({bool fromResume = false}) async {
@@ -113,7 +117,11 @@ class PermissionCubit extends Cubit<PermissionState> {
       ),
     );
 
-    var status = await _service.getStatus(permission);
+    // Re-verify status with a short retry: right after returning from
+    // system Settings (release builds especially), the first read can be
+    // stale/cached, which was causing the popup to reappear even though
+    // the user had already granted the permission.
+    var status = await _getFreshStatus(permission);
 
     if (status.isGranted) {
       _resetDenial(permission);
@@ -156,7 +164,12 @@ class PermissionCubit extends Cubit<PermissionState> {
         Permission.sms,
       );
 
-      if (attempts == 0 && !rationale) {
+      // Only take the "restricted settings" branch once per permission.
+      // Previously `attempts` never incremented here, so every re-run of
+      // the flow kept re-entering this branch and re-showing the same
+      // popup even after the user had granted it via Settings.
+      if (attempts < 1 && !rationale) {
+        _denialCount[permission] = attempts + 1;
         _waitingForSettings = true;
 
         emit(
@@ -194,6 +207,23 @@ class PermissionCubit extends Cubit<PermissionState> {
     );
 
     return false;
+  }
+
+  /// Reads permission status, and if it's not granted, re-checks once more
+  /// after a short delay. This guards against stale/cached status reads
+  /// right after returning from system Settings.
+  Future<PermissionStatus> _getFreshStatus(Permission permission) async {
+    var status = await _service.getStatus(permission);
+
+    if (!status.isGranted) {
+      await Future.delayed(const Duration(milliseconds: 400));
+
+      if (!isClosed) {
+        status = await _service.getStatus(permission);
+      }
+    }
+
+    return status;
   }
 
   Future<bool> _handleBatteryPermission() async {
@@ -285,7 +315,8 @@ class PermissionCubit extends Cubit<PermissionState> {
         Permission.sms,
       );
 
-      if (attempts == 0 && !rationale) {
+      if (attempts < 1 && !rationale) {
+        _denialCount[permission] = attempts + 1;
         _waitingForSettings = true;
 
         emit(state.copyWith(status: PermissionFlowStatus.restrictedSettings));
@@ -364,9 +395,18 @@ class PermissionCubit extends Cubit<PermissionState> {
       return;
     }
 
+    // Bump the token before the await gap below. If a second resume event
+    // fires while we're still waiting, its token won't match anymore and
+    // this (stale) continuation will bail out instead of double-triggering
+    // the permission flow / dialog.
+    final myToken = ++_resumeToken;
+
     await Future.delayed(const Duration(milliseconds: 1200));
 
-    if (isClosed || _isRunning || !_waitingForSettings) {
+    if (isClosed ||
+        _isRunning ||
+        !_waitingForSettings ||
+        myToken != _resumeToken) {
       return;
     }
 

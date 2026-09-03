@@ -276,15 +276,20 @@ class _SplashScreenState extends State<SplashScreen>
       }
 
       if (confirmed == true) {
-        _isDialogShowing = false;
-
+        // NOTE: _isDialogShowing is intentionally kept true through this
+        // gap. Resetting it before onConfirm() completed a previous popup
+        // (releasing the dialog "lock" too early), letting a second dialog
+        // slip in while we were still mid-transition to Settings.
         await Future.delayed(const Duration(milliseconds: 150));
 
         if (!mounted) {
+          _isDialogShowing = false;
           return;
         }
 
         await onConfirm();
+
+        _isDialogShowing = false;
 
         return;
       }
