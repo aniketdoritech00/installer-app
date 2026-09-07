@@ -6,6 +6,7 @@ import 'package:di_cqur/utils/app_exports.dart';
 import 'package:di_cqur/views/main_screen.dart';
 import 'package:di_cqur/views/splash.dart';
 import 'cubits/alarm/alarm_cubit.dart';
+import 'ui/screens/commands/command_log_cubit.dart';
 import 'cubits/controls/controls_cubit.dart';
 import 'cubits/device_status/device_status_cubit.dart';
 import 'cubits/panel_user_setting/panel_user_setting_cubit.dart';

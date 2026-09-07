@@ -1,3 +1,4 @@
+import 'package:di_cqur/ui/screens/commands/command_log_cubit.dart';
 import 'package:di_cqur/utils/app_exports.dart';
 
 class CommandErrorItem extends StatelessWidget {

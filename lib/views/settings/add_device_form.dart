@@ -223,25 +223,17 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSaving = false);
-      _showError(e.toString());
+      context.showError(e.toString());
     }
   }
 
   void _finalizeSave() {
     if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          widget.isEdit
-              ? 'Device updated successfully'
-              : 'Device added successfully',
-        ),
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: Colors.green.shade700,
-        margin: const EdgeInsets.all(14),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ),
+    context.showSuccess(
+      widget.isEdit
+          ? 'Device updated successfully'
+          : 'Device added successfully',
     );
 
     Future.delayed(const Duration(milliseconds: 450), () {
@@ -249,18 +241,6 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
         Navigator.pop(context, true);
       }
     });
-  }
-
-  void _showError(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: Colors.red.shade700,
-        margin: const EdgeInsets.all(14),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-    );
   }
 
   Future<void> _deleteDevice() async {
@@ -293,17 +273,7 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Device deleted successfully'),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: Colors.red.shade700,
-          margin: const EdgeInsets.all(14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-      );
+      context.showSuccess('Device deleted successfully');
 
       await Future.delayed(const Duration(milliseconds: 350));
 
@@ -312,18 +282,7 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
       }
     } catch (e) {
       if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e.toString()),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: Colors.red.shade700,
-          margin: const EdgeInsets.all(14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-      );
+      context.showError(e.toString());
     } finally {
       if (mounted) {
         setState(() {
@@ -354,7 +313,6 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
               } else {
                 await siteCubit.addSite(_pendingUpdateModel!);
               }
-
               await SaveProtectionMode().saveProtectionMode(
                 simNumber,
                 selectedSmsProtocol,
@@ -372,11 +330,11 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
               _finalizeSave();
             } catch (e) {
               setState(() => _isSaving = false);
-              _showError("Local update failed: $e");
+              context.showError('Local update failed: $e');
             }
           } else if (status == SyncStatus.failed && _isSaving) {
             setState(() => _isSaving = false);
-            _showError("Panel did not respond to protocol change.");
+            context.showError('Panel did not respond to protocol change.');
           }
         },
         builder: (context, state) {

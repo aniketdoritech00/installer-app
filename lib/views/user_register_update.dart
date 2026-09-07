@@ -79,7 +79,7 @@ class _UserFormPageState extends State<UserFormPage> {
     FocusScope.of(context).unfocus();
 
     if (!(_formKey.currentState?.validate() ?? false)) {
-      _showMessage('Please fill all required fields', isError: true);
+      context.showError('Please fill all required fields');
       return;
     }
 
@@ -114,8 +114,7 @@ class _UserFormPageState extends State<UserFormPage> {
         }
 
         widget.onRegistered?.call();
-
-        _showMessage('User added successfully', isError: false);
+        context.showSuccess('User added successfully');
       } else {
         await context.read<UserCubit>().updateUser(user);
 
@@ -129,8 +128,7 @@ class _UserFormPageState extends State<UserFormPage> {
           }
           return;
         }
-
-        _showMessage('User updated successfully', isError: false);
+        context.showSuccess('User updated successfully');
       }
 
       await Future.delayed(const Duration(milliseconds: 500));
@@ -140,7 +138,7 @@ class _UserFormPageState extends State<UserFormPage> {
       }
     } catch (e) {
       if (mounted) {
-        _showMessage('Unable to save user: $e', isError: true);
+        context.showError('Unable to save user: $e');
       }
     } finally {
       if (mounted) {
@@ -156,58 +154,13 @@ class _UserFormPageState extends State<UserFormPage> {
     final confirmPassword = confirmPasswordCtrl.text.trim();
 
     if (password != confirmPassword) {
-      _showMessage('Passcodes do not match', isError: true);
+      context.showError('Passcodes do not match');
       return false;
     }
 
     await AuthDbService.savePasscodeAndEnableBiometric(password);
 
     return true;
-  }
-
-  void _showMessage(String message, {required bool isError}) {
-    if (!mounted) return;
-
-    final scheme = Theme.of(context).colorScheme;
-
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              Container(
-                height: 30,
-                width: 30,
-                decoration: BoxDecoration(
-                  color: scheme.onPrimary.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  isError ? Icons.error_outline_rounded : Icons.check_rounded,
-                  size: 17,
-                  color: scheme.onPrimary,
-                ),
-              ),
-              10.horizontalSpace,
-              Expanded(
-                child: Text(
-                  message,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-          backgroundColor: isError ? scheme.error : Colors.green.shade700,
-          behavior: SnackBarBehavior.floating,
-          margin: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-          elevation: 4,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-        ),
-      );
   }
 
   @override

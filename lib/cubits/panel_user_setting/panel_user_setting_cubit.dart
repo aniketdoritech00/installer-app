@@ -1,3 +1,4 @@
+import 'package:di_cqur/ui/screens/commands/command_log_cubit.dart';
 import 'package:di_cqur/service/sim_sms_service.dart';
 import 'package:di_cqur/utils/app_exports.dart';
 import 'package:di_cqur/utils/panel_user_data_reader.dart';

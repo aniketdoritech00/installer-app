@@ -12,8 +12,6 @@ export 'package:di_cqur/app_theme.dart';
 export 'package:di_cqur/constants/app_navigation_key.dart';
 export 'package:di_cqur/core/app_config.dart';
 
-export 'package:di_cqur/cubits/command_log/command_log_cubit.dart';
-
 export 'package:di_cqur/shared_preference/app_preferences.dart';
 
 export 'package:page_transition/page_transition.dart';

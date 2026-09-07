@@ -1,3 +1,4 @@
+import 'package:di_cqur/ui/screens/commands/command_log_cubit.dart';
 import 'package:di_cqur/repository/site_repo.dart';
 import 'package:di_cqur/repository/user_repo.dart';
 import 'package:di_cqur/service/alarm_handle.dart';
@@ -564,20 +565,22 @@ class ControlCubit extends Cubit<ControlState> {
 
     // Ensure deviceStatus has a valid systemStatus fallback derived from isArmed
     if (deviceStatus == null || deviceStatus!.systemStatus.isEmpty) {
-      final fallbackStatus = isArmed ? "ARMED" : "DISARMED";
+      final status = await AppPreferences.getSystemStatus(normalized);
+
       deviceStatus = DeviceStatus(
         phoneNo: phoneNo,
         mainsPower: deviceStatus?.mainsPower ?? "NA",
         solarPower: deviceStatus?.solarPower ?? "NA",
         battery: deviceStatus?.battery ?? "NA",
         signal: deviceStatus?.signal ?? "NA",
-        systemStatus: fallbackStatus,
+        systemStatus: status,
         wiredStatus: deviceStatus?.wiredStatus ?? "",
         rfStatus: deviceStatus?.rfStatus ?? "",
         wiredAlarm: deviceStatus?.wiredAlarm ?? "",
         rfAlarm: deviceStatus?.rfAlarm ?? "",
         extAlarm: deviceStatus?.extAlarm ?? "",
-        receivedAt: deviceStatus?.receivedAt ?? DateTime.now().toIso8601String(),
+        receivedAt:
+            deviceStatus?.receivedAt ?? DateTime.now().toIso8601String(),
       );
     }
 

@@ -159,6 +159,7 @@ class _SplashScreenState extends State<SplashScreen>
       case PermissionStep.sms:
       case PermissionStep.phone:
       case PermissionStep.notification:
+      case PermissionStep.storage:
         final permission = state.currentPermission;
 
         if (permission == null) {
@@ -605,6 +606,9 @@ class _SplashScreenState extends State<SplashScreen>
       case PermissionStep.notification:
         return 'Verifying notification permission...';
 
+      case PermissionStep.storage:
+        return 'Verifying storage access...';
+
       case PermissionStep.battery:
         return 'Verifying battery protection...';
 
@@ -627,6 +631,9 @@ class _SplashScreenState extends State<SplashScreen>
       case PermissionStep.notification:
         return 'Requesting notification permission...';
 
+      case PermissionStep.storage:
+        return 'Requesting storage access...';
+
       case PermissionStep.battery:
         return 'Configuring battery protection...';
 
@@ -648,6 +655,9 @@ class _SplashScreenState extends State<SplashScreen>
 
       case PermissionStep.notification:
         return 'Notification permission is required...';
+
+      case PermissionStep.storage:
+        return 'Storage access is required...';
 
       case PermissionStep.battery:
         return 'Battery protection is required...';

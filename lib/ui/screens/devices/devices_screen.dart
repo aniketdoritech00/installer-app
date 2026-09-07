@@ -172,7 +172,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
           ),
           tooltip: 'Biometric Settings',
         ),
-        const SizedBox(width: 8),
+        8.horizontalSpace,
       ],
       body: BlocBuilder<SiteCubit, SiteState>(
         builder: (context, state) {

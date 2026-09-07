@@ -1,5 +1,6 @@
 import 'package:di_cqur/db/db_model/create_site_model.dart';
 import 'package:di_cqur/db/db_model/device_status_model.dart';
+import 'package:di_cqur/model/common_model.dart';
 import 'package:di_cqur/ui/screens/health_details/health_details.dart';
 import 'package:di_cqur/utils/app_exports.dart';
 import 'package:di_cqur/utils/ui_extensions.dart';
@@ -9,6 +10,7 @@ class SiteDetailsCard extends StatelessWidget {
   final SiteMasterModel site;
   final String deviceName;
   final DeviceStatus? deviceStatus;
+  final SystemStatusInfo? systemStatusInfo;
 
   const SiteDetailsCard({
     super.key,
@@ -16,6 +18,7 @@ class SiteDetailsCard extends StatelessWidget {
     required this.site,
     required this.deviceName,
     this.deviceStatus,
+    this.systemStatusInfo,
   });
 
   @override

@@ -87,6 +87,16 @@ class PermissionCubit extends Cubit<PermissionState> {
       }
     }
 
+    if (sdk < 33) {
+      if (!await _handleRuntimePermission(
+        Permission.storage,
+        PermissionStep.storage,
+        sdk: sdk,
+      )) {
+        return;
+      }
+    }
+
     if (!await _handleBatteryPermission()) {
       return;
     }
@@ -271,6 +281,7 @@ class PermissionCubit extends Cubit<PermissionState> {
       case PermissionStep.sms:
       case PermissionStep.phone:
       case PermissionStep.notification:
+      case PermissionStep.storage:
         await _retryRuntimePermission();
         break;
 

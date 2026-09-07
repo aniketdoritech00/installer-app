@@ -4,7 +4,7 @@ import 'package:di_cqur/service/sim_sms_service.dart';
 import 'package:di_cqur/utils/app_exports.dart';
 import 'package:di_cqur/views/settings/device_for_settings.dart';
 import 'package:di_cqur/views/settings/disabled_device.dart';
-import 'package:di_cqur/ui/screens/commands/command_log_screen.dart';
+import 'package:di_cqur/ui/screens/commands/ui/command_log_screen.dart';
 import 'package:di_cqur/views/splash.dart';
 import 'package:di_cqur/views/user_register_update.dart';
 import 'package:permission_handler/permission_handler.dart';

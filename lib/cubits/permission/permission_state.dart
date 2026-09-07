@@ -4,6 +4,7 @@ enum PermissionStep {
   sms,
   phone,
   notification,
+  storage,
   battery,
   fullScreenIntent,
   completed,

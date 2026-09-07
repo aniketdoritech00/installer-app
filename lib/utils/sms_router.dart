@@ -1,7 +1,7 @@
 import 'package:di_cqur/cubits/sync_time/sync_time_cubit.dart';
 import 'package:di_cqur/cubits/zone_label/zone_label_cubit.dart';
 import 'package:di_cqur/cubits/alarm/alarm_cubit.dart';
-import 'package:di_cqur/cubits/command_log/command_log_cubit.dart';
+import 'package:di_cqur/ui/screens/commands/command_log_cubit.dart';
 import 'package:di_cqur/helper/device_control.dart';
 import 'package:di_cqur/helper/panelUserData.dart';
 import 'package:di_cqur/helper/system_log_save_helper.dart';
@@ -34,11 +34,13 @@ Future<void> processIncomingSms(
 
   // For NEW sites or UPDATING sites, we MUST allow configuration changes
   // even if the site is not yet enabled or present in DB.
-  if (type != SmsCategory.configurationChange && 
+  if (type != SmsCategory.configurationChange &&
       type != SmsCategory.panelUserData) {
     final isSiteEnabled = await SiteLookup.isSiteEnabled(sender);
     if (!isSiteEnabled) {
-      print("Ignoring SMS category $type from disabled or unknown site: $sender");
+      print(
+        "Ignoring SMS category $type from disabled or unknown site: $sender",
+      );
       await controlCubit?.addCommandLogs(sender, body, "IGNORED", 1);
       return;
     }

@@ -60,49 +60,7 @@ class _DeviceCardViewState extends State<DeviceCardView> {
     final userId = _value(site.panelUserID, 'N/A');
 
     // Parse multiple statuses from the message
-    final List<SystemStatusInfo> statuses = [];
-    final upperMsg = _statusMessage.toUpperCase();
-
-    if (upperMsg.contains('DISARMED')) {
-      statuses.add(SystemStatusInfo(
-        label: 'Disarmed',
-        color: Colors.green,
-        icon: Icons.lock_open_rounded,
-        description: 'System is disarmed',
-      ));
-    }
-
-    if (upperMsg.replaceAll('DISARMED', '').contains('ARMED')) {
-      statuses.add(SystemStatusInfo(
-        label: 'Armed',
-        color: Colors.red,
-        icon: Icons.lock_rounded,
-        description: 'System is armed',
-      ));
-    }
-
-    if (upperMsg.contains('PANIC')) {
-      statuses.add(SystemStatusInfo(
-        label: 'Panic',
-        color: Colors.deepOrange,
-        icon: Icons.warning_rounded,
-        description: 'Emergency triggered',
-      ));
-    }
-
-    if (upperMsg.contains('RESET')) {
-      statuses.add(SystemStatusInfo(
-        label: 'Reset',
-        color: Colors.blue,
-        icon: Icons.restart_alt_rounded,
-        description: 'System reset recently',
-      ));
-    }
-
-    // Fallback if no keywords matched but message exists
-    if (statuses.isEmpty && _statusMessage.isNotEmpty) {
-      statuses.add(AppUtils.getSystemStatusInfo(_statusMessage));
-    }
+    SystemStatusInfo statuses = AppUtils.getSystemStatusInfo(_statusMessage);
 
     return BlocListener<ControlCubit, ControlState>(
       listenWhen: (prev, curr) =>
@@ -114,7 +72,6 @@ class _DeviceCardViewState extends State<DeviceCardView> {
         duration: const Duration(milliseconds: 150),
         curve: Curves.easeOutCubic,
         child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 4),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
             color: scheme.surface,
@@ -168,33 +125,33 @@ class _DeviceCardViewState extends State<DeviceCardView> {
                               ),
                             ],
                           ),
-                          6.verticalSpace,
+                          4.verticalSpace,
                           Row(
                             children: [
                               Icon(
                                 Icons.tune_rounded,
-                                size: 14,
+                                size: 12,
                                 color: scheme.onSurfaceVariant,
                               ),
                               4.horizontalSpace,
-                              Text(
-                                panelType,
-                                style: textTheme.bodySmall?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                ),
+                              Flexible(
                                 child: Text(
-                                  '•',
+                                  panelType,
                                   style: textTheme.bodySmall?.copyWith(
-                                    color: scheme.outline,
+                                    color: scheme.onSurfaceVariant,
+                                    fontWeight: FontWeight.w600,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
                               ),
+                              4.horizontalSpace,
+                              Text(
+                                '•',
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: scheme.outline,
+                                ),
+                              ),
+                              4.horizontalSpace,
                               Text(
                                 "ID: $userId",
                                 style: textTheme.bodySmall?.copyWith(
@@ -210,18 +167,10 @@ class _DeviceCardViewState extends State<DeviceCardView> {
                       ),
                     ),
                     6.horizontalSpace,
-                    if (statuses.isNotEmpty)
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: statuses
-                            .map(
-                              (s) => Padding(
-                                padding: const EdgeInsets.only(left: 4),
-                                child: _buildStatusBadge(scheme, textTheme, s),
-                              ),
-                            )
-                            .toList(),
-                      ),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 4),
+                      child: _buildStatusBadge(scheme, textTheme, statuses),
+                    ),
                     _buildMoreActionsMenu(scheme),
                   ],
                 ),

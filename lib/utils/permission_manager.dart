@@ -70,6 +70,21 @@ class PermissionManager {
       );
     }
 
+    if (permission == Permission.storage) {
+      return const PermissionUIContent(
+        title: 'Storage Access',
+        rationale:
+            'Storage access is required to export '
+            'your security command logs and reports '
+            'as Excel files to your Downloads folder.',
+        denied:
+            'Reports cannot be saved without storage '
+            'permission. Please enable it in Settings.',
+        icon: Icons.folder_shared_rounded,
+        color: Colors.blue,
+      );
+    }
+
     if (permission == Permission.ignoreBatteryOptimizations) {
       return PermissionUIContent(
         title: '24/7 Protection',
