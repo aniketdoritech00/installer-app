@@ -23,17 +23,34 @@ class SiteSettingsDetails extends StatefulWidget {
   State<SiteSettingsDetails> createState() => _SiteSettingsDetailsState();
 }
 
-class _SiteSettingsDetailsState extends State<SiteSettingsDetails> {
-  late final int siteId;
+class _SiteSettingsDetailsState extends State<SiteSettingsDetails>
+    with WidgetsBindingObserver {
+
 
   @override
   void initState() {
     super.initState();
-
+    WidgetsBinding.instance.addObserver(this);
     initialLoad();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      debugPrint("🚀 [SiteSettingsDetails] Resumed - Refreshing status");
+      initialLoad();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
   Future<void> initialLoad() async {
+    await AppPreferences.reload();
+    if (!mounted) return;
     final id = widget.site.id;
     context.read<ControlCubit>().loadStatus(phoneNo: widget.site.simNumber);
 
@@ -44,7 +61,6 @@ class _SiteSettingsDetailsState extends State<SiteSettingsDetails> {
       });
       return;
     }
-    siteId = id;
   }
 
   Future<void> _handleAuthenticationSuccess(bool value) async {
@@ -66,6 +82,7 @@ class _SiteSettingsDetailsState extends State<SiteSettingsDetails> {
       body: CustomScrollView(
         physics: const BouncingScrollPhysics(),
         slivers: [
+          SliverToBoxAdapter(child: 10.verticalSpace),
           SliverToBoxAdapter(
             child: _buildSystemControls(context, colors, isDark),
           ),
@@ -475,7 +492,7 @@ class _SiteSettingsDetailsState extends State<SiteSettingsDetails> {
     _navigateTo(
       ZoneSettingsMenu(
         siteName: widget.site.siteName,
-        siteId: siteId,
+        siteId: widget.site.id!,
         phoneNo: widget.site.simNumber,
         zoneNumber: zoneNumber,
       ),

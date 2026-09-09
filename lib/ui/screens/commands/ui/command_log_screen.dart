@@ -93,7 +93,20 @@ class _CommandLogScreenState extends State<CommandLogScreen> {
                 tooltip: 'Export to Excel',
                 onPressed: state.isExporting
                     ? null
-                    : () => cubit.exportToExcel(widget.mobileNo),
+                    : () async {
+                        final confirmed = await showAppConfirmationDialog(
+                          context: context,
+                          title: 'Export Logs',
+                          message:
+                              'Are you sure you want to export these command logs to an Excel file?',
+                          okText: 'Export',
+                          icon: Icons.download_rounded,
+                        );
+
+                        if (confirmed == true) {
+                          cubit.exportToExcel(widget.mobileNo);
+                        }
+                      },
               ),
             10.horizontalSpace,
           ],
@@ -134,7 +147,7 @@ class _CommandLogScreenState extends State<CommandLogScreen> {
           parent: AlwaysScrollableScrollPhysics(),
         ),
         slivers: [
-          // 1. SEARCH BOX: Scrolls up and hides naturally
+          // 1. SEARCH BOX
           SliverToBoxAdapter(
             child: Container(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
@@ -203,7 +216,7 @@ class _CommandLogScreenState extends State<CommandLogScreen> {
                         ),
                         colors: colors,
                       ),
-                      const SizedBox(width: 8),
+                      8.horizontalSpace,
                       _buildFilterChip(
                         label: 'Today',
                         selected:
@@ -214,7 +227,7 @@ class _CommandLogScreenState extends State<CommandLogScreen> {
                         ),
                         colors: colors,
                       ),
-                      const SizedBox(width: 8),
+                      8.horizontalSpace,
                       _buildFilterChip(
                         label: 'Last 7 Days',
                         selected:
@@ -225,7 +238,7 @@ class _CommandLogScreenState extends State<CommandLogScreen> {
                         ),
                         colors: colors,
                       ),
-                      const SizedBox(width: 8),
+                      8.horizontalSpace,
                       _buildFilterChip(
                         label: state.customDateRange == null
                             ? 'Custom Range'

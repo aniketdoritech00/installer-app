@@ -52,12 +52,26 @@ class ConfigurationUpdate {
         print("No pending passcode found for $sender");
       }
 
-      if (syncTimeCubit != null) {
-        syncTimeCubit.syncSuccess(phone, ConfigType.passcode);
-      }
+      await _handleSyncSuccess(phone, ConfigType.passcode, syncTimeCubit);
     } catch (e, stackTrace) {
       print("updatePasscode Error => $e");
       print(stackTrace);
+    }
+  }
+
+  Future<void> _handleSyncSuccess(
+    String phone,
+    ConfigType type,
+    SyncTimeCubit? cubit,
+  ) async {
+    if (cubit != null) {
+      cubit.syncSuccess(phone, type);
+    } else {
+      final normalized = AppPreferences.normalizePhone(phone);
+      final key = '${normalized}_${type.name}';
+      await AppPreferences.setSyncStartTime(key, "");
+      await AppPreferences.setSyncResult(key, "SUCCESS");
+      print("✅ Sync Success flagged in background for $key");
     }
   }
 
@@ -191,9 +205,7 @@ class ConfigurationUpdate {
       print("Updating retry time for $phone");
       print("Body => $body");
 
-      if (syncTimeCubit != null) {
-        syncTimeCubit.syncSuccess(phone, ConfigType.dialSettings);
-      }
+      await _handleSyncSuccess(phone, ConfigType.dialSettings, syncTimeCubit);
     } catch (e) {
       print("updateRetryTime Error => $e");
     }
@@ -208,9 +220,7 @@ class ConfigurationUpdate {
       print("Updating date & time for $phone");
       print("Body => $body");
 
-      if (syncTimeCubit != null) {
-        syncTimeCubit.syncSuccess(phone, ConfigType.time);
-      }
+      await _handleSyncSuccess(phone, ConfigType.time, syncTimeCubit);
     } catch (e) {
       print("updateDateTime Error => $e");
     }
@@ -232,7 +242,23 @@ class ConfigurationUpdate {
         isSilent = false;
       }
 
-      await controlCubit?.setSilentComplete(phone, true, isSilent: isSilent);
+      if (controlCubit != null) {
+        await controlCubit.setSilentComplete(phone, true, isSilent: isSilent);
+      } else {
+        // Background sync to preferences
+        final normalized = AppPreferences.normalizePhone(phone);
+        await AppPreferences.put(
+          "${PreferenceKeys.silentModePending}_$normalized",
+          false,
+        );
+        if (isSilent != null) {
+          await AppPreferences.put(
+            '${PreferenceKeys.isSilentMode}$normalized',
+            isSilent,
+          );
+        }
+        print("✅ Silent mode updated in background for $normalized");
+      }
     } catch (e) {
       print("updateSilentMode Error => $e");
     }
@@ -247,9 +273,7 @@ class ConfigurationUpdate {
       print("Updating alarm time for $phone");
       print("Body => $body");
 
-      if (syncTimeCubit != null) {
-        syncTimeCubit.syncSuccess(phone, ConfigType.alarmTime);
-      }
+      await _handleSyncSuccess(phone, ConfigType.alarmTime, syncTimeCubit);
     } catch (e) {
       print("updateAlarmTime Error => $e");
     }
@@ -264,9 +288,7 @@ class ConfigurationUpdate {
       print("Updating delay time for $phone");
       print("Body => $body");
 
-      if (syncTimeCubit != null) {
-        syncTimeCubit.syncSuccess(phone, ConfigType.delay);
-      }
+      await _handleSyncSuccess(phone, ConfigType.delay, syncTimeCubit);
     } catch (e) {
       print("updateDelayTime Error => $e");
     }
@@ -281,9 +303,7 @@ class ConfigurationUpdate {
       print("Updating protection mode for $phone");
       print("Body => $body");
 
-      if (syncTimeCubit != null) {
-        syncTimeCubit.syncSuccess(phone, ConfigType.protectionMode);
-      }
+      await _handleSyncSuccess(phone, ConfigType.protectionMode, syncTimeCubit);
     } catch (e) {
       print("updateProtectionMode Error => $e");
     }

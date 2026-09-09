@@ -1,5 +1,7 @@
 import 'dart:io';
 import 'package:di_cqur/db/db_helper/helper.dart';
+import 'package:di_cqur/utils/app_confirmation_popup.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 class ExportDatabasePage extends StatefulWidget {
@@ -60,7 +62,8 @@ class _ExportDatabasePageState extends State<ExportDatabasePage> {
 
         final csvData = [headers, ...rows];
 
-        final csv = convertToCSV(csvData);
+        // Move CPU intensive CSV conversion to isolate
+        final csv = await compute(_convertToCSVIsolate, csvData);
 
         final file = File("${exportDir.path}/$tableName.csv");
 
@@ -89,6 +92,10 @@ class _ExportDatabasePageState extends State<ExportDatabasePage> {
     }
   }
 
+  static String _convertToCSVIsolate(List<List<dynamic>> data) {
+    return data.map((row) => row.map((e) => '"$e"').join(",")).join("\n");
+  }
+
   String convertToCSV(List<List<dynamic>> data) {
     return data.map((row) => row.map((e) => '"$e"').join(",")).join("\n");
   }
@@ -102,7 +109,22 @@ class _ExportDatabasePageState extends State<ExportDatabasePage> {
         child: Column(
           children: [
             ElevatedButton(
-              onPressed: _isExporting ? null : _exportDatabase,
+              onPressed: _isExporting
+                  ? null
+                  : () async {
+                      final confirmed = await showAppConfirmationDialog(
+                        context: context,
+                        title: "Export Database",
+                        message:
+                            "Are you sure you want to export the full database to CSV files in your Downloads folder?",
+                        okText: "Export",
+                        icon: Icons.storage_rounded,
+                      );
+
+                      if (confirmed == true) {
+                        _exportDatabase();
+                      }
+                    },
               child: const Text("EXPORT FULL DATABASE (CSV)"),
             ),
             const SizedBox(height: 20),

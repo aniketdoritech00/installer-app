@@ -12,6 +12,7 @@ class CommandLogInitial extends CommandLogState {}
 class CommandLogLoading extends CommandLogState {}
 
 class CommandLogLoaded extends CommandLogState {
+  final String? mobileNo;
   final List<CommandLog> allLogs;
   final List<CommandLog> filteredLogs;
   final Map<String, String> deviceNameCache;
@@ -24,6 +25,7 @@ class CommandLogLoaded extends CommandLogState {
   final String? exportFilePath;
 
   CommandLogLoaded({
+    this.mobileNo,
     required this.allLogs,
     required this.filteredLogs,
     this.deviceNameCache = const {},
@@ -38,6 +40,7 @@ class CommandLogLoaded extends CommandLogState {
 
   @override
   List<Object?> get props => [
+        mobileNo,
         allLogs,
         filteredLogs,
         deviceNameCache,
@@ -51,6 +54,7 @@ class CommandLogLoaded extends CommandLogState {
       ];
 
   CommandLogLoaded copyWith({
+    String? mobileNo,
     List<CommandLog>? allLogs,
     List<CommandLog>? filteredLogs,
     Map<String, String>? deviceNameCache,
@@ -64,6 +68,7 @@ class CommandLogLoaded extends CommandLogState {
     bool clearMessages = false,
   }) {
     return CommandLogLoaded(
+      mobileNo: mobileNo ?? this.mobileNo,
       allLogs: allLogs ?? this.allLogs,
       filteredLogs: filteredLogs ?? this.filteredLogs,
       deviceNameCache: deviceNameCache ?? this.deviceNameCache,

@@ -13,7 +13,7 @@ class SetDelayPage extends StatefulWidget {
   State<SetDelayPage> createState() => _SetDelayPageState();
 }
 
-class _SetDelayPageState extends State<SetDelayPage> {
+class _SetDelayPageState extends State<SetDelayPage> with WidgetsBindingObserver {
   static const int _maxDelay = 225;
   static const int _defaultDelay = 90;
 
@@ -29,15 +29,31 @@ class _SetDelayPageState extends State<SetDelayPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadDelay();
+    _refreshSyncStatus();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      debugPrint("🚀 [SetDelayPage] Resumed - Refreshing status");
+      _loadDelay();
+      _refreshSyncStatus();
+    }
+  }
+
+  void _refreshSyncStatus() {
     context.read<SyncTimeCubit>().checkStatus(
-      widget.simNumber,
-      ConfigType.delay,
-    );
+          widget.simNumber,
+          ConfigType.delay,
+        );
   }
 
   Future<void> _loadDelay() async {
     try {
+      await AppPreferences.reload();
+
       final entry = await AppPreferences.get(
         '${PreferenceKeys.entryDelay}${widget.simNumber}',
         _defaultDelay,
@@ -140,6 +156,7 @@ class _SetDelayPageState extends State<SetDelayPage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _entryController.dispose();
     _exitController.dispose();
     super.dispose();

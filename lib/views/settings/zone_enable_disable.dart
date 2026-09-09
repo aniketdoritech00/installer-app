@@ -20,11 +20,27 @@ class ZoneEnableDisableScreen extends StatefulWidget {
       _ZoneEnableDisableScreenState();
 }
 
-class _ZoneEnableDisableScreenState extends State<ZoneEnableDisableScreen> {
+class _ZoneEnableDisableScreenState extends State<ZoneEnableDisableScreen> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     context.read<ZoneCubit>().loadZones(widget.siteId);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      debugPrint("🚀 [ZoneEnableDisableScreen] Resumed - Refreshing status");
+      AppPreferences.reload();
+      context.read<ZoneCubit>().loadZones(widget.siteId);
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   @override

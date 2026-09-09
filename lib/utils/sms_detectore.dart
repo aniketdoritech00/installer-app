@@ -32,8 +32,12 @@ SmsCategory detectSmsCategory(String body) {
   debugPrint("Original Body: $body");
   debugPrint("Uppercase Text: $text");
   debugPrint("Uppercase Text: >$text<");
-  if (text.contains('MAINS POWER')) {
-    debugPrint("Matched: healthStatus (MAINS POWER)");
+  if (text.contains('MAINS') ||
+      text.contains('BATTERY') ||
+      text.contains('SIGNAL') ||
+      text.contains('VOLT') ||
+      text.contains('HEALTH')) {
+    debugPrint("Matched: healthStatus");
     return SmsCategory.healthStatus;
   }
 
@@ -42,13 +46,15 @@ SmsCategory detectSmsCategory(String body) {
     return SmsCategory.panelUserData;
   }
 
-  /// System Status
-  if (text.contains("SYSTEM ARMED") || text.contains("SYSTEM DISARMED")) {
+  /// System Status - Check for ARMED/DISARMED but ensure it's not part of an Alarm message
+  if ((text.contains("ARMED") || text.contains("DISARMED")) &&
+      !text.contains("ALARM") &&
+      !text.contains("RESET")) {
     debugPrint("Matched: systemStatus");
     return SmsCategory.systemStatus;
   }
 
-  /// Configuration Changes - Check this BEFORE Alarm Events to handle "RESET" in config messages correctly
+  /// Configuration Changes
   final matchedKeyword = configKeywords.firstWhere(
     (k) => text.contains(k),
     orElse: () => '',
@@ -60,8 +66,8 @@ SmsCategory detectSmsCategory(String body) {
   }
 
   /// Alarm Events
-  if (text.contains("ALARM ->") || text.contains("RESET")) {
-    debugPrint("Matched: alarmEvent (ALARM ->)");
+  if (text.contains("ALARM") || text.contains("RESET")) {
+    debugPrint("Matched: alarmEvent");
     return SmsCategory.alarmEvent;
   }
 

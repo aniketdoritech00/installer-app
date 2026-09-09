@@ -1,3 +1,4 @@
+import 'package:di_cqur/shared_preference/app_preferences.dart';
 import 'package:di_cqur/shared_preference/save_protection_mode.dart';
 import 'package:di_cqur/views/settings/widget/appbar_with_subtitle.dart';
 import 'package:flutter/material.dart';
@@ -20,16 +21,27 @@ class ProtectionModePage extends StatefulWidget {
   _ProtectionModePageState createState() => _ProtectionModePageState();
 }
 
-class _ProtectionModePageState extends State<ProtectionModePage> {
+class _ProtectionModePageState extends State<ProtectionModePage>
+    with WidgetsBindingObserver {
   String? _selectedMode;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadProtectionMode();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      debugPrint("🚀 [ProtectionModePage] Resumed - Refreshing status");
+      _loadProtectionMode();
+    }
+  }
+
   Future<void> _loadProtectionMode() async {
+    await AppPreferences.reload();
     final mode = await SaveProtectionMode().getProtectionMode(widget.simNumber);
     print("Saved protection mode $mode");
     setState(() {
@@ -118,7 +130,7 @@ class _ProtectionModePageState extends State<ProtectionModePage> {
 
               // The Dropdown Menu
               DropdownButtonFormField<String>(
-                value: _selectedMode,
+                initialValue: _selectedMode,
                 // Styling pulled from AppTheme.inputDecorationTheme
                 decoration: const InputDecoration(
                   labelText: "Protection Type",
@@ -165,6 +177,12 @@ class _ProtectionModePageState extends State<ProtectionModePage> {
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   void _handleUpdate() {

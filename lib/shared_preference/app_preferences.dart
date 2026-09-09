@@ -10,6 +10,11 @@ class AppPreferences {
   /// Initialize once in main()
   static Future<void> init() async {
     _pref = await SharedPreferences.getInstance();
+    await _pref?.reload();
+  }
+
+  static Future<void> reload() async {
+    await _pref?.reload();
   }
 
   static SharedPreferences get _instance {
@@ -163,6 +168,14 @@ class AppPreferences {
 
   static Future<String?> getSyncStartTime(String phone) async {
     return await get('sync_start_time_$phone', '');
+  }
+
+  static Future<void> setSyncResult(String phone, String result) async {
+    await put('sync_result_$phone', result);
+  }
+
+  static Future<String?> getSyncResult(String phone) async {
+    return await get('sync_result_$phone', '');
   }
 
   static Future<void> setPendingPasscode(String phone, String pin) async {

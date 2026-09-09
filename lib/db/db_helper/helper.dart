@@ -5,6 +5,7 @@ import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../tables/app_setting/create_auth_setting.dart';
+import '../tables/create_action_log_table.dart';
 import '../tables/create_alarm_trigger.dart';
 import '../tables/create_command_log_table.dart';
 import '../tables/create_device_status_table.dart';
@@ -22,7 +23,7 @@ import 'migrate_site_fk_fix.dart';
 class AppDatabase {
   static final AppDatabase instance = AppDatabase._internal();
   static Database? _database;
-  static const int _dbVersion = 15;
+  static const int _dbVersion = 16;
 
   AppDatabase._internal();
 
@@ -74,6 +75,9 @@ class AppDatabase {
         if (oldVersion < 15) {
           await migrateDeviceStatusAddWiredRfStatus(db);
         }
+        if (oldVersion < 16) {
+          await createActionLogTable(db);
+        }
       },
 
       onCreate: (db, version) async {
@@ -81,6 +85,7 @@ class AppDatabase {
         await createUserTable(db);
         await createDeviceStatusTable(db);
         await createCommandLogTable(db);
+        await createActionLogTable(db);
         await createSettingsTable(db);
         await createAuditLogTable(db);
         await createSiteTable(db);

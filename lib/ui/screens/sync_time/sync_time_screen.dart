@@ -20,7 +20,7 @@ class SyncTimeScreen extends StatefulWidget {
   State<SyncTimeScreen> createState() => _SyncTimeScreenState();
 }
 
-class _SyncTimeScreenState extends State<SyncTimeScreen> {
+class _SyncTimeScreenState extends State<SyncTimeScreen> with WidgetsBindingObserver {
   Timer? _timer;
   DateTime _currentTime = DateTime.now();
   SyncTimeData? _lastSync;
@@ -28,13 +28,26 @@ class _SyncTimeScreenState extends State<SyncTimeScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _startClock();
     _loadLastSync();
-    // Check if there is an ongoing sync
+    _refreshSyncStatus();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      debugPrint("🚀 [SyncTimeScreen] Resumed - Refreshing status");
+      _loadLastSync();
+      _refreshSyncStatus();
+    }
+  }
+
+  void _refreshSyncStatus() {
     context.read<SyncTimeCubit>().checkStatus(
-      widget.simNumber,
-      ConfigType.time,
-    );
+          widget.simNumber,
+          ConfigType.time,
+        );
   }
 
   void _startClock() {
@@ -49,6 +62,7 @@ class _SyncTimeScreenState extends State<SyncTimeScreen> {
 
   Future<void> _loadLastSync() async {
     try {
+      await AppPreferences.reload();
       final value = await AppPreferences.getSyncTime(widget.simNumber);
 
       if (!mounted || value.trim().isEmpty || value == "Not Synced") {
@@ -75,6 +89,7 @@ class _SyncTimeScreenState extends State<SyncTimeScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     super.dispose();
   }

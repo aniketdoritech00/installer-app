@@ -20,7 +20,10 @@ import 'cubits/permission/permission_cubit.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   Bloc.observer = AppBlocObserver();
-  AppPreferences.init();
+  
+  // Await SharedPreferences init
+  await AppPreferences.init();
+  
   await Future.wait([
     AppConfig.init(),
     AppDatabase.instance.database,
@@ -55,14 +58,78 @@ class MyApp extends StatefulWidget {
   State<MyApp> createState() => _MyAppState();
 }
 
-class _MyAppState extends State<MyApp> {
+class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   static const _channel = MethodChannel('alert_channel');
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _setupAlertListener();
     _checkInitialLaunchAlert();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      debugPrint("🚀 App Resumed - Triggering Global Data Refresh");
+      _refreshAllData();
+    }
+  }
+
+  void _refreshAllData() async {
+    try {
+      // 0. Reload preferences to pick up background changes
+      await AppPreferences.reload();
+
+      // 1. Refresh Device Cards / Dashboard
+      context.read<DeviceStatusCubit>().loadAll();
+
+      // 2. Refresh Alarm History
+      context.read<AlarmCubit>().loadAlerts();
+
+      // 3. Refresh Site List
+      context.read<SiteCubit>().loadSites();
+
+      // 4. Refresh Active Control Screen (if open)
+      final controlCubit = context.read<ControlCubit>();
+      final String? currentPhone =
+          controlCubit.state.lastUpdatedPhone ?? controlCubit.phoneNumber;
+      if (currentPhone != null && currentPhone.isNotEmpty) {
+        controlCubit.loadStatus(phoneNo: currentPhone);
+      }
+
+      // 5. Refresh Active Zones (if open)
+      final zoneCubit = context.read<ZoneCubit>();
+      if (zoneCubit.state is ZoneLoaded) {
+        final siteId = (zoneCubit.state as ZoneLoaded).siteId;
+        if (siteId != null) {
+          zoneCubit.loadZones(siteId!);
+        }
+      }
+
+      // 6. Refresh Panel Users (if open)
+      final panelUserCubit = context.read<PanelUserCubit>();
+      final panelPhone = panelUserCubit.state.lastUpdatedPhone;
+      if (panelPhone != null && panelPhone.isNotEmpty) {
+        panelUserCubit.loadUsers(panelPhone);
+      }
+
+      // 7. Refresh Sync Statuses (for delay, time, etc.)
+      final syncCubit = context.read<SyncTimeCubit>();
+      // We check for common types or the current sim being synced
+      // For now, reload preferences is the most important part which we already do at step 0
+
+      debugPrint("✅ Global Refresh Completed");
+    } catch (e) {
+      debugPrint("❌ Global Refresh Failed: $e");
+    }
   }
 
   Future<void> _checkInitialLaunchAlert() async {

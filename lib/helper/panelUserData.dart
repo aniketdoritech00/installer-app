@@ -1,11 +1,12 @@
+import 'package:intl/intl.dart' as intl;
+import 'package:di_cqur/cubits/panel_user_setting/panel_user_setting_cubit.dart';
 import 'package:di_cqur/ui/screens/show_panel_user/show_panel_user_list.dart';
-import 'package:di_cqur/shared_preference/app_preferences.dart';
-import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
-
-import '../cubits/panel_user_setting/panel_user_setting_cubit.dart';
-import '../utils/country_code_cleaner.dart';
-import '../utils/panel_user_data_reader.dart';
+import 'package:di_cqur/utils/country_code_cleaner.dart';
+import 'package:di_cqur/model/panel_code_window_map_model.dart';
+import 'package:di_cqur/repository/panel_code_window_repo.dart';
+import 'package:di_cqur/repository/panel_user_repository.dart';
+import 'package:di_cqur/utils/app_exports.dart';
+import 'package:di_cqur/utils/panel_user_data_reader.dart';
 
 class PanelUserData {
   void panelUserData(
@@ -33,7 +34,7 @@ class PanelUserData {
       if (parsed.code.isNotEmpty) {
         final windowStart = int.tryParse(parsed.code) ?? 0;
         final groupIndex = windowStart ~/ 5;
-        final updatedTime = DateFormat('hh:mm a').format(DateTime.now());
+        final updatedTime = intl.DateFormat('hh:mm a').format(DateTime.now());
 
         await AppPreferences.addUpdatedUserGroup(senderNumber, groupIndex, {
           'time': updatedTime,
@@ -47,23 +48,48 @@ class PanelUserData {
         );
       }
 
-      // 3. Trace bulk database insertion conditions
+      // 3. Persist to Database (Directly for Background reliability)
       if (parsed.code.isNotEmpty) {
+        final getCode = int.tryParse(parsed.code) ?? 0;
+        // senderNumber is already defined above
+
+        try {
+          final PanelUserRepository userRepo = PanelUserRepository();
+          final PanelCodeWindowRepository windowRepo =
+              PanelCodeWindowRepository();
+
+          // Insert users, capturing DB row ids in slot order (0..4).
+          final List<int?> slotIds = List.filled(5, null);
+          for (int i = 0; i < parsed.users.length && i < 5; i++) {
+            final insertedId = await userRepo.insertUser(
+              parsed.users[i].toModel(senderNumber),
+            );
+            slotIds[i] = insertedId;
+          }
+
+          // Record window mapping
+          await windowRepo.upsertWindow(
+            PanelCodeWindowMap(
+              panelSimNumber: senderNumber,
+              getCode: getCode,
+              slot0UserId: slotIds[0],
+              slot1UserId: slotIds[1],
+              slot2UserId: slotIds[2],
+              slot3UserId: slotIds[3],
+              slot4UserId: slotIds[4],
+              updatedAt: DateTime.now().toIso8601String(),
+            ),
+          );
+          debugPrint("✅ Panel users & window mapping saved to DB for $senderNumber");
+        } catch (e) {
+          debugPrint("❌ Failed to save panel users to DB: $e");
+        }
+
+        // Notify Cubit if available for immediate UI update
         if (panelUserCubit != null) {
-          final getCode = int.tryParse(parsed.code) ?? 0;
-          debugPrint(
-            "Code is valid and Cubit is available. Initiating addPanelUsersBulk...",
-          );
-          await panelUserCubit.addPanelUsersBulk(
-            senderNumber,
-            parsed.users,
-            getCode: getCode,
-          );
-          debugPrint("addPanelUsersBulk completed successfully.");
-        } else {
-          debugPrint(
-            "Warning: parsed.code is valid, but panelUserCubit is NULL. Skipping bulk add.",
-          );
+          debugPrint("Cubit is available. Refreshing PanelUserCubit...");
+          // We already saved to DB, so we just need the Cubit to reload
+          await panelUserCubit.loadUsers(senderNumber);
         }
       } else {
         debugPrint("Notice: parsed.code is EMPTY. Skipping bulk insert.");

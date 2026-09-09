@@ -136,7 +136,7 @@ class _DeviceCardViewState extends State<DeviceCardView> {
                               4.horizontalSpace,
                               Flexible(
                                 child: Text(
-                                  panelType,
+                                  "$panelType $panelType $panelType $panelType $panelType $panelType $panelType",
                                   style: textTheme.bodySmall?.copyWith(
                                     color: scheme.onSurfaceVariant,
                                     fontWeight: FontWeight.w600,

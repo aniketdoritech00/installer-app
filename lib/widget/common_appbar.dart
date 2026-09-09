@@ -74,9 +74,7 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget _buildBackButton(BuildContext context, Color color) {
     return IconButton(
       tooltip: 'Back',
-
       icon: Icon(Icons.arrow_back_rounded, color: color, size: 22),
-
       onPressed: () {
         HapticFeedback.lightImpact();
 

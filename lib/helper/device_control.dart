@@ -1,6 +1,7 @@
 import 'package:di_cqur/shared_preference/control_status_prefs.dart';
-import '../shared_preference/app_preferences.dart';
-import '../cubits/controls/controls_cubit.dart';
+import 'package:di_cqur/repository/device_status_log.dart' as repo;
+import 'package:di_cqur/shared_preference/app_preferences.dart';
+import 'package:di_cqur/cubits/controls/controls_cubit.dart';
 
 class DeviceControl {
   void deviceControlFun(
@@ -73,7 +74,19 @@ class DeviceControl {
       isArmedDisarmedMsg = true;
     }
 
-    // 3. Handle failure/success tracking
+    // 3. Save to database for reflection on Dashboard/List
+    try {
+      final repo.DeviceStatusRepository statusRepo = repo.DeviceStatusRepository();
+      await statusRepo.updateLatestStatus(
+        phoneNo: phone,
+        systemStatus: body,
+      );
+      print("✅ System status saved to DB for $normalizedPhone");
+    } catch (e) {
+      print("❌ Failed to save system status to DB: $e");
+    }
+
+    // 4. Handle failure/success tracking
     bool hasFailed = false;
     if (isPending) {
       hasFailed = !isArmedDisarmedMsg;
@@ -91,7 +104,7 @@ class DeviceControl {
       "SMS Processed: $body (Armed: $newIsArmed, Pending: false, Failed: $hasFailed)",
     );
 
-    // 4. Force immediate UI refresh if cubit is available
+    // 5. Force immediate UI refresh if cubit is available
     if (controlCubit != null) {
       await controlCubit.loadStatus(
         phoneNo: phone,

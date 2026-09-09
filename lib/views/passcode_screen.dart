@@ -19,7 +19,7 @@ class PasscodeScreen extends StatefulWidget {
 }
 
 class _PasscodeScreenState extends State<PasscodeScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   static const int _passcodeLength = 4;
   static const int _maxAttempts = 5;
 
@@ -50,11 +50,21 @@ class _PasscodeScreenState extends State<PasscodeScreen>
       duration: const Duration(milliseconds: 450),
     );
 
+    WidgetsBinding.instance.addObserver(this);
     _loadPasscode();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      debugPrint("🚀 [PasscodeScreen] Resumed - Refreshing passcode");
+      _loadPasscode();
+    }
   }
 
   Future<void> _loadPasscode() async {
     try {
+      await AppPreferences.reload();
       final passcode = await AuthDbService.getStoredPasscode();
 
       if (!mounted) return;
@@ -76,6 +86,7 @@ class _PasscodeScreenState extends State<PasscodeScreen>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _shakeController.dispose();
     super.dispose();
   }

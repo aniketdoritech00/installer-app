@@ -11,7 +11,7 @@ class SetAlarmTimePage extends StatefulWidget {
   State<SetAlarmTimePage> createState() => _SetAlarmTimePageState();
 }
 
-class _SetAlarmTimePageState extends State<SetAlarmTimePage> {
+class _SetAlarmTimePageState extends State<SetAlarmTimePage> with WidgetsBindingObserver {
   final TextEditingController _alarmTimeController = TextEditingController();
   int _alarmTime = 10;
   bool _isLoading = true;
@@ -19,14 +19,29 @@ class _SetAlarmTimePageState extends State<SetAlarmTimePage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _getData();
+    _refreshSyncStatus();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      debugPrint("🚀 [SetAlarmTimePage] Resumed - Refreshing status");
+      _getData();
+      _refreshSyncStatus();
+    }
+  }
+
+  void _refreshSyncStatus() {
     context.read<SyncTimeCubit>().checkStatus(
-      widget.simNumber,
-      ConfigType.alarmTime,
-    );
+          widget.simNumber,
+          ConfigType.alarmTime,
+        );
   }
 
   Future<void> _getData() async {
+    await AppPreferences.reload();
     _alarmTime = await AppPreferences.get(
       '${PreferenceKeys.alarmTime}${widget.simNumber}',
       10,
@@ -86,6 +101,7 @@ class _SetAlarmTimePageState extends State<SetAlarmTimePage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _alarmTimeController.dispose();
     super.dispose();
   }

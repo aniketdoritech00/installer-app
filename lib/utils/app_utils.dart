@@ -247,4 +247,16 @@ class AppUtils {
       return '';
     }
   }
+
+  static String formatMobileNumber(String number) {
+    String mobile = number.replaceAll(RegExp(r'[\s\-\(\)]'), '');
+
+    if (mobile.startsWith('+91')) {
+      mobile = mobile.substring(3);
+    } else if (mobile.startsWith('91') && mobile.length == 12) {
+      mobile = mobile.substring(2);
+    }
+
+    return mobile;
+  }
 }

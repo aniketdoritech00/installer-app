@@ -68,7 +68,8 @@ class ShowPanelUserList extends StatefulWidget {
   State<ShowPanelUserList> createState() => _ShowPanelUserListState();
 }
 
-class _ShowPanelUserListState extends State<ShowPanelUserList> {
+class _ShowPanelUserListState extends State<ShowPanelUserList>
+    with WidgetsBindingObserver {
   PanelUserCubit get cubit => context.read<PanelUserCubit>();
 
   int selectedGroup = 0;
@@ -80,12 +81,26 @@ class _ShowPanelUserListState extends State<ShowPanelUserList> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadPersistedUpdates();
     _listenToLiveSmsUpdates();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      debugPrint(
+        "🚀 [ShowPanelUserList] Resumed - Refreshing updates from SharedPreferences",
+      );
+      _loadPersistedUpdates();
+    }
+  }
+
   Future<void> _loadPersistedUpdates() async {
     try {
+      // Ensure we have latest values if modified in background
+      await AppPreferences.reload();
+
       final jsonStr = await AppPreferences.getUpdatedUserGroups(
         widget.simNumber,
       );
@@ -120,6 +135,7 @@ class _ShowPanelUserListState extends State<ShowPanelUserList> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _updateSubscription?.cancel();
     super.dispose();
   }
@@ -150,42 +166,14 @@ class _ShowPanelUserListState extends State<ShowPanelUserList> {
     required bool fetchAll,
     int panelId = 0,
   }) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppConfirmationDialog(
       context: context,
-      builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: Row(
-          children: [
-            CircleAvatar(
-              backgroundColor: Theme.of(
-                context,
-              ).colorScheme.primary.commonOpacity(.12),
-              child: Icon(
-                Icons.cloud_download_rounded,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-            ),
-            12.horizontalSpace,
-            Expanded(child: Text(fetchAll ? "Fetch All Users" : "Fetch User")),
-          ],
-        ),
-        content: Text(
-          fetchAll
-              ? "This will retrieve all user groups from the panel."
-              : "Retrieve Panel User Group $panelId from the panel?",
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text("Cancel"),
-          ),
-          FilledButton.icon(
-            icon: const Icon(Icons.download),
-            label: Text(fetchAll ? "Fetch All" : "Fetch"),
-            onPressed: () => Navigator.pop(context, true),
-          ),
-        ],
-      ),
+      title: fetchAll ? "Fetch All Users" : "Fetch User",
+      message: fetchAll
+          ? "This will retrieve all user groups from the panel. This will send multiple SMS messages."
+          : "Retrieve Panel User Group $panelId from the panel? This will send an SMS to the device.",
+      okText: fetchAll ? "Fetch All" : "Fetch Now",
+      icon: Icons.cloud_download_rounded,
     );
 
     if (confirmed != true) return;
@@ -229,15 +217,29 @@ class _ShowPanelUserListState extends State<ShowPanelUserList> {
       title: 'Panel Users',
       subtitle: widget.siteName,
       centerTitle: false,
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.start,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text("Select User", style: Theme.of(context).textTheme.titleMedium),
-            10.verticalSpace,
-            Row(
+      actions: [
+        // IconButton(
+        //   onPressed: () => _showFetchDialog(fetchAll: true),
+        //   icon: const Icon(Icons.cloud_download_rounded),
+        //   tooltip: "Fetch All User Groups",
+        // ),
+        // 10.horizontalSpace,
+      ],
+      body: Column(
+        mainAxisAlignment: MainAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: 16.horizontal,
+            child: Text(
+              "Select User",
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ),
+          10.verticalSpace,
+          Padding(
+            padding: 16.horizontal,
+            child: Row(
               children: [
                 Expanded(
                   child: Container(
@@ -310,50 +312,48 @@ class _ShowPanelUserListState extends State<ShowPanelUserList> {
                 ),
               ],
             ),
-            5.verticalSpace,
-            Expanded(
-              child: ListView.separated(
-                itemCount: DropdownsList.panelUserCodes.length,
-                shrinkWrap: true,
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.symmetric(vertical: 15),
-                separatorBuilder: (context, index) => 10.verticalSpace,
-                itemBuilder: (_, index) {
-                  final rawCode = DropdownsList.panelUserCodes[index];
+          ),
+          5.verticalSpace,
+          Expanded(
+            child: ListView.separated(
+              itemCount: DropdownsList.panelUserCodes.length,
+              shrinkWrap: true,
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.symmetric(vertical: 15),
+              separatorBuilder: (context, index) => 10.verticalSpace,
+              itemBuilder: (_, index) {
+                final rawCode = DropdownsList.panelUserCodes[index];
 
-                  final isLiveUpdated = _updatedPanelGroups.containsKey(
-                    rawCode,
-                  );
-                  final updateInfo = _updatedPanelGroups[rawCode];
+                final isLiveUpdated = _updatedPanelGroups.containsKey(rawCode);
+                final updateInfo = _updatedPanelGroups[rawCode];
 
-                  return TweenAnimationBuilder<double>(
-                    duration: Duration(milliseconds: 250 + (index * 60)),
-                    tween: Tween(begin: 0, end: 1),
-                    curve: Curves.easeOut,
-                    builder: (_, value, child) {
-                      return Opacity(
-                        opacity: value,
-                        child: Transform.translate(
-                          offset: Offset(0, 25 * (1 - value)),
-                          child: child,
-                        ),
-                      );
-                    },
-                    child: PanelGroupView(
-                      groupNo: rawCode,
-                      isHighlighted: isLiveUpdated,
-                      updatedTime: updateInfo?['time'],
-                      updatedUserIndex: updateInfo?['lastUserIndex'],
-                      onTap: () => _openUsers(rawCode),
-                      onFetch: () =>
-                          _showFetchDialog(fetchAll: false, panelId: rawCode),
-                    ),
-                  );
-                },
-              ),
+                return TweenAnimationBuilder<double>(
+                  duration: Duration(milliseconds: 250 + (index * 60)),
+                  tween: Tween(begin: 0, end: 1),
+                  curve: Curves.easeOut,
+                  builder: (_, value, child) {
+                    return Opacity(
+                      opacity: value,
+                      child: Transform.translate(
+                        offset: Offset(0, 25 * (1 - value)),
+                        child: child,
+                      ),
+                    );
+                  },
+                  child: PanelGroupView(
+                    groupNo: rawCode,
+                    isHighlighted: isLiveUpdated,
+                    updatedTime: updateInfo?['time'],
+                    updatedUserIndex: updateInfo?['lastUserIndex'],
+                    onTap: () => _openUsers(rawCode),
+                    onFetch: () =>
+                        _showFetchDialog(fetchAll: false, panelId: rawCode),
+                  ),
+                );
+              },
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

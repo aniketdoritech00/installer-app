@@ -127,50 +127,38 @@ class CustomScaffold extends StatelessWidget {
       );
     }
 
-    if (isLoading) {
-      content = Stack(
-        children: [
-          // Original screen
-          content,
-
-          // Overlay
+    return Stack(
+      children: [
+        content,
+        if (isLoading)
           Positioned.fill(
             child: Container(
-              color: colors.scrim.withOpacity(0.25),
-
+              color: colors.scrim.withValues(alpha: 0.25),
               child: Center(
                 child: loadingWidget ?? _buildDefaultLoader(colors),
               ),
             ),
           ),
-        ],
-      );
-    }
-
-    return content;
+      ],
+    );
   }
 
   Widget _buildDefaultLoader(ColorScheme colors) {
     return Container(
       width: 58,
       height: 58,
-
       padding: const EdgeInsets.all(16),
-
       decoration: BoxDecoration(
         color: colors.surface,
-
         borderRadius: BorderRadius.circular(16),
-
         boxShadow: [
           BoxShadow(
-            color: colors.shadow.withOpacity(0.12),
+            color: colors.shadow.withValues(alpha: 0.12),
             blurRadius: 20,
             offset: const Offset(0, 8),
           ),
         ],
       ),
-
       child: CircularProgressIndicator(strokeWidth: 2.5, color: colors.primary),
     );
   }

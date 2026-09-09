@@ -17,7 +17,7 @@ class DialSettingsPage extends StatefulWidget {
   State<DialSettingsPage> createState() => _DialSettingsPageState();
 }
 
-class _DialSettingsPageState extends State<DialSettingsPage> {
+class _DialSettingsPageState extends State<DialSettingsPage> with WidgetsBindingObserver {
   final TextEditingController _dialCountController = TextEditingController();
   final TextEditingController _retryCountController = TextEditingController();
 
@@ -28,15 +28,30 @@ class _DialSettingsPageState extends State<DialSettingsPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadSavedSettings();
+    _refreshSyncStatus();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      debugPrint("🚀 [DialSettingsPage] Resumed - Refreshing status");
+      _loadSavedSettings();
+      _refreshSyncStatus();
+    }
+  }
+
+  void _refreshSyncStatus() {
     context.read<SyncTimeCubit>().checkStatus(
-      widget.simNumber,
-      ConfigType.dialSettings,
-    );
+          widget.simNumber,
+          ConfigType.dialSettings,
+        );
   }
 
   Future<void> _loadSavedSettings() async {
     try {
+      await AppPreferences.reload();
       final prefs = await SharedPreferences.getInstance();
       final savedDialCount = prefs.getInt('dial_count_${widget.simNumber}');
       final savedRetryCount = prefs.getInt('retry_count_${widget.simNumber}');
@@ -85,6 +100,7 @@ class _DialSettingsPageState extends State<DialSettingsPage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _dialCountController.dispose();
     _retryCountController.dispose();
     super.dispose();

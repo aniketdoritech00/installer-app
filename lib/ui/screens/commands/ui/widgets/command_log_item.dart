@@ -170,7 +170,7 @@ class _LogTileState extends State<LogTile> {
                       ),
                       child: Icon(statusIcon, size: 16, color: statusColor),
                     ),
-                    const SizedBox(width: 12),
+                    12.horizontalSpace,
 
                     // Device Name & Phone Number
                     Expanded(
@@ -207,7 +207,7 @@ class _LogTileState extends State<LogTile> {
                         color: colors.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(width: 4),
+                    4.horizontalSpace,
                     AnimatedRotation(
                       turns: _expanded ? 0.5 : 0,
                       duration: const Duration(milliseconds: 200),
@@ -219,8 +219,7 @@ class _LogTileState extends State<LogTile> {
                     ),
                   ],
                 ),
-
-                const SizedBox(height: 12),
+                12.verticalSpace,
 
                 // Clean Minimal Code Box
                 Container(
@@ -251,7 +250,7 @@ class _LogTileState extends State<LogTile> {
                         ),
                       ),
                       if (_expanded) ...[
-                        const SizedBox(width: 8),
+                        8.horizontalSpace,
                         GestureDetector(
                           onTap: () => _copyToClipboard(
                             context,
@@ -280,7 +279,7 @@ class _LogTileState extends State<LogTile> {
                           height: 1,
                           color: colors.outlineVariant.commonOpacity(0.3),
                         ),
-                        const SizedBox(height: 12),
+                        12.verticalSpace,
                         DetailRow(
                           label: 'Status',
                           value: widget.log.status.toUpperCase(),
@@ -291,20 +290,7 @@ class _LogTileState extends State<LogTile> {
                             'Status',
                           ),
                         ),
-
-                        if (widget.log.userId != null) ...[
-                          const SizedBox(height: 8),
-                          DetailRow(
-                            label: 'User ID',
-                            value: widget.log.userId.toString(),
-                            onCopy: () => _copyToClipboard(
-                              context,
-                              widget.log.userId.toString(),
-                              'User ID',
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 8),
+                        8.verticalSpace,
                         DetailRow(
                           label: 'Sent At',
                           value: fullTime,

@@ -5,9 +5,7 @@ import 'package:di_cqur/ui/screens/health_details/widgets/health_overview_widget
 import 'package:di_cqur/ui/screens/health_details/widgets/zone_items.dart';
 import 'package:di_cqur/utils/app_exports.dart';
 import 'package:di_cqur/utils/country_code_cleaner.dart';
-import 'package:di_cqur/widget/health_status/matric_ui.dart';
 import 'package:di_cqur/widget/overlay_transparent.dart';
-
 import '../../../../cubits/controls/controls_cubit.dart';
 import '../../../../cubits/device_status/device_status_cubit.dart';
 import '../../../../db/db_model/device_status_model.dart';
@@ -89,9 +87,8 @@ class _HealthDetailsState extends State<HealthDetails> {
         setState(() {
           _fetchingZones = false;
         });
-        _showMessage(
+        context.showError(
           'Sync Failed: No response from panel within 90 seconds.',
-          error: true,
         );
       }
     });
@@ -105,7 +102,7 @@ class _HealthDetailsState extends State<HealthDetails> {
       setState(() {
         _fetchingZones = false;
       });
-      _showMessage('Unable to request zone status.', error: true);
+      context.showError('Unable to request zone status.');
     }
   }
 
@@ -132,7 +129,7 @@ class _HealthDetailsState extends State<HealthDetails> {
                 if (cleanedIncoming == cleanedCurrent) {
                   _healthTimer?.cancel();
                   setState(() => _receiving = false);
-                  _showMessage('Health status updated successfully.');
+                  context.showSuccess('Health status updated successfully.');
                 } else if (state.lastUpdatedPhone != null) {
                   debugPrint(
                     '[HealthDetails] Ignoring update from ${state.lastUpdatedPhone}. Expected: ${widget.phoneNo}',
@@ -148,7 +145,7 @@ class _HealthDetailsState extends State<HealthDetails> {
                 if (state.siteId == _siteId) {
                   _zoneTimer?.cancel();
                   setState(() => _fetchingZones = false);
-                  _showMessage('Zones synchronized successfully.');
+                  context.showSuccess('Zones synchronized successfully.');
                 } else {
                   debugPrint(
                     '[HealthDetails] Ignoring zone update for siteId ${state.siteId}. Expected: $_siteId',
@@ -265,9 +262,8 @@ class _HealthDetailsState extends State<HealthDetails> {
         setState(() {
           _receiving = false;
         });
-        _showMessage(
+        context.showError(
           'Health Update Failed: No response within 90 seconds.',
-          error: true,
         );
       }
     });
@@ -281,49 +277,8 @@ class _HealthDetailsState extends State<HealthDetails> {
       setState(() {
         _receiving = false;
       });
-      _showMessage('Unable to request health status.', error: true);
+      context.showError('Unable to request health status.');
     }
-  }
-
-  void _showMessage(String message, {bool error = false}) {
-    if (!mounted) return;
-
-    final scheme = Theme.of(context).colorScheme;
-
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          margin: const EdgeInsets.all(16),
-          elevation: 4,
-          backgroundColor: error ? scheme.error : scheme.primary,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
-          ),
-          content: Row(
-            children: [
-              Icon(
-                error
-                    ? Icons.error_outline_rounded
-                    : Icons.check_circle_outline_rounded,
-                color: Colors.white,
-                size: 20,
-              ),
-              10.horizontalSpace,
-              Expanded(
-                child: Text(
-                  message,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
   }
 
   Widget _buildHealthAction(ColorScheme scheme) {

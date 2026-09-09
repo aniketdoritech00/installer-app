@@ -20,7 +20,8 @@ class ChangePasscodePage extends StatefulWidget {
   State<ChangePasscodePage> createState() => _ChangePasscodePageState();
 }
 
-class _ChangePasscodePageState extends State<ChangePasscodePage> {
+class _ChangePasscodePageState extends State<ChangePasscodePage>
+    with WidgetsBindingObserver {
   static const int _pinLength = 4;
 
   final SiteRepository _repository = SiteRepository();
@@ -66,13 +67,27 @@ class _ChangePasscodePageState extends State<ChangePasscodePage> {
     _newFocus.addListener(_rebuild);
     _confirmFocus.addListener(_rebuild);
 
+    WidgetsBinding.instance.addObserver(this);
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<SyncTimeCubit>().checkStatus(
-        widget.simNumber,
-        ConfigType.passcode,
-      );
+      _refreshSyncStatus();
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      debugPrint("🚀 [ChangePasscodePage] Resumed - Refreshing status");
+      _refreshSyncStatus();
+    }
+  }
+
+  void _refreshSyncStatus() {
+    context.read<SyncTimeCubit>().checkStatus(
+      widget.simNumber,
+      ConfigType.passcode,
+    );
   }
 
   void _rebuild() {
@@ -232,6 +247,7 @@ class _ChangePasscodePageState extends State<ChangePasscodePage> {
 
   Future<bool> _verifyCurrentPin() async {
     try {
+      await AppPreferences.reload();
       final site = await _repository.getByPhone(widget.simNumber);
       final saved = site?.panelPin;
 
@@ -360,6 +376,7 @@ class _ChangePasscodePageState extends State<ChangePasscodePage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _currentFocus.removeListener(_rebuild);
     _newFocus.removeListener(_rebuild);
     _confirmFocus.removeListener(_rebuild);
@@ -858,12 +875,15 @@ class _ChangePasscodePageState extends State<ChangePasscodePage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.security_rounded, color: color, size: 22),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              'Avoid easy combinations such as 1234, 0000 or 1111.',
-              style: theme.textTheme.bodySmall?.copyWith(height: 1.4),
+          Icon(Icons.security_rounded, color: color, size: 18),
+          10.horizontalSpace,
+          Flexible(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 2.0),
+              child: Text(
+                'Avoid easy combinations such as 1234, 0000 or 1111.',
+                style: theme.textTheme.bodySmall?.copyWith(height: 1.4),
+              ),
             ),
           ),
         ],

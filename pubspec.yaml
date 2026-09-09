@@ -86,9 +86,11 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/alarm/alert-alarm.wav
-    - assets/banner/report_pdf_banner.png
+    - assets/images/report_pdf_banner.png
     - assets/logo/Digitals-logo.jpeg
     - assets/logo/DI-CQUR-LOGO.png
+    - assets/images/app_bar_logo.png
+    - assets/images/fire_guard_logo.png
   #   - images/a_dot_ham.jpeg
 
   # An image asset can refer to one or more resolution-specific "variants", see

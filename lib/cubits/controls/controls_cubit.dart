@@ -64,8 +64,9 @@ class ControlCubit extends Cubit<ControlState> {
     String phoneNo,
     String command,
     String status,
-    int userId,
-  ) async {
+    int userId, {
+    bool isAction = true,
+  }) async {
     commandLogCubit.addLog(
       CommandLog(
         userId: 1,
@@ -74,6 +75,7 @@ class ControlCubit extends Cubit<ControlState> {
         sentAt: DateTime.now().toIso8601String(),
         status: status,
       ),
+      isAction: isAction,
     );
   }
 
@@ -195,7 +197,7 @@ class ControlCubit extends Cubit<ControlState> {
       _performAction(phoneNo, "RETRY $vale", Colors.green, 1);
 
   Future<void> syncTime(String phoneNo, vale) =>
-      _performAction(phoneNo, "Time $vale", Colors.green, 1);
+      _performAction(phoneNo, "Time $vale", Colors.green, 1, isAction: false);
 
   Future<void> hooterOnOff(String phoneNo, bool value) async {
     final normalized = AppPreferences.normalizePhone(phoneNo);
@@ -293,7 +295,7 @@ class ControlCubit extends Cubit<ControlState> {
   }
 
   Future<void> fetchZonesAll(String phoneNo, String command) =>
-      _performAction(phoneNo, command, Colors.green, 1);
+      _performAction(phoneNo, command, Colors.green, 1, isAction: false);
 
   Future<void> zonePropertyUpdate(String phoneNo, String command) =>
       _performAction(phoneNo, "ZONE $command", Colors.green, 1);
@@ -423,7 +425,14 @@ class ControlCubit extends Cubit<ControlState> {
   }
 
   Future<void> healthCheck(String phoneNo, int userId) =>
-      _performAction(phoneNo, userId: userId, "STATUS", Colors.orange, 5);
+      _performAction(
+    phoneNo,
+    userId: userId,
+    "STATUS",
+    Colors.orange,
+    5,
+    isAction: false,
+  );
 
   Future<void> zoneLabelUpdate(
     String zoneLabel,
@@ -438,6 +447,7 @@ class ControlCubit extends Cubit<ControlState> {
     int index, {
     int? userId, // optional named parameter
     bool skipDetection = false,
+    bool isAction = true,
   }) async {
     if (state.isLoading) return;
 
@@ -464,9 +474,9 @@ class ControlCubit extends Cubit<ControlState> {
             print('sms sent status => $status');
           },
         );
-        await addCommandLogs(phoneNo, command, "Send", 1);
+        await addCommandLogs(phoneNo, command, "Send", 1, isAction: isAction);
       } else {
-        await _sendSMS(phoneNo, command);
+        await _sendSMS(phoneNo, command, isAction: isAction);
       }
 
       emit(
@@ -498,6 +508,12 @@ class ControlCubit extends Cubit<ControlState> {
     String? body,
   }) async {
     final normalized = AppPreferences.normalizePhone(phoneNo);
+    
+    // Store for lifecycle refresh tracking
+    this.phoneNumber = phoneNo;
+
+    // 0. Ensure we have the latest prefs (especially if coming back from background)
+    await AppPreferences.reload();
 
     // 1. Get current status string (for other UI parts)
     final value = await ControlStatusPrefs.instance.getString() ?? '';
@@ -714,7 +730,7 @@ class ControlCubit extends Cubit<ControlState> {
       SEND SMS
   ------------------------------------------------------------*/
 
-  Future<void> _sendSMS(String phoneNo, String command) async {
+  Future<void> _sendSMS(String phoneNo, String command, {bool isAction = true}) async {
     if (!await _hasSmsPermission()) return;
     print("Message:> $command");
     String? sendCmd = await detectCommand(command, phoneNo);
@@ -736,7 +752,7 @@ class ControlCubit extends Cubit<ControlState> {
       },
     );
 
-    await addCommandLogs(phoneNo, command, "Send", 1);
+    await addCommandLogs(phoneNo, command, "Send", 1, isAction: isAction);
   }
 
   Future<bool> loadHooterStatus() async {
