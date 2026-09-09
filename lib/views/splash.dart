@@ -523,7 +523,7 @@ class _SplashScreenState extends State<SplashScreen>
       child: Container(
         width: 280,
         padding: const EdgeInsets.all(20),
-        child: Image.asset('assets/logo/DI-CQUR-LOGO.png', fit: BoxFit.contain),
+        child: Image.asset(AppAssets.mainLogo, fit: BoxFit.contain),
       ),
     );
   }

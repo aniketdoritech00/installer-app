@@ -571,52 +571,15 @@ class _SmsProtocolUpdatePageState extends State<SmsProtocolUpdatePage> {
                         const SizedBox(height: 32),
 
                         // Update Button
-                        SizedBox(
+                        AppButton(
+                          text: "Update Template",
+                          icon: Icons.update_rounded,
+                          backgroundColor: _currentColor,
                           height: 56,
-                          child: ElevatedButton(
-                            onPressed: _updateTemplate,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: _currentColor,
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              elevation: 2,
-                              shadowColor: _currentColor.withOpacity(0.3),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(Icons.update_rounded),
-                                const SizedBox(width: 10),
-                                const Text(
-                                  "Update Template",
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                if (selectedSmsCode != null) ...[
-                                  const SizedBox(width: 8),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 8, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withOpacity(0.2),
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child: Text(
-                                      selectedSmsCode!.toLowerCase(),
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
+                          borderRadius: 16,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          onPressed: _updateTemplate,
                         ),
 
                         const SizedBox(height: 16),

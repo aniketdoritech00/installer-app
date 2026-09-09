@@ -1,7 +1,6 @@
 import 'package:intl/intl.dart' as intl;
 import 'package:di_cqur/cubits/panel_user_setting/panel_user_setting_cubit.dart';
 import 'package:di_cqur/ui/screens/show_panel_user/show_panel_user_list.dart';
-import 'package:di_cqur/utils/country_code_cleaner.dart';
 import 'package:di_cqur/model/panel_code_window_map_model.dart';
 import 'package:di_cqur/repository/panel_code_window_repo.dart';
 import 'package:di_cqur/repository/panel_user_repository.dart';
@@ -28,7 +27,7 @@ class PanelUserData {
       debugPrint("--- Parsing Completed ---");
       debugPrint("Parsed Code: '${parsed.code}'");
       debugPrint("Parsed Users Count: ${parsed.users.length}");
-      final senderNumber = cleanPhoneNumber(phone);
+      final senderNumber = AppUtils.cleanPhoneNumber(phone);
 
       // --- Notify UI for highlight & Persist ---
       if (parsed.code.isNotEmpty) {
@@ -80,7 +79,9 @@ class PanelUserData {
               updatedAt: DateTime.now().toIso8601String(),
             ),
           );
-          debugPrint("✅ Panel users & window mapping saved to DB for $senderNumber");
+          debugPrint(
+            "✅ Panel users & window mapping saved to DB for $senderNumber",
+          );
         } catch (e) {
           debugPrint("❌ Failed to save panel users to DB: $e");
         }

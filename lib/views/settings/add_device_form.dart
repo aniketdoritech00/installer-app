@@ -2,17 +2,15 @@ import 'package:di_cqur/constants/dropdowns_list.dart';
 import 'package:di_cqur/constants/text_constants.dart';
 import 'package:di_cqur/cubits/controls/controls_cubit.dart';
 import 'package:di_cqur/cubits/sync_time/sync_time_cubit.dart';
+import 'package:di_cqur/model/common_model.dart';
 import 'package:di_cqur/repository/site_repo.dart';
 import 'package:di_cqur/shared_preference/passcode_prefs.dart';
 import 'package:di_cqur/utils/app_exports.dart';
 import 'package:di_cqur/utils/input_formater.dart';
-import 'package:di_cqur/widget/button.dart';
-
 import '../../cubits/site/site_cubit.dart';
 import '../../db/db_model/create_site_model.dart';
 import '../../shared_preference/save_protection_mode.dart';
-import '../../widget/dropdown_widget.dart';
-import '../../widget/input_feild_row.dart';
+import '../../widget/custom_image_load.dart';
 
 class AddDeviceForm extends StatefulWidget {
   final bool isEdit;
@@ -26,7 +24,10 @@ class AddDeviceForm extends StatefulWidget {
 }
 
 class _AddDeviceFormState extends State<AddDeviceForm> {
-  String selectedPanelType = 'Select Device Type';
+  PanelTypeInfo selectedPanelType = const PanelTypeInfo(
+    label: "Select Device Type",
+    icon: "select_type",
+  );
   String selectedSmsProtocol = 'Select Protection Type';
   String? _numberOfZones;
 
@@ -49,6 +50,7 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
   final TextEditingController _panelUserId = TextEditingController();
 
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  SiteMasterModel? _pendingUpdateModel;
 
   @override
   void initState() {
@@ -104,7 +106,13 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
     _contactPersonController.text = site.contactPersonDetails;
     _panelUserId.text = site.panelUserID;
 
-    selectedPanelType = site.panelType;
+    final panelLabel = site.panelType == 'Fire Guard'
+        ? 'Guard NG (GSM)'
+        : site.panelType;
+    selectedPanelType = DropdownsList.fireGuardOptions.firstWhere(
+      (element) => element.label == panelLabel,
+      orElse: () => DropdownsList.fireGuardOptions.first,
+    );
     selectedSmsProtocol = site.smsProtocolType;
     _numberOfZones = site.numberOfZone;
 
@@ -117,7 +125,7 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
       id: widget.site?.id,
       siteName: _siteNameController.text.trim(),
       address: _addressController.text.trim(),
-      panelType: selectedPanelType,
+      panelType: selectedPanelType.label.trim(),
       panelModel: _panelModelController.text.trim(),
       simNumber: _simNumberController.text.trim(),
       smsProtocolType: selectedSmsProtocol,
@@ -133,8 +141,6 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
       isEnable: widget.site?.isEnable ?? 1,
     );
   }
-
-  SiteMasterModel? _pendingUpdateModel;
 
   Future<void> _saveDevice() async {
     if (_isSaving) return;
@@ -156,15 +162,11 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
       final model = _buildSiteModel();
 
       final String simNumber = _simNumberController.text.trim();
-
-      // 🔹 SMS Protocol Change Logic
       final String currentProtocol =
           widget.site?.smsProtocolType ?? 'Caller ID';
 
       bool protocolChanged = false;
 
-      // We ONLY send MODE command and wait for sync if we are EDITING an existing device
-      // For NEW devices, we just save to DB immediately as per requirement
       if (widget.isEdit &&
           selectedSmsProtocol != 'Select Protection Type' &&
           selectedSmsProtocol != currentProtocol) {
@@ -172,16 +174,12 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
       }
 
       if (protocolChanged) {
-        String modeValue = '0'; // Caller ID
+        String modeValue = '0';
         if (selectedSmsProtocol == 'Passcode') modeValue = '1';
         if (selectedSmsProtocol == 'ID-Passcode') modeValue = '2';
 
-        // 1. Start Sync Wait
         syncCubit.startSync(simNumber, ConfigType.protectionMode);
 
-        // 2. Send SMS BEFORE updating DB so it uses the CURRENT prefix settings
-        // If EDIT: Use OLD protocol to authorize change
-        // If ADD: Use NEW protocol to reach the panel
         await controlCubit.changeProtectionMode(
           simNumber,
           modeValue,
@@ -190,10 +188,6 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
           overrideProtocol: widget.isEdit
               ? currentProtocol
               : selectedSmsProtocol,
-        );
-
-        debugPrint(
-          "Sent MODE $modeValue command. New Site: ${!widget.isEdit}, Protocol: $selectedSmsProtocol",
         );
       }
 
@@ -346,80 +340,114 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
             children: [
               SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 30),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                 child: Form(
                   key: _formKey,
                   autovalidateMode: AutovalidateMode.onUserInteraction,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildFormHeader(scheme),
-                      16.verticalSpace,
+                      _buildHeaderBanner(scheme),
+                      const SizedBox(height: 20),
                       _buildSectionCard(
                         scheme,
-                        icon: Icons.devices_other_rounded,
+                        icon: Icons.devices_outlined,
                         title: 'Device Information',
-                        subtitle: 'Basic details of your security panel',
+                        subtitle: 'Primary details of your security panel',
                         children: [
-                          InputFieldRow(
+                          _buildTopLabelInput(
                             label: 'Site Name',
                             controller: _siteNameController,
+                            hintText: 'Enter site name',
                             inputFormatters: FormValidators.textNumberFormatter,
                             validator: FormValidators.requiredField(
                               'Site Name',
                             ),
                           ),
-                          InputFieldRow(
+                          _buildTopLabelInput(
                             label: 'Address',
                             controller: _addressController,
+                            hintText: 'Enter full address',
                           ),
-                          dropdownRow<String>(
+                          _buildTopLabelDropdown<PanelTypeInfo>(
                             label: 'Panel Type',
                             value: selectedPanelType,
-                            options: DropdownsList.fireGuardOptions,
-                            validator: FormValidators.requiredField(
-                              'Panel Type',
-                            ),
+                            items: DropdownsList.fireGuardOptions,
                             onChanged: (value) {
                               if (value == null) return;
                               setState(() {
                                 selectedPanelType = value;
                               });
                             },
+                            validator: FormValidators.panelRequiredField(
+                              'Panel Type',
+                            ),
+                            itemBuilder: (item) {
+                              return Row(
+                                children: [
+                                  if (item.icon == 'select_type')
+                                    Icon(
+                                      Icons.touch_app_rounded,
+                                      size: 18,
+                                      color: scheme.primary,
+                                    )
+                                  else
+                                    CustomImageLoadWidget(
+                                      imageUrl: item.icon,
+                                      width: 20,
+                                      height: 20,
+                                    ),
+                                  const SizedBox(width: 10),
+                                  Text(
+                                    item.label,
+                                    style: const TextStyle(fontSize: 14),
+                                  ),
+                                ],
+                              );
+                            },
                           ),
-                          InputFieldRow(
+                          _buildTopLabelInput(
                             label: 'SIM Number',
                             controller: _simNumberController,
+                            hintText: 'e.g. +91 9876543210',
                             keyboardType: TextInputType.phone,
                             inputFormatters: AppInputFormatters.mobileFormatter,
                             validator: FormValidators.validateMobile,
                           ),
                           if (!AppUtils.isUser)
-                            dropdownRow<String>(
+                            _buildTopLabelDropdown<String>(
                               label: 'Number of Zones',
                               value: _numberOfZones,
-                              hint: 'Select number of zones',
-                              options: DropdownsList.numberOfZones,
+                              items: DropdownsList.numberOfZones,
+                              hintText: 'Select total zones',
                               validator: FormValidators.validateZoneCount,
                               onChanged: (value) {
                                 setState(() {
                                   _numberOfZones = value;
                                 });
                               },
+                              itemBuilder: (item) => Text(
+                                item,
+                                style: const TextStyle(fontSize: 14),
+                              ),
                             ),
                         ],
                       ),
-                      14.verticalSpace,
+                      const SizedBox(height: 18),
                       _buildSectionCard(
                         scheme,
-                        icon: Icons.sms_rounded,
-                        title: 'Communication',
-                        subtitle: 'Configure panel communication settings',
+                        icon: Icons.shield_outlined,
+                        title: 'Communication & Security',
+                        subtitle: 'Protection level & access credentials',
                         children: [
-                          dropdownRow<String>(
-                            label: 'SMS Protocol',
+                          _buildTopLabelDropdown<String>(
+                            label: 'SMS Protection',
                             value: selectedSmsProtocol,
-                            options: DropdownsList.securityOptions,
+                            items: DropdownsList.securityOptions,
+                            validator: FormValidators.requiredField(
+                              'SMS Protection',
+                              placeholder: 'Select Protection Type',
+                            ),
                             onChanged: (value) {
                               if (value == null) return;
                               setState(() {
@@ -427,90 +455,105 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
                               });
                               _formKey.currentState?.validate();
                             },
+                            itemBuilder: (item) => Text(
+                              item,
+                              style: const TextStyle(fontSize: 14),
+                            ),
                           ),
-                          InputFieldRow(
+                          _buildTopLabelInput(
                             label: 'Panel User ID',
+                            controller: _panelUserId,
+                            hintText: 'Enter User ID',
                             keyboardType: TextInputType.number,
                             inputFormatters: AppInputFormatters.panelUserId,
                             validator: FormValidators.validatePanelUserId,
-                            controller: _panelUserId,
                           ),
                           if (!widget.isEdit)
-                            InputFieldRow(
+                            _buildTopLabelInput(
                               label: 'Panel PIN',
+                              controller: _panelPinController,
+                              hintText: 'Enter Passcode/PIN',
                               keyboardType: TextInputType.number,
+                              obscureText: true,
                               inputFormatters: AppInputFormatters.panelPin,
                               validator: (value) =>
                                   FormValidators.validatePanelPin(
                                     value,
                                     selectedSmsProtocol,
                                   ),
-                              controller: _panelPinController,
                             ),
                         ],
                       ),
-                      14.verticalSpace,
+                      const SizedBox(height: 18),
                       _buildSectionCard(
                         scheme,
                         icon: Icons.location_on_outlined,
-                        title: 'Location',
-                        subtitle: 'Set the device installation location',
+                        title: 'Geofence & Location',
+                        subtitle: 'Geographical coordinates of panel',
                         children: [
-                          InputFieldRow(
-                            label: 'Latitude',
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                              signed: true,
-                            ),
-                            controller: _latCtrl,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.allow(
-                                RegExp(r'^-?\d*\.?\d*'),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _buildTopLabelInput(
+                                  label: 'Latitude',
+                                  controller: _latCtrl,
+                                  hintText: '00.0000',
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                        signed: true,
+                                      ),
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.allow(
+                                      RegExp(r'^-?\d*\.?\d*'),
+                                    ),
+                                  ],
+                                  validator: (value) {
+                                    final text = value?.trim() ?? '';
+                                    if (text.isEmpty) return null;
+                                    final latitude = double.tryParse(text);
+                                    if (latitude == null) return 'Invalid';
+                                    if (latitude < -90 || latitude > 90) {
+                                      return '-90 to 90';
+                                    }
+                                    return null;
+                                  },
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: _buildTopLabelInput(
+                                  label: 'Longitude',
+                                  controller: _langCtrl,
+                                  hintText: '00.0000',
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                        signed: true,
+                                      ),
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.allow(
+                                      RegExp(r'^-?\d*\.?\d*'),
+                                    ),
+                                  ],
+                                  validator: (value) {
+                                    final text = value?.trim() ?? '';
+                                    if (text.isEmpty) return null;
+                                    final longitude = double.tryParse(text);
+                                    if (longitude == null) return 'Invalid';
+                                    if (longitude < -180 || longitude > 180) {
+                                      return '-180 to 180';
+                                    }
+                                    return null;
+                                  },
+                                ),
                               ),
                             ],
-                            validator: (value) {
-                              final text = value?.trim() ?? '';
-                              if (text.isEmpty) return null;
-                              final latitude = double.tryParse(text);
-                              if (latitude == null) {
-                                return 'Please enter a valid latitude';
-                              }
-                              if (latitude < -90 || latitude > 90) {
-                                return 'Latitude must be between -90 and 90';
-                              }
-                              return null;
-                            },
-                          ),
-                          InputFieldRow(
-                            label: 'Longitude',
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                              signed: true,
-                            ),
-                            controller: _langCtrl,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.allow(
-                                RegExp(r'^-?\d*\.?\d*'),
-                              ),
-                            ],
-                            validator: (value) {
-                              final text = value?.trim() ?? '';
-                              if (text.isEmpty) return null;
-                              final longitude = double.tryParse(text);
-                              if (longitude == null) {
-                                return 'Please enter a valid longitude';
-                              }
-                              if (longitude < -180 || longitude > 180) {
-                                return 'Longitude must be between -180 and 180';
-                              }
-                              return null;
-                            },
                           ),
                         ],
                       ),
-                      22.verticalSpace,
+                      const SizedBox(height: 28),
                       _buildActionButtons(scheme),
-                      10.verticalSpace,
                     ],
                   ),
                 ),
@@ -524,58 +567,51 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
     );
   }
 
-  Widget _buildFormHeader(ColorScheme scheme) {
+  Widget _buildHeaderBanner(ColorScheme scheme) {
     final isEdit = widget.isEdit;
 
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        gradient: LinearGradient(
-          colors: [
-            scheme.primary.withValues(alpha: 0.10),
-            scheme.primary.withValues(alpha: 0.025),
-          ],
-        ),
-        border: Border.all(color: scheme.primary.withValues(alpha: 0.12)),
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.5)),
       ),
       child: Row(
         children: [
           Container(
-            height: 46,
-            width: 46,
+            height: 48,
+            width: 48,
             decoration: BoxDecoration(
-              color: scheme.primary.withValues(alpha: 0.10),
+              color: scheme.primaryContainer,
               borderRadius: BorderRadius.circular(14),
             ),
             child: Icon(
-              isEdit ? Icons.edit_rounded : Icons.add_moderator_rounded,
-              color: scheme.primary,
-              size: 23,
+              isEdit ? Icons.edit_sharp : Icons.add_moderator_rounded,
+              color: scheme.onPrimaryContainer,
+              size: 24,
             ),
           ),
-          12.horizontalSpace,
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  isEdit ? 'Update Device' : 'Add New Device',
+                  isEdit
+                      ? 'Update Device Configuration'
+                      : 'Register New Device',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
-                3.verticalSpace,
+                const SizedBox(height: 2),
                 Text(
                   isEdit
-                      ? 'Update your device configuration'
-                      : 'Configure your security panel',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                      ? 'Modify settings and submit changes to your device.'
+                      : 'Fill in parameters to sync panel with cloud.',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    fontSize: 10,
-                    color: scheme.onSurfaceVariant.withValues(alpha: 0.62),
+                    color: scheme.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -594,18 +630,15 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
     required List<Widget> children,
   }) {
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: scheme.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.35),
-        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.4)),
         boxShadow: [
           BoxShadow(
-            color: scheme.shadow.withValues(alpha: 0.025),
-            blurRadius: 12,
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 14,
             offset: const Offset(0, 4),
           ),
         ],
@@ -615,16 +648,8 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
         children: [
           Row(
             children: [
-              Container(
-                height: 40,
-                width: 40,
-                decoration: BoxDecoration(
-                  color: scheme.primary.withValues(alpha: 0.07),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, size: 20, color: scheme.primary),
-              ),
-              11.horizontalSpace,
+              Icon(icon, size: 22, color: scheme.primary),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -632,18 +657,14 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
                     Text(
                       title,
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
-                    2.verticalSpace,
                     Text(
                       subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        fontSize: 9.5,
-                        color: scheme.onSurfaceVariant.withValues(alpha: 0.58),
+                        fontSize: 11,
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -651,13 +672,156 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
               ),
             ],
           ),
-          12.verticalSpace,
+          const SizedBox(height: 14),
           Divider(
             height: 1,
-            color: scheme.outlineVariant.withValues(alpha: 0.25),
+            color: scheme.outlineVariant.withValues(alpha: 0.3),
           ),
-          6.verticalSpace,
+          const SizedBox(height: 16),
           ...children,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTopLabelInput({
+    required String label,
+    required TextEditingController controller,
+    String? hintText,
+    bool obscureText = false,
+    TextInputType? keyboardType,
+    List<TextInputFormatter>? inputFormatters,
+    String? Function(String?)? validator,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: scheme.onSurface,
+            ),
+          ),
+          const SizedBox(height: 6),
+          TextFormField(
+            controller: controller,
+            obscureText: obscureText,
+            keyboardType: keyboardType,
+            inputFormatters: inputFormatters,
+            validator: validator,
+            style: const TextStyle(fontSize: 14),
+            decoration: InputDecoration(
+              hintText: hintText,
+              hintStyle: TextStyle(
+                color: scheme.onSurfaceVariant.withValues(alpha: 0.5),
+                fontSize: 13,
+              ),
+              filled: true,
+              fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.3),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 12,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: scheme.outlineVariant.withValues(alpha: 0.6),
+                ),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: scheme.outlineVariant.withValues(alpha: 0.5),
+                ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: scheme.primary, width: 1.5),
+              ),
+              errorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: scheme.error),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTopLabelDropdown<T>({
+    required String label,
+    required T? value,
+    required List<T> items,
+    required ValueChanged<T?> onChanged,
+    required Widget Function(T) itemBuilder,
+    String? hintText,
+    String? Function(T?)? validator,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: scheme.onSurface,
+            ),
+          ),
+          const SizedBox(height: 6),
+          DropdownButtonFormField<T>(
+            initialValue: value,
+            validator: validator,
+            onChanged: onChanged,
+            decoration: InputDecoration(
+              hintText: hintText,
+              hintStyle: TextStyle(
+                color: scheme.onSurfaceVariant.withValues(alpha: 0.5),
+                fontSize: 13,
+              ),
+              filled: true,
+              fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.3),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 12,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: scheme.outlineVariant.withValues(alpha: 0.6),
+                ),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: scheme.outlineVariant.withValues(alpha: 0.5),
+                ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: scheme.primary, width: 1.5),
+              ),
+            ),
+            items: items
+                .map(
+                  (item) => DropdownMenuItem<T>(
+                    value: item,
+                    child: itemBuilder(item),
+                  ),
+                )
+                .toList(),
+          ),
         ],
       ),
     );
@@ -668,28 +832,46 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
       return Row(
         children: [
           Expanded(
-            child: button(
-              onPressed: _isSaving ? null : () => _saveDevice(),
-              buttonName: TextConstants.edit_device_form_title,
+            child: AppButton(
+              text: 'Delete',
+              icon: Icons.delete_outline,
+              style: AppButtonStyle.outlined,
+              height: 50,
+              borderRadius: 12,
+              fontWeight: FontWeight.w700,
+              fontSize: 14,
+              foregroundColor: scheme.error,
+              backgroundColor: scheme.error,
+              onPressed: _isSaving ? null : () => _deleteDevice(),
             ),
           ),
-          10.horizontalSpace,
+          const SizedBox(width: 12),
           Expanded(
-            child: button(
-              onPressed: _isSaving ? null : () => _deleteDevice(),
-              buttonName: TextConstants.delete_device_form_title,
+            flex: 2,
+            child: AppButton(
+              text: 'Save Changes',
+              icon: Icons.check_circle_outline,
+              height: 50,
+              borderRadius: 12,
+              fontWeight: FontWeight.w700,
+              fontSize: 14,
+              isLoading: _isSaving,
+              onPressed: () => _saveDevice(),
             ),
           ),
         ],
       );
     }
 
-    return SizedBox(
-      width: double.infinity,
-      child: button(
-        onPressed: _isSaving ? null : () => _saveDevice(),
-        buttonName: TextConstants.add_device_form_title,
-      ),
+    return AppButton(
+      text: 'Add Device',
+      icon: Icons.add_rounded,
+      height: 50,
+      borderRadius: 12,
+      fontWeight: FontWeight.w700,
+      fontSize: 14,
+      isLoading: _isSaving,
+      onPressed: () => _saveDevice(),
     );
   }
 
@@ -697,52 +879,26 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
     return Positioned.fill(
       child: AbsorbPointer(
         child: Container(
-          color: Colors.black.withValues(alpha: 0.28),
+          color: Colors.black.withValues(alpha: 0.35),
           alignment: Alignment.center,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
+            padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
               color: scheme.surface,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: scheme.outlineVariant.withValues(alpha: 0.35),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.12),
-                  blurRadius: 24,
-                  offset: const Offset(0, 8),
-                ),
-              ],
+              borderRadius: BorderRadius.circular(16),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                SizedBox(
-                  height: 34,
-                  width: 34,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.5,
-                    color: scheme.primary,
-                  ),
-                ),
-                12.verticalSpace,
+                CircularProgressIndicator(color: scheme.primary),
+                const SizedBox(height: 16),
                 Text(
                   isSyncing
-                      ? 'Updating Protection Mode...'
+                      ? 'Syncing Protection Mode...'
                       : widget.isEdit
-                      ? 'Updating device...'
-                      : 'Adding device...',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800),
-                ),
-                4.verticalSpace,
-                Text(
-                  isSyncing ? 'Waiting for panel confirmation' : 'Please wait',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant.withValues(alpha: 0.58),
-                  ),
+                      ? 'Updating Device...'
+                      : 'Saving Device...',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ],
             ),

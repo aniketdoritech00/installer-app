@@ -2,7 +2,6 @@ import 'package:di_cqur/model/common_model.dart';
 import 'package:intl/intl.dart';
 import 'app_exports.dart';
 import '../db/db_model/device_status_model.dart';
-import 'country_code_cleaner.dart';
 
 class AppUtils {
   AppUtils._();
@@ -138,10 +137,12 @@ class AppUtils {
 
     debugPrint('Status for view => $value');
 
-    if (value.contains('DISARMED') || value.contains('DISARM')) {
+    if (value.contains('DISARMED') ||
+        value.contains('DISARM') ||
+        value.contains('RESET')) {
       return SystemStatusInfo(
         label: 'Disarmed',
-        color: Colors.green,
+        color: Colors.red,
         icon: Icons.lock_open_rounded,
         description: 'System is disarmed',
       );
@@ -150,7 +151,7 @@ class AppUtils {
     if (value.contains('ARMED') || value.contains('ARM')) {
       return SystemStatusInfo(
         label: 'Armed',
-        color: Colors.red,
+        color: Colors.green,
         icon: Icons.lock_rounded,
         description: 'System is armed',
       );
@@ -162,15 +163,6 @@ class AppUtils {
         color: Colors.deepOrange,
         icon: Icons.warning_rounded,
         description: 'Emergency triggered',
-      );
-    }
-
-    if (value.contains('RESET')) {
-      return SystemStatusInfo(
-        label: 'Reset',
-        color: Colors.blue,
-        icon: Icons.restart_alt_rounded,
-        description: 'System reset recently',
       );
     }
 
@@ -253,10 +245,27 @@ class AppUtils {
 
     if (mobile.startsWith('+91')) {
       mobile = mobile.substring(3);
-    } else if (mobile.startsWith('91') && mobile.length == 12) {
+    } else if (mobile.startsWith('91') && mobile.length >= 12) {
       mobile = mobile.substring(2);
     }
 
     return mobile;
+  }
+
+  static String cleanPhoneNumber(String? raw) {
+    if (raw == null || raw.trim().isEmpty) {
+      return '';
+    }
+
+    final digits = raw.replaceAll(RegExp(r'\D'), '');
+
+    if (digits.length > 10 && digits.startsWith('91')) {
+      final stripped = digits.substring(2);
+      if (stripped.length >= 10) {
+        return stripped;
+      }
+    }
+
+    return digits;
   }
 }

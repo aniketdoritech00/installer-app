@@ -684,54 +684,15 @@ class _SendSystemMessagePageState extends State<SendSystemMessagePage> {
                               12.verticalSpace,
 
                               // Send Button
-                              SizedBox(
-                                width: double.infinity,
+                              AppButton(
+                                text: "SEND MESSAGE",
+                                icon: Icons.send_rounded,
+                                isLoading: isLoading,
+                                onPressed: _sendAlertMessage,
                                 height: 56,
-                                child: ElevatedButton(
-                                  onPressed: isLoading
-                                      ? null
-                                      : _sendAlertMessage,
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: colorScheme.primary,
-                                    foregroundColor: Colors.white,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
-                                    elevation: 2,
-                                  ),
-                                  child: isLoading
-                                      ? Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                          children: [
-                                            SizedBox(
-                                              width: 24,
-                                              height: 24,
-                                              child: CircularProgressIndicator(
-                                                color: Colors.white,
-                                                strokeWidth: 2,
-                                              ),
-                                            ),
-                                            10.horizontalSpace,
-                                            Text("Sending Alert..."),
-                                          ],
-                                        )
-                                      : Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                          children: [
-                                            Icon(Icons.send_rounded),
-                                            10.horizontalSpace,
-                                            Text(
-                                              "SEND MESSAGE",
-                                              style: TextStyle(
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                ),
+                                borderRadius: 16,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
                               ),
                               16.verticalSpace,
 

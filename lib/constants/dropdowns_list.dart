@@ -1,3 +1,6 @@
+import 'package:di_cqur/model/common_model.dart';
+import 'package:di_cqur/utils/app_exports.dart';
+
 class DropdownsList {
   static const List<String> numberOfZones = ["8", "16", "24", "32", "40"];
 
@@ -15,11 +18,10 @@ class DropdownsList {
   // ];
 
   static final List<int> panelUserCodes = List.generate(10, (index) => index);
-  static const List<String> fireGuardOptions = [
-    "Select Device Type",
-    "Fire Guard",
-    "Guard NG (GSM)",
-    "Guard NG (IP)",
+  static const List<PanelTypeInfo> fireGuardOptions = [
+    PanelTypeInfo(label: "Select Device Type", icon: "select_type"),
+    PanelTypeInfo(label: "Guard NG (GSM)", icon: AppAssets.guardNgLogo),
+    PanelTypeInfo(label: "Guard NG (IP)", icon: AppAssets.guardNgLogo),
     // "ETL",
     // "Auto Dialer",
     // "Others",

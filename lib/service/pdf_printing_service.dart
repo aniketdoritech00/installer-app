@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:di_cqur/constants/app_assets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
@@ -33,11 +34,11 @@ Future<void> generatePdf(
   BuildContext context,
   List<AlertReportModel> reports,
 ) async {
-  final logoImage = await loadLogo();
+  final logoImage = await loadLogo(assetPath: AppAssets.appBarLogo);
   final pdf = pw.Document();
 
   // Load banner image
-  final banner = await rootBundle.load('assets/images/report_pdf_banner.png');
+  final banner = await rootBundle.load(AppAssets.appSloganBanner);
   final bannerBytes = banner.buffer.asUint8List();
 
   pdf.addPage(

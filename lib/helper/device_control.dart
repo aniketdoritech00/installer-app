@@ -54,7 +54,7 @@ class DeviceControl {
       isArmedDisarmedMsg = true;
     }
 
-    if (upperBody.contains("DISARMED") &&
+    if ((upperBody.contains("DISARMED") || upperBody.contains("RESET")) &&
         !upperBody.contains("WIRED") &&
         !upperBody.contains("RF")) {
       newIsArmed = false;

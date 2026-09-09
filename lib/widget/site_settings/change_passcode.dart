@@ -921,58 +921,14 @@ class _ChangePasscodePageState extends State<ChangePasscodePage>
         ? theme.colorScheme.error
         : theme.colorScheme.primary;
 
-    return SizedBox(
-      width: double.infinity,
+    return AppButton(
+      text: text,
+      onPressed: enabled ? _changePasscode : null,
+      isLoading: busy,
+      backgroundColor: bg,
       height: 54,
-      child: ElevatedButton(
-        onPressed: enabled ? _changePasscode : null,
-        style: ElevatedButton.styleFrom(
-          elevation: 0,
-          backgroundColor: bg,
-          disabledBackgroundColor: bg.commonOpacity(.35),
-          disabledForegroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-        ),
-        child: busy
-            ? Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.2,
-                      color: Colors.white,
-                    ),
-                  ),
-                  10.horizontalSpace,
-                  Text(
-                    text,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              )
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, color: Colors.white),
-                  const SizedBox(width: 8),
-                  Text(
-                    text,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-      ),
+      borderRadius: 16,
+      icon: busy ? null : icon,
     );
   }
 }

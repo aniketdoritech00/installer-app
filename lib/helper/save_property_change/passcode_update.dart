@@ -6,13 +6,12 @@ import 'package:di_cqur/db/db_model/settings_model/zone_master_model.dart';
 import 'package:di_cqur/repository/site_repo.dart';
 import 'package:di_cqur/repository/zone_label_repo.dart';
 import 'package:di_cqur/shared_preference/passcode_prefs.dart';
-
-import '../../utils/country_code_cleaner.dart';
+import 'package:di_cqur/utils/app_utils.dart';
 
 class PasscodeUpdate {
   Future<void> updatePasscode(String body, String phone) async {
     print("Calsed inside update Passcode changed by $phone");
-    final sender = cleanPhoneNumber(phone);
+    final sender = AppUtils.cleanPhoneNumber(phone);
     final String? passcode = await PasscodeService().getPasscode(sender);
     if (passcode != null) {
       print("Calsed inside update Passcode changed by $phone");
@@ -30,7 +29,7 @@ class ConfigurationUpdate {
     try {
       print("Called inside updatePasscode by $phone");
 
-      final sender = cleanPhoneNumber(phone);
+      final sender = AppUtils.cleanPhoneNumber(phone);
 
       // 🔹 NEW: Try to get PENDING passcode first
       String? passcode = await AppPreferences.getPendingPasscode(sender);
@@ -84,7 +83,7 @@ class ConfigurationUpdate {
       print("Updating zone labels for $phone");
       print("Body => $body");
 
-      final sender = cleanPhoneNumber(phone);
+      final sender = AppUtils.cleanPhoneNumber(phone);
       final site = await SiteRepository().getByPhone(sender);
       if (site == null || site.id == null) {
         print("Site not found for $sender");

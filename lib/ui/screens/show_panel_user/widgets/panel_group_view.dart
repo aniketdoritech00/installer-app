@@ -22,6 +22,7 @@ class PanelGroupView extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final highlightColor = const Color(0xFF10B981); // Emerald Green
+    final scheme = theme.colorScheme;
 
     return Padding(
       padding: 16.horizontal,
@@ -29,14 +30,12 @@ class PanelGroupView extends StatelessWidget {
         duration: const Duration(milliseconds: 350),
         curve: Curves.easeInOut,
         decoration: BoxDecoration(
-          color: isHighlighted
-              ? highlightColor.withAlpha(20)
-              : theme.colorScheme.surface,
+          color: isHighlighted ? highlightColor.withAlpha(20) : scheme.surface,
           borderRadius: BorderRadius.circular(22),
           border: Border.all(
             color: isHighlighted
                 ? highlightColor
-                : theme.colorScheme.outline.commonOpacity(.15),
+                : scheme.outline.commonOpacity(.15),
             width: isHighlighted ? 2.0 : 1.0,
           ),
           boxShadow: isHighlighted
@@ -68,10 +67,7 @@ class PanelGroupView extends StatelessWidget {
                       gradient: LinearGradient(
                         colors: isHighlighted
                             ? [highlightColor, highlightColor.withAlpha(180)]
-                            : [
-                                theme.colorScheme.primary,
-                                theme.colorScheme.primaryContainer,
-                              ],
+                            : [scheme.primary, scheme.primaryContainer],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
@@ -129,7 +125,7 @@ class PanelGroupView extends StatelessWidget {
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: isHighlighted
                                 ? highlightColor
-                                : theme.colorScheme.onSurfaceVariant,
+                                : scheme.onSurfaceVariant,
                             fontWeight: isHighlighted
                                 ? FontWeight.w600
                                 : FontWeight.normal,

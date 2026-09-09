@@ -88,18 +88,21 @@ Future<List<ZoneSetting>?> showZoneSettingBottomSheet({
                 Row(
                   children: [
                     Expanded(
-                      child: OutlinedButton(
-                        onPressed: () =>
-                            Navigator.pop(context),
-                        child: const Text('Cancel'),
+                      child: AppButton(
+                        text: 'Cancel',
+                        style: AppButtonStyle.outlined,
+                        height: 50,
+                        borderRadius: 14,
+                        onPressed: () => Navigator.pop(context),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: ElevatedButton(
-                        onPressed: () =>
-                            Navigator.pop(context, localZones),
-                        child: const Text('Save'),
+                      child: AppButton(
+                        text: 'Save',
+                        height: 50,
+                        borderRadius: 14,
+                        onPressed: () => Navigator.pop(context, localZones),
                       ),
                     ),
                   ],

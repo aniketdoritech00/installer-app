@@ -556,56 +556,13 @@ class _PenalUserScreenState extends State<PenalUserScreen> {
   }
 
   Widget _buildGlassSaveButton(ColorScheme scheme) {
-    return SizedBox(
+    return AppButton(
+      text: 'Save Users',
+      icon: Icons.check_rounded,
+      onPressed: _submitUsers,
+      isLoading: _isSaving,
       height: 52,
-      child: ElevatedButton(
-        onPressed: _isSaving ? null : _submitUsers,
-        style: ElevatedButton.styleFrom(
-          elevation: 0,
-          backgroundColor: scheme.primary.withValues(alpha: 0.92),
-          foregroundColor: scheme.onPrimary,
-          disabledBackgroundColor: scheme.primary.withValues(alpha: 0.45),
-          disabledForegroundColor: scheme.onPrimary.withValues(alpha: 0.70),
-          padding: const EdgeInsets.symmetric(horizontal: 18),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-        ),
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 220),
-          transitionBuilder: (child, animation) {
-            return FadeTransition(
-              opacity: animation,
-              child: ScaleTransition(scale: animation, child: child),
-            );
-          },
-          child: _isSaving
-              ? const SizedBox(
-                  key: ValueKey('loading'),
-                  height: 21,
-                  width: 21,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.3,
-                    color: Colors.white,
-                  ),
-                )
-              : const Row(
-                  key: ValueKey('save'),
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.check_rounded, size: 21),
-                    SizedBox(width: 7),
-                    Text(
-                      'Save Users',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-        ),
-      ),
+      borderRadius: 16,
     );
   }
 }

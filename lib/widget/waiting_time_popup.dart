@@ -47,7 +47,12 @@ Future<void> showWaitingTimeDialog(BuildContext context) async {
                 onPressed: () => Navigator.pop(context),
                 child: const Text("Cancel"),
               ),
-              ElevatedButton(
+              AppButton(
+                text: "Save",
+                height: 48,
+                width: 100,
+                borderRadius: 12,
+                fontSize: 14,
                 onPressed: () async {
                   await prefs.saveWaitingTime(selectedValue);
 
@@ -63,7 +68,6 @@ Future<void> showWaitingTimeDialog(BuildContext context) async {
                     );
                   }
                 },
-                child: const Text("Save"),
               ),
             ],
           );
@@ -107,7 +111,12 @@ Future<void> showWaitingTimeDialogFreeText(BuildContext context) async {
               style: TextStyle(color: theme.colorScheme.error),
             ),
           ),
-          ElevatedButton(
+          AppButton(
+            text: 'Save',
+            height: 48,
+            width: 100,
+            borderRadius: 12,
+            fontSize: 14,
             onPressed: () async {
               final value = controller.text.trim();
 
@@ -125,7 +134,6 @@ Future<void> showWaitingTimeDialogFreeText(BuildContext context) async {
                 );
               }
             },
-            child: const Text('Save'),
           ),
         ],
       );

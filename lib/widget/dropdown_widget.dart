@@ -1,52 +1,91 @@
+import 'package:di_cqur/utils/app_exports.dart';
 import 'package:di_cqur/widget/headings.dart';
-import 'package:flutter/material.dart';
 
 Widget dropdownRow<T>({
   required String label,
-   T? value,
-  String? hint= "Select",
   required List<T> options,
-  bool isCom = false,
   required ValueChanged<T?> onChanged,
+  T? value,
+  String hint = 'Select',
+  bool isCom = false,
+  String Function(T item)? itemLabel,
+  Widget Function(T item)? customItem,
   String? Function(T?)? validator,
+  double labelWidth = 100,
+  double verticalPadding = 8,
+  double spacing = 12,
+  double borderRadius = 8,
+  double menuMaxHeight = 250,
+  bool enabled = true,
 }) {
   return Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8),
+    padding: EdgeInsets.symmetric(vertical: verticalPadding),
     child: Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        if (isCom) ...[
-          headingWidget(heading: label),
-        ] else ...[
+        if (isCom)
+          headingWidget(heading: label)
+        else
           SizedBox(
-            width: 100,
+            width: labelWidth,
             child: Text(
               label,
-              style: const TextStyle(fontWeight: FontWeight.bold),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
           ),
-        ],
 
-        const SizedBox(width: 12),
+        SizedBox(width: spacing),
+
         Expanded(
           child: DropdownButtonFormField<T>(
             value: value,
-            hint: Text("$hint $label"),
-            isExpanded: true, // IMPORTANT
-            menuMaxHeight: 250,
+            isExpanded: true,
+            menuMaxHeight: menuMaxHeight,
+            onChanged: enabled ? onChanged : null,
+            validator: validator,
+
+            hint: Text(
+              '$hint $label',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+
             items: options
                 .map(
                   (item) => DropdownMenuItem<T>(
                     value: item,
-                    child: Text(item.toString()),
+                    child: customItem?.call(item) ??
+                        Text(
+                          itemLabel?.call(item) ?? item.toString(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                   ),
                 )
                 .toList(),
-            onChanged: onChanged,
-            validator: validator,
+
             decoration: InputDecoration(
               isDense: true,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 12,
+              ),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(borderRadius),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(borderRadius),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(borderRadius),
+              ),
+              errorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(borderRadius),
+              ),
+              focusedErrorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(borderRadius),
               ),
             ),
           ),
@@ -55,40 +94,3 @@ Widget dropdownRow<T>({
     ),
   );
 }
-
-// import 'package:dropdown_button2/dropdown_button2.dart';
-// import 'package:flutter/material.dart';
-//
-// Expanded(
-// child: DropdownButtonFormField2<T>(
-// value: value,
-// isExpanded: true,
-// items: options.map(
-// (item) => DropdownMenuItem<T>(
-// value: item,
-// child: Text(
-// item.toString(),
-// maxLines: 1,
-// overflow: TextOverflow.ellipsis,
-// ),
-// ),
-// ).toList(),
-// onChanged: onChanged,
-// decoration: InputDecoration(
-// isDense: true,
-// contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-// border: OutlineInputBorder(
-// borderRadius: BorderRadius.circular(8),
-// ),
-// ),
-// dropdownStyleData: DropdownStyleData(
-// maxHeight: 250,
-// decoration: BoxDecoration(
-// borderRadius: BorderRadius.circular(8),
-// ),
-// ),
-// menuItemStyleData: const MenuItemStyleData(
-// height: 45,
-// ),
-// ),
-// ),

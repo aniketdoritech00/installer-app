@@ -33,7 +33,8 @@ Future<void> processIncomingSms(
   final type = detectSmsCategory(clean);
   print("Type of message detected: $type from $sender");
 
-  final bool isActionResponse = (type == SmsCategory.systemStatus ||
+  final bool isActionResponse =
+      (type == SmsCategory.systemStatus ||
       type == SmsCategory.configurationChange ||
       type == SmsCategory.alarmEvent);
 

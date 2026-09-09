@@ -512,37 +512,15 @@ class _UserFormPageState extends State<UserFormPage> {
   }
 
   Widget _buildActionButton(ColorScheme scheme) {
-    return SizedBox(
-      width: double.infinity,
+    return AppButton(
+      text: isEdit ? 'Update User' : 'Register User',
+      icon: isEdit ? Icons.save_rounded : Icons.person_add_alt_1_rounded,
+      onPressed: _submit,
+      isLoading: _isSaving,
       height: 52,
-      child: ElevatedButton(
-        onPressed: _isSaving ? null : _submit,
-        style: ElevatedButton.styleFrom(
-          elevation: 0,
-          backgroundColor: scheme.primary,
-          foregroundColor: scheme.onPrimary,
-          disabledBackgroundColor: scheme.primary.withValues(alpha: 0.45),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              isEdit ? Icons.save_rounded : Icons.person_add_alt_1_rounded,
-              size: 19,
-            ),
-
-            8.horizontalSpace,
-
-            Text(
-              isEdit ? 'Update User' : 'Register User',
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
-            ),
-          ],
-        ),
-      ),
+      borderRadius: 14,
+      fontSize: 13,
+      fontWeight: FontWeight.w800,
     );
   }
 

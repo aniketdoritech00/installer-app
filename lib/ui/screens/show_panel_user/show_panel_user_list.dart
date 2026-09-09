@@ -242,6 +242,7 @@ class _ShowPanelUserListState extends State<ShowPanelUserList>
             child: Row(
               children: [
                 Expanded(
+                  flex: 5,
                   child: Container(
                     height: 50,
                     decoration: BoxDecoration(
@@ -297,18 +298,16 @@ class _ShowPanelUserListState extends State<ShowPanelUserList>
                   ),
                 ),
                 10.horizontalSpace,
-                FilledButton.tonalIcon(
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.all(16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
-                    ),
+                Expanded(
+                  flex: 2,
+                  child: AppButton(
+                    text: 'Fetch',
+                    height: 50,
+                    icon: Icons.download_rounded,
+                    onPressed: () {
+                      _showFetchDialog(fetchAll: false, panelId: selectedGroup);
+                    },
                   ),
-                  onPressed: () {
-                    _showFetchDialog(fetchAll: false, panelId: selectedGroup);
-                  },
-                  icon: const Icon(Icons.download_rounded),
-                  label: const Text("Fetch"),
                 ),
               ],
             ),

@@ -347,16 +347,13 @@ class _AuditLogsPageState extends State<AuditLogsPage> {
             ),
           ),
           const SizedBox(height: 24),
-          ElevatedButton(
+          AppButton(
+            text: 'Retry',
+            width: 120,
+            height: 48,
+            borderRadius: 12,
+            fontSize: 14,
             onPressed: () => context.read<AuditLogCubit>().loadLogs(),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: theme.primaryColor,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            child: const Text('Retry'),
           ),
         ],
       ),

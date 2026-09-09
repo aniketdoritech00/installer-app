@@ -4,7 +4,6 @@ import 'package:di_cqur/ui/screens/health_details/widgets/build_empty_card.dart'
 import 'package:di_cqur/ui/screens/health_details/widgets/health_overview_widget.dart';
 import 'package:di_cqur/ui/screens/health_details/widgets/zone_items.dart';
 import 'package:di_cqur/utils/app_exports.dart';
-import 'package:di_cqur/utils/country_code_cleaner.dart';
 import 'package:di_cqur/widget/overlay_transparent.dart';
 import '../../../../cubits/controls/controls_cubit.dart';
 import '../../../../cubits/device_status/device_status_cubit.dart';
@@ -214,10 +213,12 @@ class _HealthDetailsState extends State<HealthDetails> {
       return widget.device;
     }
 
-    final cleanedPhone = cleanPhoneNumber(widget.phoneNo);
+    final cleanedPhone = AppUtils.cleanPhoneNumber(widget.phoneNo);
 
     final matches = state.list
-        .where((status) => cleanPhoneNumber(status.phoneNo) == cleanedPhone)
+        .where(
+          (status) => AppUtils.cleanPhoneNumber(status.phoneNo) == cleanedPhone,
+        )
         .toList();
 
     if (matches.isEmpty) {
@@ -325,43 +326,16 @@ class _HealthDetailsState extends State<HealthDetails> {
             ),
           ),
           8.horizontalSpace,
-          SizedBox(
+          AppButton(
+            text: 'Get Health',
+            icon: Icons.refresh_rounded,
+            onPressed: _refreshHealth,
+            isLoading: _receiving,
+            width: 130,
             height: 40,
-            child: FilledButton(
-              onPressed: _receiving ? null : _refreshHealth,
-              style: FilledButton.styleFrom(
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 180),
-                child: _receiving
-                    ? const SizedBox(
-                        key: ValueKey('loading'),
-                        height: 18,
-                        width: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Row(
-                        key: ValueKey('getHealth'),
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.refresh_rounded, size: 17),
-                          5.horizontalSpace,
-                          Text(
-                            'Get Health',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-              ),
-            ),
+            borderRadius: 12,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
           ),
         ],
       ),

@@ -5,7 +5,7 @@ import 'package:di_cqur/ui/screens/health_details/health_details.dart';
 import 'package:di_cqur/utils/app_exports.dart';
 import 'package:di_cqur/utils/ui_extensions.dart';
 
-class SiteDetailsCard extends StatelessWidget {
+class SiteDetailsCard extends StatefulWidget {
   final ColorScheme colors;
   final SiteMasterModel site;
   final String deviceName;
@@ -22,141 +22,222 @@ class SiteDetailsCard extends StatelessWidget {
   });
 
   @override
+  State<SiteDetailsCard> createState() => _SiteDetailsCardState();
+}
+
+class _SiteDetailsCardState extends State<SiteDetailsCard>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _scaleAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      duration: const Duration(milliseconds: 120),
+      vsync: this,
+    );
+    _scaleAnimation = Tween<double>(
+      begin: 1.0,
+      end: 0.98,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final status = deviceStatus ?? DeviceStatus.empty();
+    final status = widget.deviceStatus ?? DeviceStatus.empty();
     final deviceHealth = AppUtils.getDeviceStatusInfo(status);
     final dateTime = AppUtils.formatDateTimeSeparate(status.receivedAt);
     final info = AppUtils.getSystemStatusInfo(status.systemStatus);
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: () {
-          HapticFeedback.selectionClick();
-          Navigator.push(
-            context,
-            PageTransition(
-              type: PageTransitionType.rightToLeft,
-              child: HealthDetails(
-                device: status,
-                noOfZones: site.numberOfZone,
-                siteName: site.siteName,
-                phoneNo: site.simNumber,
-                userId: 0,
-              ),
-            ),
-          );
 
-          // Add navigation here when required.
-        },
+    // Dynamic status accent color instead of hardcoded green
+    final statusColor = info.color;
 
+    return GestureDetector(
+      onTapDown: (_) => _controller.forward(),
+      onTapUp: (_) => _controller.reverse(),
+      onTapCancel: () => _controller.reverse(),
+      child: ScaleTransition(
+        scale: _scaleAnimation,
         child: Container(
           width: double.infinity,
           decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: colors.outlineVariant.commonOpacity(0.3)),
+            color: widget.colors.surface,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: widget.colors.outlineVariant.commonOpacity(0.2),
+              width: 1,
+            ),
             boxShadow: [
               BoxShadow(
-                color: colors.shadow.commonOpacity(0.05),
+                color: widget.colors.shadow.commonOpacity(0.04),
+                blurRadius: 24,
+                spreadRadius: 0,
+                offset: const Offset(0, 8),
+              ),
+              BoxShadow(
+                color: statusColor.commonOpacity(0.06),
                 blurRadius: 16,
-                offset: const Offset(0, 6),
+                spreadRadius: -4,
+                offset: const Offset(0, 4),
               ),
             ],
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(18),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Container(width: 5, color: const Color(0xFF10B981)),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  deviceName,
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                    color: colors.onSurface,
-                                    letterSpacing: -0.3,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.all(2),
-                                decoration: BoxDecoration(
-                                  color: colors.onSurfaceVariant.commonOpacity(
-                                    0.05,
-                                  ),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Icon(
-                                  Icons.chevron_right_rounded,
-                                  size: 18,
-                                  color: colors.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                          12.verticalSpace,
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              _buildBadge(info.label, info.icon, info.color),
-                              _buildBadge(
-                                deviceHealth.label,
-                                deviceHealth.icon,
-                                deviceHealth.color,
-                              ),
-                            ],
-                          ),
-                          14.verticalSpace,
-                          context.divider(opacity: 0.35),
-                          10.verticalSpace,
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.schedule_rounded,
-                                size: 13,
-                                color: colors.onSurfaceVariant.commonOpacity(
-                                  0.7,
-                                ),
-                              ),
-                              6.horizontalSpace,
-                              Expanded(
-                                child: Text(
-                                  status.receivedAt == "NA" ||
-                                          status.receivedAt.isEmpty
-                                      ? "No data received"
-                                      : "Updated: ${AppUtils.formatDateOnly(dateTime['date'] ?? '')} at ${dateTime['time'] ?? ''}",
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w500,
-                                    color: colors.onSurfaceVariant
-                                        .commonOpacity(0.8),
-                                    letterSpacing: -0.1,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
+            borderRadius: BorderRadius.circular(22),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                splashColor: statusColor.commonOpacity(0.08),
+                highlightColor: statusColor.commonOpacity(0.04),
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  Navigator.push(
+                    context,
+                    PageTransition(
+                      type: PageTransitionType.rightToLeft,
+                      child: HealthDetails(
+                        device: status,
+                        noOfZones: widget.site.numberOfZone,
+                        siteName: widget.site.siteName,
+                        phoneNo: widget.site.simNumber,
+                        userId: 0,
                       ),
                     ),
+                  );
+                },
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Modern Dynamic Left Status Pillar
+                      Container(
+                        width: 6,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              statusColor,
+                              statusColor.commonOpacity(0.5),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 16,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              // Header Row
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      widget.deviceName,
+                                      style: TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w700,
+                                        color: widget.colors.onSurface,
+                                        letterSpacing: -0.4,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  8.horizontalSpace,
+                                  Container(
+                                    width: 28,
+                                    height: 28,
+                                    decoration: BoxDecoration(
+                                      color: widget.colors.onSurfaceVariant
+                                          .commonOpacity(0.06),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      Icons.arrow_forward_ios_rounded,
+                                      size: 12,
+                                      color: widget.colors.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              12.verticalSpace,
+
+                              // Status Badges
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  _buildModernBadge(
+                                    info.label,
+                                    info.icon,
+                                    info.color,
+                                  ),
+                                  _buildModernBadge(
+                                    deviceHealth.label,
+                                    deviceHealth.icon,
+                                    deviceHealth.color,
+                                  ),
+                                ],
+                              ),
+                              14.verticalSpace,
+
+                              // Separator
+                              context.divider(
+                                height: 1,
+                                thickness: 1,
+                                opacity: 0.2,
+                              ),
+
+                              12.verticalSpace,
+
+                              // Footer / Timestamp
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.history_rounded,
+                                    size: 14,
+                                    color: widget.colors.onSurfaceVariant
+                                        .commonOpacity(0.6),
+                                  ),
+                                  6.horizontalSpace,
+                                  Expanded(
+                                    child: Text(
+                                      status.receivedAt == "NA" ||
+                                              status.receivedAt.isEmpty
+                                          ? "No data received"
+                                          : "Updated ${AppDateTimeUtils.formatRelative(status.receivedAt)}",
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w500,
+                                        color: widget.colors.onSurfaceVariant
+                                            .commonOpacity(0.7),
+                                        letterSpacing: -0.2,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
@@ -165,26 +246,26 @@ class SiteDetailsCard extends StatelessWidget {
     );
   }
 
-  Widget _buildBadge(String label, IconData icon, Color color) {
+  Widget _buildModernBadge(String label, IconData icon, Color color) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: color.commonOpacity(0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.commonOpacity(0.2)),
+        color: color.commonOpacity(0.08),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: color.commonOpacity(0.18), width: 1),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: color),
-          const SizedBox(width: 6),
+          Icon(icon, size: 13, color: color),
+          5.horizontalSpace,
           Text(
             label,
             style: TextStyle(
               color: color,
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 0.3,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.1,
             ),
           ),
         ],

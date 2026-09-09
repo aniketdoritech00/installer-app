@@ -1,5 +1,6 @@
 import 'package:di_cqur/cubits/zone_label/zone_label_cubit.dart';
 import 'package:di_cqur/db/db_model/settings_model/zone_master_model.dart';
+import 'package:di_cqur/helper/device_control.dart';
 import 'package:di_cqur/repository/site_repo.dart';
 import 'package:di_cqur/repository/zone_label_repo.dart';
 import 'package:di_cqur/shared_preference/app_preferences.dart';
@@ -117,7 +118,8 @@ class StatusSaveHelper {
           // Dynamically add new zones for unmatched alarm tokens
           int nextIndex = 1;
           if (zones.isNotEmpty) {
-            nextIndex = zones
+            nextIndex =
+                zones
                     .map((e) => e.zoneIndex ?? 0)
                     .reduce((a, b) => a > b ? a : b) +
                 1;
@@ -177,7 +179,15 @@ class StatusSaveHelper {
 
       if (controlCubit != null) {
         print("Updating ControlCubit status for toggle visibility");
-        await controlCubit.loadStatus(phoneNo: phone, body: body);
+        // Use DeviceControl to ensure isArmDisarm preference and state is updated correctly
+        final statusMsg = deviceStatus.systemStatus.isNotEmpty
+            ? deviceStatus.systemStatus
+            : body;
+        DeviceControl().deviceControlFun(
+          statusMsg,
+          phone,
+          controlCubit: controlCubit,
+        );
       } else {
         print(" Cubit/ControlCubit is null (probably background SMS)");
       }
@@ -187,25 +197,3 @@ class StatusSaveHelper {
     }
   }
 }
-
-// class StatusSaveHelper {
-//   final DeviceStatusRepository repo = DeviceStatusRepository();
-//
-//   Future<void> healthStatus(
-//     String body,
-//     String phone, {
-//     DeviceStatusCubit? cubit,
-//   }) async {
-//     print("Save sms helth called inside health statsuss sms");
-//     final deviceStatus = parseSmsResponse(
-//       1,
-//       phone,
-//       body ?? '', // adjust field name
-//     );
-//
-//     await repo.insert(deviceStatus);
-//     if (cubit != null) {
-//       await cubit.loadAll();
-//     }
-//   }
-// }

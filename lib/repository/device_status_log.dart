@@ -1,4 +1,4 @@
-import 'package:di_cqur/utils/country_code_cleaner.dart';
+import 'package:di_cqur/utils/app_utils.dart';
 import 'package:sqflite/sqflite.dart';
 import '../db/db_helper/helper.dart';
 import '../db/db_model/device_status_model.dart';
@@ -23,7 +23,7 @@ class DeviceStatusRepository {
   }) async {
     final db = await AppDatabase.instance.database;
 
-    final searchPhone = cleanPhoneNumber(phoneNo);
+    final searchPhone = AppUtils.cleanPhoneNumber(phoneNo);
 
     if (searchPhone.isEmpty) {
       print('[DeviceStatusRepo] Invalid phone: $phoneNo');
@@ -33,7 +33,7 @@ class DeviceStatusRepository {
     final rows = await db.query(tableName, orderBy: 'received_at DESC');
 
     for (final row in rows) {
-      final dbPhone = cleanPhoneNumber(row['phone_no']?.toString());
+      final dbPhone = AppUtils.cleanPhoneNumber(row['phone_no']?.toString());
 
       if (dbPhone != searchPhone) {
         continue;
@@ -66,7 +66,9 @@ class DeviceStatusRepository {
       return count;
     }
 
-    print('[DeviceStatusRepo] No record found for $searchPhone, inserting new record');
+    print(
+      '[DeviceStatusRepo] No record found for $searchPhone, inserting new record',
+    );
     final now = DateTime.now().toIso8601String();
     final newStatus = DeviceStatus(
       phoneNo: phoneNo,
@@ -105,7 +107,7 @@ class DeviceStatusRepository {
   Future<DeviceStatus?> getLatestByPhone(String phoneNo) async {
     final db = await AppDatabase.instance.database;
 
-    final searchPhone = cleanPhoneNumber(phoneNo);
+    final searchPhone = AppUtils.cleanPhoneNumber(phoneNo);
 
     if (searchPhone.isEmpty) {
       print('[DeviceStatusRepo] Invalid phone: $phoneNo');
@@ -143,7 +145,7 @@ class DeviceStatusRepository {
   }) async {
     final db = await AppDatabase.instance.database;
 
-    final searchPhone = cleanPhoneNumber(phoneNo);
+    final searchPhone = AppUtils.cleanPhoneNumber(phoneNo);
 
     if (searchPhone.isEmpty) {
       return 0;
@@ -152,7 +154,7 @@ class DeviceStatusRepository {
     final result = await db.query(tableName, orderBy: 'received_at DESC');
 
     for (final row in result) {
-      final dbPhone = cleanPhoneNumber(row['phone_no']?.toString());
+      final dbPhone = AppUtils.cleanPhoneNumber(row['phone_no']?.toString());
 
       if (dbPhone == searchPhone) {
         final id = row['id'];

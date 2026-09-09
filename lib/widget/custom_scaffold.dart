@@ -45,6 +45,10 @@ class CustomScaffold extends StatelessWidget {
   final bool safeAreaLeft;
   final bool safeAreaRight;
 
+  // 🔹 ADDED: Space control properties
+  final double? titleSpacing;
+  final double? leadingWidth;
+
   const CustomScaffold({
     super.key,
     this.title,
@@ -71,6 +75,8 @@ class CustomScaffold extends StatelessWidget {
     this.safeAreaBottom = true,
     this.safeAreaLeft = true,
     this.safeAreaRight = true,
+    this.titleSpacing = 0, // 👈 Default 0 spacing to reduce gap
+    this.leadingWidth,
   });
 
   @override
@@ -79,13 +85,9 @@ class CustomScaffold extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: backgroundColor ?? colors.surface,
-
       resizeToAvoidBottomInset: resizeToAvoidBottomInset,
-
       extendBody: extendBody,
-
       extendBodyBehindAppBar: extendBodyBehindAppBar,
-
       appBar: title != null
           ? CommonAppBar(
               title: title!,
@@ -95,21 +97,17 @@ class CustomScaffold extends StatelessWidget {
               centerTitle: centerTitle,
               onBack: onBack,
               backgroundColor: backgroundColor ?? colors.surface,
+              // 🔹 Pass these down to CommonAppBar if supported:
+              // titleSpacing: titleSpacing,
+              // leadingWidth: leadingWidth,
             )
           : null,
-
       drawer: drawer,
-
       endDrawer: endDrawer,
-
       body: _buildBody(context, colors),
-
       bottomNavigationBar: bottomNavigationBar,
-
       bottomSheet: bottomSheet,
-
       floatingActionButton: floatingActionButton,
-
       floatingActionButtonLocation: floatingActionButtonLocation,
     );
   }

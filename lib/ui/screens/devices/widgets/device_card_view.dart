@@ -3,6 +3,7 @@ import 'package:di_cqur/model/common_model.dart';
 import 'package:di_cqur/utils/app_exports.dart';
 import 'package:di_cqur/ui/screens/control_panel/control_screen.dart';
 import 'package:di_cqur/cubits/controls/controls_cubit.dart';
+import 'package:di_cqur/widget/custom_image_load.dart';
 
 class DeviceCardView extends StatefulWidget {
   final SiteMasterModel site;
@@ -128,15 +129,15 @@ class _DeviceCardViewState extends State<DeviceCardView> {
                           4.verticalSpace,
                           Row(
                             children: [
-                              Icon(
-                                Icons.tune_rounded,
-                                size: 12,
-                                color: scheme.onSurfaceVariant,
+                              CustomImageLoadWidget(
+                                imageUrl: AppAssets.guardNgLogo,
+                                height: 12,
+                                width: 12,
                               ),
                               4.horizontalSpace,
                               Flexible(
                                 child: Text(
-                                  "$panelType $panelType $panelType $panelType $panelType $panelType $panelType",
+                                  panelType,
                                   style: textTheme.bodySmall?.copyWith(
                                     color: scheme.onSurfaceVariant,
                                     fontWeight: FontWeight.w600,

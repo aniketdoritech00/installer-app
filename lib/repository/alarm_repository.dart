@@ -3,9 +3,6 @@ import 'package:di_cqur/model/alarm_model.dart';
 import 'package:di_cqur/utils/app_exports.dart';
 import 'package:sqflite/sqflite.dart';
 
-import '../db/db_helper/helper.dart';
-import '../utils/country_code_cleaner.dart';
-
 class AlarmRepository {
   static Future<void> insertAlert(dynamic body, dynamic phone) async {
     try {

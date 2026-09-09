@@ -1,15 +1,6 @@
-import 'dart:async';
-
-import 'package:di_cqur/shared_preference/app_preferences.dart';
-import 'package:di_cqur/utils/app_confirmation_popup.dart';
-import 'package:di_cqur/utils/app_log.dart';
-import 'package:di_cqur/utils/extensions.dart';
-import 'package:di_cqur/widget/custom_scaffold.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-
 import '../../../cubits/controls/controls_cubit.dart';
 import '../../../cubits/sync_time/sync_time_cubit.dart';
+import '../../../utils/app_exports.dart';
 
 class SyncTimeScreen extends StatefulWidget {
   final String simNumber;
@@ -20,7 +11,8 @@ class SyncTimeScreen extends StatefulWidget {
   State<SyncTimeScreen> createState() => _SyncTimeScreenState();
 }
 
-class _SyncTimeScreenState extends State<SyncTimeScreen> with WidgetsBindingObserver {
+class _SyncTimeScreenState extends State<SyncTimeScreen>
+    with WidgetsBindingObserver {
   Timer? _timer;
   DateTime _currentTime = DateTime.now();
   SyncTimeData? _lastSync;
@@ -45,9 +37,9 @@ class _SyncTimeScreenState extends State<SyncTimeScreen> with WidgetsBindingObse
 
   void _refreshSyncStatus() {
     context.read<SyncTimeCubit>().checkStatus(
-          widget.simNumber,
-          ConfigType.time,
-        );
+      widget.simNumber,
+      ConfigType.time,
+    );
   }
 
   void _startClock() {
@@ -567,34 +559,17 @@ class _SyncButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final isSyncing = status == SyncStatus.syncing;
 
-    return SizedBox(
-      width: double.infinity,
+    return AppButton(
+      text: isSyncing ? 'Synchronizing...' : 'Sync Current Time',
+      icon: isSyncing ? null : Icons.sync_rounded,
+      isLoading: isSyncing,
       height: 56,
-      child: FilledButton.icon(
-        onPressed: isSyncing ? null : onPressed,
-        icon: isSyncing
-            ? SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  color: colors.onPrimary,
-                ),
-              )
-            : const Icon(Icons.sync_rounded, size: 22),
-        label: Text(
-          isSyncing ? 'Synchronizing...' : 'Sync Current Time',
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-        ),
-        style: FilledButton.styleFrom(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-        ),
-      ),
+      borderRadius: 16,
+      fontSize: 15,
+      fontWeight: FontWeight.w700,
+      onPressed: isSyncing ? null : onPressed,
     );
   }
 }

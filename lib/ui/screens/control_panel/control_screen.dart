@@ -199,7 +199,10 @@ class _ControlScreenState extends State<ControlScreen>
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: colors.outlineVariant.commonOpacity(0.55)),
+        border: Border.all(
+          color: colors.outlineVariant.commonOpacity(0.55),
+          width: 0.2,
+        ),
         boxShadow: [
           BoxShadow(
             color: colors.shadow.commonOpacity(0.04),

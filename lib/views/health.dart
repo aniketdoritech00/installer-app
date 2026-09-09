@@ -1,5 +1,4 @@
 import 'package:di_cqur/utils/app_exports.dart';
-import 'package:di_cqur/utils/country_code_cleaner.dart';
 import '../cubits/device_status/device_status_cubit.dart';
 import '../cubits/site/site_cubit.dart';
 import '../db/db_model/device_status_model.dart';
@@ -112,16 +111,16 @@ class _HealthScreenState extends State<HealthScreen> {
                   final sortedList = List<DeviceStatus>.from(statusState.list)
                     ..sort((a, b) => b.receivedAt.compareTo(a.receivedAt));
                   for (var s in sortedList) {
-                    final key = cleanPhoneNumber(s.phoneNo);
+                    final key = AppUtils.cleanPhoneNumber(s.phoneNo);
                     statusMap.putIfAbsent(key, () => s);
                   }
                 }
                 enabledSite.sort((a, b) {
                   final aStatus =
-                      statusMap[cleanPhoneNumber(a.simNumber)] ??
+                      statusMap[AppUtils.cleanPhoneNumber(a.simNumber)] ??
                       DeviceStatus.empty();
                   final bStatus =
-                      statusMap[cleanPhoneNumber(b.simNumber)] ??
+                      statusMap[AppUtils.cleanPhoneNumber(b.simNumber)] ??
                       DeviceStatus.empty();
 
                   final priorityCompare = getDevicePriority(
@@ -145,7 +144,7 @@ class _HealthScreenState extends State<HealthScreen> {
                   itemBuilder: (context, index) {
                     final site = enabledSite[index];
                     final deviceStatus =
-                        statusMap[cleanPhoneNumber(site.simNumber)] ??
+                        statusMap[AppUtils.cleanPhoneNumber(site.simNumber)] ??
                         DeviceStatus.empty();
 
                     return Padding(

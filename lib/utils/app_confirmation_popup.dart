@@ -419,29 +419,13 @@ Future<void> showPanicSuccessDialog(
                 ),
 
                 22.verticalSpace,
-                SizedBox(
-                  width: double.infinity,
+                AppButton(
+                  text: 'Done',
                   height: 50,
-                  child: FilledButton(
-                    onPressed: () {
-                      Navigator.of(dialogContext).pop();
-                    },
-                    style: FilledButton.styleFrom(
-                      backgroundColor: dialogColors.primary,
-                      foregroundColor: dialogColors.onPrimary,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    child: const Text(
-                      'Done',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
+                  borderRadius: 14,
+                  onPressed: () {
+                    Navigator.of(dialogContext).pop();
+                  },
                 ),
               ],
             ),
@@ -652,22 +636,15 @@ Future<List<ZoneSetting>?> showZoneSettingBottomSheet({
                     ),
                     12.horizontalSpace,
                     Expanded(
-                      child: FilledButton(
+                      child: AppButton(
+                        text: 'Save Changes',
+                        height: 48,
+                        borderRadius: 13,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
                         onPressed: () {
                           Navigator.pop(context, localZones);
                         },
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size(0, 48),
-                          backgroundColor: colors.primary,
-                          foregroundColor: colors.onPrimary,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(13),
-                          ),
-                        ),
-                        child: const Text(
-                          'Save Changes',
-                          style: TextStyle(fontWeight: FontWeight.w700),
-                        ),
                       ),
                     ),
                   ],
