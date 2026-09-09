@@ -3,6 +3,7 @@ package com.doritech.di_cqur;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.app.AppOpsManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -10,6 +11,7 @@ import android.media.AudioAttributes;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Process;
 import android.provider.Settings;
 
 import androidx.annotation.NonNull;
@@ -32,6 +34,11 @@ public class MainActivity extends FlutterFragmentActivity {
     private static final String PERMISSION_SERVICE_CHANNEL = "di_cqur/permission_service";
 
     private static final String ALERT_CHANNEL = "com.doritech.di_cqur/alert";
+
+    // Hidden AppOps string Android uses internally to gate "Restricted settings"
+    // (Android 13+ / API 33). Undocumented, so it's wrapped in try/catch and
+    // fails "open" (returns true / not-restricted) if it ever breaks on a future OS.
+    private static final String OPSTR_ACCESS_RESTRICTED_SETTINGS = "android:access_restricted_settings";
 
     private MethodChannel methodChannel;
     private String pendingInitialAlert;
@@ -144,6 +151,35 @@ public class MainActivity extends FlutterFragmentActivity {
         return false;
     }
 
+    /**
+     * Best-effort check for Android 13+ "Restricted settings" state.
+     * There is no official public API for this, so we use the hidden AppOps
+     * string Android itself uses internally. If the check fails for any
+     * reason (OEM variance, future OS change), we fail "open" (true / allowed)
+     * rather than false-flagging every user as restricted.
+     */
+    private boolean isRestrictedSettingsAllowed() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            return true;
+        }
+
+        try {
+            AppOpsManager appOps = (AppOpsManager) getSystemService(Context.APP_OPS_SERVICE);
+
+            if (appOps == null) {
+                return true;
+            }
+
+            int mode = appOps.unsafeCheckOpNoThrow(OPSTR_ACCESS_RESTRICTED_SETTINGS, Process.myUid(), getPackageName());
+
+            return mode == AppOpsManager.MODE_ALLOWED;
+        } catch (Exception e) {
+            android.util.Log.e("PERMISSION_DEBUG", "Restricted settings check failed: " + e.getMessage());
+
+            return true;
+        }
+    }
+
     private void maybeRedirectToLockScreen(Intent intent) {
         if (intent == null) {
             return;
@@ -231,7 +267,12 @@ public class MainActivity extends FlutterFragmentActivity {
                     break;
 
                 case "isSmsPermissionRestricted":
-                    result.success(false);
+                    // True when settings are NOT allowed (i.e. restricted)
+                    result.success(!isRestrictedSettingsAllowed());
+                    break;
+
+                case "isRestrictedPermissionAllowed":
+                    result.success(isRestrictedSettingsAllowed());
                     break;
 
                 case "canUseFullScreenIntent":
@@ -272,6 +313,12 @@ public class MainActivity extends FlutterFragmentActivity {
 
                             startActivity(intent);
 
+                            // NOTE: Android has no deep-link to the "Allow restricted
+                            // settings" option — it lives inside the 3-dot overflow
+                            // menu on this App Info screen. Show an in-app dialog on
+                            // the Flutter side (before or after this call) telling the
+                            // user to tap the top-right 3-dot menu, then
+                            // "Allow restricted settings".
                             result.success(true);
                         } else {
                             result.error("SETTINGS_NOT_FOUND", "Android App Info Settings not available", null);
@@ -300,7 +347,7 @@ public class MainActivity extends FlutterFragmentActivity {
 
         new MethodChannel(flutterEngine.getDartExecutor().getBinaryMessenger(), "restricted_permission").setMethodCallHandler((call, result) -> {
             if ("isRestrictedPermissionAllowed".equals(call.method)) {
-                result.success(true);
+                result.success(isRestrictedSettingsAllowed());
             } else {
                 result.notImplemented();
             }

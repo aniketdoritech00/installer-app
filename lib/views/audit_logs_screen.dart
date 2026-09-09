@@ -1,7 +1,7 @@
+import 'package:di_cqur/widget/app_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:di_cqur/db/db_model/audit_log_model.dart';
-
 import '../cubits/audit_logs/audit_log_cubit.dart';
 
 class AuditLogsPage extends StatefulWidget {
@@ -46,16 +46,19 @@ class _AuditLogsPageState extends State<AuditLogsPage> {
   List<AuditLogModel> _filterLogs(List<AuditLogModel> logs) {
     return logs.where((log) {
       // Search filter
-      final matchesSearch = _searchQuery.isEmpty ||
+      final matchesSearch =
+          _searchQuery.isEmpty ||
           log.siteName.toLowerCase().contains(_searchQuery.toLowerCase()) ||
           log.userName.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          log.smsCommandText.toLowerCase().contains(_searchQuery.toLowerCase()) ||
+          log.smsCommandText.toLowerCase().contains(
+            _searchQuery.toLowerCase(),
+          ) ||
           log.action.toLowerCase().contains(_searchQuery.toLowerCase()) ||
           log.remark.toLowerCase().contains(_searchQuery.toLowerCase());
 
       // Status filter
-      final matchesStatus = _selectedFilter == 'All' ||
-          log.commandStatus == _selectedFilter;
+      final matchesStatus =
+          _selectedFilter == 'All' || log.commandStatus == _selectedFilter;
 
       return matchesSearch && matchesStatus;
     }).toList();
@@ -133,14 +136,8 @@ class _AuditLogsPageState extends State<AuditLogsPage> {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: isDark
-                ? [
-              const Color(0xFF121212),
-              const Color(0xFF1E1E1E),
-            ]
-                : [
-              const Color(0xFF2979FF).withOpacity(0.03),
-              Colors.white,
-            ],
+                ? [const Color(0xFF121212), const Color(0xFF1E1E1E)]
+                : [const Color(0xFF2979FF).withOpacity(0.03), Colors.white],
           ),
         ),
         child: Column(
@@ -215,15 +212,15 @@ class _AuditLogsPageState extends State<AuditLogsPage> {
                   ),
                   suffixIcon: _searchQuery.isNotEmpty
                       ? IconButton(
-                    onPressed: () {
-                      _searchController.clear();
-                      setState(() => _searchQuery = '');
-                    },
-                    icon: Icon(
-                      Icons.clear_rounded,
-                      color: Colors.grey.shade500,
-                    ),
-                  )
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _searchQuery = '');
+                          },
+                          icon: Icon(
+                            Icons.clear_rounded,
+                            color: Colors.grey.shade500,
+                          ),
+                        )
                       : null,
                   border: InputBorder.none,
                   contentPadding: const EdgeInsets.symmetric(
@@ -251,11 +248,7 @@ class _AuditLogsPageState extends State<AuditLogsPage> {
               onTap: () {
                 context.read<AuditLogCubit>().loadLogs();
               },
-              child: Icon(
-                Icons.refresh_rounded,
-                color: Colors.white,
-                size: 22,
-              ),
+              child: Icon(Icons.refresh_rounded, color: Colors.white, size: 22),
             ),
           ),
         ],
@@ -303,9 +296,7 @@ class _AuditLogsPageState extends State<AuditLogsPage> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          CircularProgressIndicator(
-            color: theme.primaryColor,
-          ),
+          CircularProgressIndicator(color: theme.primaryColor),
           const SizedBox(height: 16),
           Text(
             'Loading audit logs...',
@@ -324,11 +315,7 @@ class _AuditLogsPageState extends State<AuditLogsPage> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.error_outline_rounded,
-            color: Colors.red,
-            size: 64,
-          ),
+          Icon(Icons.error_outline_rounded, color: Colors.red, size: 64),
           const SizedBox(height: 16),
           Text(
             'Error loading logs',
@@ -342,9 +329,7 @@ class _AuditLogsPageState extends State<AuditLogsPage> {
           Text(
             state.message,
             textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Colors.grey.shade600,
-            ),
+            style: TextStyle(color: Colors.grey.shade600),
           ),
           const SizedBox(height: 24),
           AppButton(
@@ -384,9 +369,7 @@ class _AuditLogsPageState extends State<AuditLogsPage> {
             _searchQuery.isNotEmpty
                 ? 'Try a different search term'
                 : 'No logs available in the system',
-            style: TextStyle(
-              color: Colors.grey.shade600,
-            ),
+            style: TextStyle(color: Colors.grey.shade600),
           ),
         ],
       ),
@@ -473,8 +456,9 @@ class _AuditLogsPageState extends State<AuditLogsPage> {
                                       vertical: 4,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: _getStatusColor(log.commandStatus)
-                                          .withOpacity(0.1),
+                                      color: _getStatusColor(
+                                        log.commandStatus,
+                                      ).withOpacity(0.1),
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: Row(
@@ -485,7 +469,8 @@ class _AuditLogsPageState extends State<AuditLogsPage> {
                                           height: 8,
                                           decoration: BoxDecoration(
                                             color: _getStatusColor(
-                                                log.commandStatus),
+                                              log.commandStatus,
+                                            ),
                                             shape: BoxShape.circle,
                                           ),
                                         ),
@@ -496,7 +481,8 @@ class _AuditLogsPageState extends State<AuditLogsPage> {
                                             fontSize: 12,
                                             fontWeight: FontWeight.w600,
                                             color: _getStatusColor(
-                                                log.commandStatus),
+                                              log.commandStatus,
+                                            ),
                                           ),
                                         ),
                                       ],

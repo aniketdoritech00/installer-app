@@ -1,3 +1,4 @@
+import 'package:di_cqur/widget/app_button.dart';
 import 'package:flutter/material.dart';
 
 class SmsProtocolUpdatePage extends StatefulWidget {
@@ -15,31 +16,31 @@ class _SmsProtocolUpdatePageState extends State<SmsProtocolUpdatePage> {
       "template": "Your OTP is {OTP}. Do not share it.",
       "icon": Icons.lock_outline_rounded,
       "color": Colors.blue,
-      "variables": ["{OTP}"]
+      "variables": ["{OTP}"],
     },
     "ALERT_POWER_FAIL": {
       "template": "Alert! Power failure at {SITE_NAME}. Time: {TIME}",
       "icon": Icons.power_off_rounded,
       "color": Colors.red,
-      "variables": ["{SITE_NAME}", "{TIME}"]
+      "variables": ["{SITE_NAME}", "{TIME}"],
     },
     "ALERT_POWER_RESTORE": {
       "template": "Power restored at {SITE_NAME}. Time: {TIME}",
       "icon": Icons.power_rounded,
       "color": Colors.green,
-      "variables": ["{SITE_NAME}", "{TIME}"]
+      "variables": ["{SITE_NAME}", "{TIME}"],
     },
     "DEVICE_OFFLINE": {
       "template": "Device {DEVICE_ID} is offline. Last seen: {TIMESTAMP}",
       "icon": Icons.wifi_off_rounded,
       "color": Colors.orange,
-      "variables": ["{DEVICE_ID}", "{TIMESTAMP}"]
+      "variables": ["{DEVICE_ID}", "{TIMESTAMP}"],
     },
     "DEVICE_ONLINE": {
       "template": "Device {DEVICE_ID} is now online.",
       "icon": Icons.wifi_rounded,
       "color": Colors.teal,
-      "variables": ["{DEVICE_ID}"]
+      "variables": ["{DEVICE_ID}"],
     },
   };
 
@@ -87,11 +88,11 @@ class _SmsProtocolUpdatePageState extends State<SmsProtocolUpdatePage> {
             Expanded(child: Text(msg)),
           ],
         ),
-        backgroundColor: isError ? Colors.orange.shade600 : Colors.green.shade600,
+        backgroundColor: isError
+            ? Colors.orange.shade600
+            : Colors.green.shade600,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
   }
@@ -99,7 +100,8 @@ class _SmsProtocolUpdatePageState extends State<SmsProtocolUpdatePage> {
   void _showVariablesDialog() {
     if (selectedSmsCode == null) return;
 
-    final variables = smsData[selectedSmsCode]?['variables'] as List<String>? ?? [];
+    final variables =
+        smsData[selectedSmsCode]?['variables'] as List<String>? ?? [];
 
     showDialog(
       context: context,
@@ -120,28 +122,30 @@ class _SmsProtocolUpdatePageState extends State<SmsProtocolUpdatePage> {
               style: TextStyle(color: Colors.grey.shade600),
             ),
             const SizedBox(height: 16),
-            ...variables.map((variable) => Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: _currentColor.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      variable,
-                      style: TextStyle(
-                        color: _currentColor,
-                        fontWeight: FontWeight.w600,
-                        fontFamily: 'monospace',
+            ...variables.map(
+              (variable) => Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: _currentColor.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        variable,
+                        style: TextStyle(
+                          color: _currentColor,
+                          fontWeight: FontWeight.w600,
+                          fontFamily: 'monospace',
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            )),
+            ),
             const SizedBox(height: 16),
             Text(
               "These will be replaced with actual values when SMS is sent.",
@@ -155,9 +159,7 @@ class _SmsProtocolUpdatePageState extends State<SmsProtocolUpdatePage> {
             child: const Text("Close"),
           ),
         ],
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
     );
   }
@@ -175,13 +177,11 @@ class _SmsProtocolUpdatePageState extends State<SmsProtocolUpdatePage> {
         automaticallyImplyLeading: true,
         title: const Text(
           "SMS Protocol Templates",
-          style: TextStyle(
-            fontWeight: FontWeight.w600,
-          ),
+          style: TextStyle(fontWeight: FontWeight.w600),
         ),
         //backgroundColor: Colors.transparent,
         elevation: 0,
-       // foregroundColor: Theme.of(context).colorScheme.primary,
+        // foregroundColor: Theme.of(context).colorScheme.primary,
         centerTitle: true,
       ),
       body: Container(
@@ -189,10 +189,7 @@ class _SmsProtocolUpdatePageState extends State<SmsProtocolUpdatePage> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              Colors.purple.shade50,
-              Colors.blue.shade50,
-            ],
+            colors: [Colors.purple.shade50, Colors.blue.shade50],
           ),
         ),
         child: SingleChildScrollView(
@@ -265,20 +262,14 @@ class _SmsProtocolUpdatePageState extends State<SmsProtocolUpdatePage> {
                 elevation: 4,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20),
-                  side: BorderSide(
-                    color: Colors.grey.shade200,
-                    width: 1,
-                  ),
+                  side: BorderSide(color: Colors.grey.shade200, width: 1),
                 ),
                 child: Container(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [
-                        Colors.white,
-                        Colors.blue.shade50,
-                      ],
+                      colors: [Colors.white, Colors.blue.shade50],
                     ),
                     borderRadius: BorderRadius.circular(20),
                   ),
@@ -345,15 +336,21 @@ class _SmsProtocolUpdatePageState extends State<SmsProtocolUpdatePage> {
                           decoration: InputDecoration(
                             hintText: "Select SMS Code",
                             hintStyle: TextStyle(color: Colors.grey.shade500),
-                            prefixIcon: Icon(Icons.code_rounded,
-                                color: Colors.grey.shade600),
+                            prefixIcon: Icon(
+                              Icons.code_rounded,
+                              color: Colors.grey.shade600,
+                            ),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide(color: Colors.grey.shade300),
+                              borderSide: BorderSide(
+                                color: Colors.grey.shade300,
+                              ),
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide(color: Colors.grey.shade300),
+                              borderSide: BorderSide(
+                                color: Colors.grey.shade300,
+                              ),
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
@@ -368,8 +365,11 @@ class _SmsProtocolUpdatePageState extends State<SmsProtocolUpdatePage> {
                               value: code,
                               child: Row(
                                 children: [
-                                  Icon(data['icon'] as IconData,
-                                      color: data['color'] as Color, size: 20),
+                                  Icon(
+                                    data['icon'] as IconData,
+                                    color: data['color'] as Color,
+                                    size: 20,
+                                  ),
                                   const SizedBox(width: 12),
                                   Text(
                                     code.toLowerCase(),
@@ -382,7 +382,9 @@ class _SmsProtocolUpdatePageState extends State<SmsProtocolUpdatePage> {
                                   if (data['variables'] != null)
                                     Container(
                                       padding: const EdgeInsets.symmetric(
-                                          horizontal: 6, vertical: 2),
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
                                       decoration: BoxDecoration(
                                         color: (data['color'] as Color)
                                             .withOpacity(0.1),
@@ -412,7 +414,7 @@ class _SmsProtocolUpdatePageState extends State<SmsProtocolUpdatePage> {
                                 _templateController.clear();
                               } else {
                                 _currentHint =
-                                "Select SMS code to see template hint";
+                                    "Select SMS code to see template hint";
                                 _currentColor = Colors.grey;
                                 _currentIcon = Icons.sms_outlined;
                               }
@@ -487,11 +489,15 @@ class _SmsProtocolUpdatePageState extends State<SmsProtocolUpdatePage> {
                             alignLabelWithHint: true,
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide(color: Colors.grey.shade300),
+                              borderSide: BorderSide(
+                                color: Colors.grey.shade300,
+                              ),
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide(color: Colors.grey.shade300),
+                              borderSide: BorderSide(
+                                color: Colors.grey.shade300,
+                              ),
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
@@ -510,62 +516,76 @@ class _SmsProtocolUpdatePageState extends State<SmsProtocolUpdatePage> {
                           Wrap(
                             spacing: 8,
                             runSpacing: 8,
-                            children: (smsData[selectedSmsCode]?['variables']
-                            as List<String>? ??
-                                [])
-                                .map((variable) => GestureDetector(
-                              onTap: () {
-                                final cursorPos =
-                                    _templateController.selection.baseOffset;
-                                final newText =
-                                    _templateController.text;
-                                final newTextWithVariable =
-                                    newText.substring(0, cursorPos) +
-                                        variable +
-                                        newText.substring(cursorPos);
-                                _templateController.text =
-                                    newTextWithVariable;
-                                _templateController.selection =
-                                    TextSelection.fromPosition(
-                                      TextPosition(
-                                          offset: cursorPos +
-                                              variable.length),
-                                    );
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 10, vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: _currentColor.withOpacity(0.1),
-                                  borderRadius:
-                                  BorderRadius.circular(8),
-                                  border: Border.all(
-                                    color: _currentColor.withOpacity(0.3),
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.add_circle_outline_rounded,
-                                      color: _currentColor,
-                                      size: 16,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      variable,
-                                      style: TextStyle(
-                                        color: _currentColor,
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 13,
-                                        fontFamily: 'monospace',
+                            children:
+                                (smsData[selectedSmsCode]?['variables']
+                                            as List<String>? ??
+                                        [])
+                                    .map(
+                                      (variable) => GestureDetector(
+                                        onTap: () {
+                                          final cursorPos = _templateController
+                                              .selection
+                                              .baseOffset;
+                                          final newText =
+                                              _templateController.text;
+                                          final newTextWithVariable =
+                                              newText.substring(0, cursorPos) +
+                                              variable +
+                                              newText.substring(cursorPos);
+                                          _templateController.text =
+                                              newTextWithVariable;
+                                          _templateController.selection =
+                                              TextSelection.fromPosition(
+                                                TextPosition(
+                                                  offset:
+                                                      cursorPos +
+                                                      variable.length,
+                                                ),
+                                              );
+                                        },
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 6,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: _currentColor.withOpacity(
+                                              0.1,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
+                                            border: Border.all(
+                                              color: _currentColor.withOpacity(
+                                                0.3,
+                                              ),
+                                            ),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                Icons
+                                                    .add_circle_outline_rounded,
+                                                color: _currentColor,
+                                                size: 16,
+                                              ),
+                                              const SizedBox(width: 6),
+                                              Text(
+                                                variable,
+                                                style: TextStyle(
+                                                  color: _currentColor,
+                                                  fontWeight: FontWeight.w600,
+                                                  fontSize: 13,
+                                                  fontFamily: 'monospace',
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
                                       ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ))
-                                .toList(),
+                                    )
+                                    .toList(),
                           ),
 
                         const SizedBox(height: 32),
@@ -590,9 +610,7 @@ class _SmsProtocolUpdatePageState extends State<SmsProtocolUpdatePage> {
                           decoration: BoxDecoration(
                             color: Colors.grey.shade50,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: Colors.grey.shade200,
-                            ),
+                            border: Border.all(color: Colors.grey.shade200),
                           ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -636,8 +654,10 @@ class _SmsProtocolUpdatePageState extends State<SmsProtocolUpdatePage> {
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.list_alt_rounded,
-                              color: Colors.purple),
+                          const Icon(
+                            Icons.list_alt_rounded,
+                            color: Colors.purple,
+                          ),
                           const SizedBox(width: 12),
                           Text(
                             "Available SMS Codes",
@@ -658,7 +678,9 @@ class _SmsProtocolUpdatePageState extends State<SmsProtocolUpdatePage> {
                             leading: Container(
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
-                                color: (data['color'] as Color).withOpacity(0.1),
+                                color: (data['color'] as Color).withOpacity(
+                                  0.1,
+                                ),
                                 shape: BoxShape.circle,
                               ),
                               child: Icon(
@@ -682,9 +704,13 @@ class _SmsProtocolUpdatePageState extends State<SmsProtocolUpdatePage> {
                             ),
                             trailing: Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 4),
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
                               decoration: BoxDecoration(
-                                color: (data['color'] as Color).withOpacity(0.1),
+                                color: (data['color'] as Color).withOpacity(
+                                  0.1,
+                                ),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(

@@ -83,12 +83,42 @@ class PermissionService {
     }
   }
 
+  /// True only when: Android 13+, app is sideloaded (not Play Store),
+  /// AND the native "Restricted settings" AppOps check says it's blocked.
+  /// This is the real gate for whether SMS-related permission requests
+  /// will silently fail.
   Future<bool> isSmsPermissionRestricted() async {
-    return false;
+    if (!Platform.isAndroid) {
+      return false;
+    }
+
+    final sdk = await getAndroidSdk();
+
+    if (sdk < 33) {
+      return false; // Restricted settings only exists on Android 13+ (API 33)
+    }
+
+    final sideloaded = await isSideloaded();
+
+    if (!sideloaded) {
+      return false; // Play Store / trusted installer installs aren't affected
+    }
+
+    try {
+      final allowed = await _channel.invokeMethod<bool>(
+        'isRestrictedPermissionAllowed',
+      );
+
+      return !(allowed ?? true);
+    } catch (e) {
+      debugPrint('[PermissionService] Restricted check error: $e');
+
+      return false; // fail-safe: don't false-flag on error
+    }
   }
 
   Future<bool> shouldShowSmsRestrictedSettings() async {
-    return false;
+    return isSmsPermissionRestricted();
   }
 
   Future<void> openRestrictedSettings() async {
