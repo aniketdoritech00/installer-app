@@ -156,7 +156,7 @@ class _ConfirmationDialogState extends State<_ConfirmationDialog> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 18),
+                        18.verticalSpace,
                       ],
                       Align(
                         alignment: Alignment.center,
@@ -169,7 +169,7 @@ class _ConfirmationDialogState extends State<_ConfirmationDialog> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      12.verticalSpace,
                       Text(
                         widget.message,
                         textAlign: widget.messageAlign,
@@ -179,7 +179,7 @@ class _ConfirmationDialogState extends State<_ConfirmationDialog> {
                           fontSize: 14,
                         ),
                       ),
-                      const SizedBox(height: 24),
+                      24.verticalSpace,
                       Row(
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
@@ -189,7 +189,7 @@ class _ConfirmationDialogState extends State<_ConfirmationDialog> {
                               onPressed: () => _handlePop(false),
                               color: scheme.onSurfaceVariant,
                             ),
-                            const SizedBox(width: 8),
+                            8.horizontalSpace,
                           ],
                           _CompactButton(
                             text: widget.okText,
@@ -228,14 +228,15 @@ class _CompactButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onPressed,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(20),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
         decoration: BoxDecoration(
           color: isPrimary ? color.commonOpacity(0.12) : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: isPrimary ? color.commonOpacity(0.2) : Colors.transparent,
+            width: 0.5,
           ),
         ),
         child: Text(
@@ -365,9 +366,7 @@ Future<void> showPanicSuccessDialog(
                           size: 20,
                         ),
                       ),
-
                       11.horizontalSpace,
-
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,

@@ -181,7 +181,6 @@ class PermissionCubit extends Cubit<PermissionState> {
       if (attempts < 1 && !rationale) {
         _denialCount[permission] = attempts + 1;
         _waitingForSettings = true;
-
         emit(
           state.copyWith(
             step: PermissionStep.sms,

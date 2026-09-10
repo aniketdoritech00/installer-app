@@ -13,6 +13,7 @@ class AppAssets {
   // Logos
   static const String mainLogo = '$_logo/DI-CQUR-LOGO.png';
   static const String digitalsLogo = '$_logo/Digitals-logo.jpeg';
+  static const String digitalsLogo1 = '$_logo/digitals_logo.png';
 
   // Audio
   static const String alertAlarm = '$_alarm/alert-alarm.wav';

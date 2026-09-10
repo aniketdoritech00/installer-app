@@ -52,7 +52,6 @@ class PermissionService {
       return await permission.status;
     } catch (e) {
       debugPrint('[PermissionService] Status error: $e');
-
       return PermissionStatus.denied;
     }
   }
@@ -127,7 +126,8 @@ class PermissionService {
     }
 
     try {
-      await _channel.invokeMethod('openRestrictedSettingsHelp');
+      var result = await _channel.invokeMethod('openRestrictedSettingsHelp');
+      debugPrint('[PermissionService] Restricted settings: $result');
     } catch (e) {
       debugPrint('[PermissionService] Restricted settings error: $e');
 

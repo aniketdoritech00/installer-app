@@ -46,16 +46,12 @@ class _SplashScreenState extends State<SplashScreen>
 
   void _initialize() {
     _smsService = SmsService();
-
     WidgetsBinding.instance.addObserver(this);
-
     _initializeAnimation();
-
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) {
         return;
       }
-
       _startPermissionFlow();
     });
   }
@@ -504,11 +500,11 @@ class _SplashScreenState extends State<SplashScreen>
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               _buildLogo(),
-              const SizedBox(height: 60),
+              60.verticalSpace,
               _buildSystemTitle(context),
-              const SizedBox(height: 12),
+              12.verticalSpace,
               _buildLoadingText(context, _getLoadingText(state)),
-              const SizedBox(height: 60),
+              60.verticalSpace,
               _buildLoader(colors),
             ],
           ),
@@ -522,7 +518,7 @@ class _SplashScreenState extends State<SplashScreen>
       scale: _logoScaleAnimation,
       child: Container(
         width: 280,
-        padding: const EdgeInsets.all(20),
+        padding: 20.all,
         child: Image.asset(AppAssets.mainLogo, fit: BoxFit.contain),
       ),
     );

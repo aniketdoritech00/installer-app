@@ -79,14 +79,13 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   Widget _buildLeading(BuildContext context, Color color) {
     return SizedBox(
-      width: 60,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (showBackButton) ...[
-            16.horizontalSpace,
+            8.horizontalSpace,
             SizedBox(
-              width: 20,
+              width: 40,
               height: 40,
               child: IconButton(
                 padding: EdgeInsets.zero,
@@ -106,8 +105,7 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
               ),
             ),
           ],
-
-          if (showLogo) _buildLogo(),
+          if (showLogo) Flexible(child: _buildLogo()),
         ],
       ),
     );
@@ -115,9 +113,7 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   Widget _buildLogo() {
     return CustomImageLoadWidget(
-      imageUrl: AppAssets.appBarLogo,
-      width: 40,
-      height: 40,
+      imageUrl: AppAssets.digitalsLogo1,
       fit: BoxFit.contain,
     );
   }
