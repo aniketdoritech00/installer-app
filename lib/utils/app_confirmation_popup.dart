@@ -613,7 +613,7 @@ Future<List<ZoneSetting>?> showZoneSettingBottomSheet({
                       },
                     ),
                   ),
-                18.verticalSpace,
+                16.verticalSpace,
                 Row(
                   children: [
                     Expanded(
