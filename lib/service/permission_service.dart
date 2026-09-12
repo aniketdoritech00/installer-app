@@ -1,5 +1,4 @@
 import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -16,11 +15,9 @@ class PermissionService {
 
     try {
       final result = await _channel.invokeMethod<int>('getAndroidSdk');
-
       return result ?? 0;
     } catch (e) {
       debugPrint('[PermissionService] SDK error: $e');
-
       return 0;
     }
   }
@@ -43,8 +40,24 @@ class PermissionService {
     }
   }
 
+  Future<String?> getInstallerSource() async {
+    if (!Platform.isAndroid) return null;
+    try {
+      return await _channel.invokeMethod<String>('getInstallerSource');
+    } catch (e) {
+      return null;
+    }
+  }
+
+  Future<bool> isAdbInstall() async {
+    final source = await getInstallerSource();
+    return source == null || source == 'com.android.shell';
+  }
+
   Future<bool> isSideloaded() async {
-    return !(await isInstalledFromPlayStore());
+    final playStore = await isInstalledFromPlayStore();
+    final adb = await isAdbInstall();
+    return !playStore && !adb;
   }
 
   Future<PermissionStatus> getStatus(Permission permission) async {
@@ -86,38 +99,44 @@ class PermissionService {
   /// AND the native "Restricted settings" AppOps check says it's blocked.
   /// This is the real gate for whether SMS-related permission requests
   /// will silently fail.
-  Future<bool> isSmsPermissionRestricted() async {
-    if (!Platform.isAndroid) {
-      return false;
-    }
+  Future<bool> isRestrictedSettingsActive() async {
+    if (!Platform.isAndroid) return false;
 
     final sdk = await getAndroidSdk();
-
-    if (sdk < 33) {
-      return false; // Restricted settings only exists on Android 13+ (API 33)
-    }
-
-    final sideloaded = await isSideloaded();
-
-    if (!sideloaded) {
-      return false; // Play Store / trusted installer installs aren't affected
-    }
+    if (sdk < 33) return false;
 
     try {
       final allowed = await _channel.invokeMethod<bool>(
         'isRestrictedPermissionAllowed',
       );
 
-      return !(allowed ?? true);
+      final source = await getInstallerSource();
+      final sideloaded = await isSideloaded();
+
+      debugPrint('[PermissionService] --- Permission Audit ---');
+      debugPrint('[PermissionService] Android SDK: $sdk');
+      debugPrint('[PermissionService] Native Allowed: $allowed');
+      debugPrint('[PermissionService] Installer Source: $source');
+      debugPrint('[PermissionService] Sideloaded (Real): $sideloaded');
+
+      // If native check says it's restricted (allowed = false), we trust it.
+      // Sideloaded check here is now smarter: it excludes ADB.
+      final isRestricted = !(allowed ?? true) && (sideloaded || source == null);
+
+      debugPrint(
+        '[PermissionService] Calculated Restricted Active: $isRestricted',
+      );
+      debugPrint('[PermissionService] -------------------------');
+
+      return isRestricted;
     } catch (e) {
       debugPrint('[PermissionService] Restricted check error: $e');
-
-      return false; // fail-safe: don't false-flag on error
+      return false;
     }
   }
 
   Future<bool> shouldShowSmsRestrictedSettings() async {
-    return isSmsPermissionRestricted();
+    return isRestrictedSettingsActive();
   }
 
   Future<void> openRestrictedSettings() async {

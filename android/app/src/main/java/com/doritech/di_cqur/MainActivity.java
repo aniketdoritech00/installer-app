@@ -35,11 +35,6 @@ public class MainActivity extends FlutterFragmentActivity {
 
     private static final String ALERT_CHANNEL = "com.doritech.di_cqur/alert";
 
-    // Hidden AppOps string Android uses internally to gate "Restricted settings"
-    // (Android 13+ / API 33). Undocumented, so it's wrapped in try/catch and
-    // fails "open" (returns true / not-restricted) if it ever breaks on a future OS.
-    private static final String OPSTR_ACCESS_RESTRICTED_SETTINGS = "android:access_restricted_settings";
-
     private MethodChannel methodChannel;
     private String pendingInitialAlert;
 
@@ -103,29 +98,6 @@ public class MainActivity extends FlutterFragmentActivity {
         notificationManager.notify((int) (System.currentTimeMillis() / 1000), builder.build());
     }
 
-    private boolean isInstalledFromPlayStore() {
-        String installer = null;
-
-        try {
-            android.content.pm.PackageManager packageManager = getPackageManager();
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                android.content.pm.InstallSourceInfo info = packageManager.getInstallSourceInfo(getPackageName());
-
-                if (info != null) {
-                    installer = info.getInstallingPackageName();
-                }
-            } else {
-                installer = packageManager.getInstallerPackageName(getPackageName());
-            }
-        } catch (Exception e) {
-            installer = null;
-        }
-
-        android.util.Log.d("ALARM_DEBUG", "Install Source: " + installer);
-
-        return "com.android.vending".equals(installer);
-    }
 
     private boolean isAccessibilityEnabled() {
         try {
@@ -151,34 +123,6 @@ public class MainActivity extends FlutterFragmentActivity {
         return false;
     }
 
-    /**
-     * Best-effort check for Android 13+ "Restricted settings" state.
-     * There is no official public API for this, so we use the hidden AppOps
-     * string Android itself uses internally. If the check fails for any
-     * reason (OEM variance, future OS change), we fail "open" (true / allowed)
-     * rather than false-flagging every user as restricted.
-     */
-    private boolean isRestrictedSettingsAllowed() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            return true;
-        }
-
-        try {
-            AppOpsManager appOps = (AppOpsManager) getSystemService(Context.APP_OPS_SERVICE);
-
-            if (appOps == null) {
-                return true;
-            }
-
-            int mode = appOps.unsafeCheckOpNoThrow(OPSTR_ACCESS_RESTRICTED_SETTINGS, Process.myUid(), getPackageName());
-
-            return mode == AppOpsManager.MODE_ALLOWED;
-        } catch (Exception e) {
-            android.util.Log.e("PERMISSION_DEBUG", "Restricted settings check failed: " + e.getMessage());
-
-            return true;
-        }
-    }
 
     private void maybeRedirectToLockScreen(Intent intent) {
         if (intent == null) {
@@ -263,16 +207,20 @@ public class MainActivity extends FlutterFragmentActivity {
                     break;
 
                 case "isInstalledFromPlayStore":
-                    result.success(isInstalledFromPlayStore());
+                    result.success(PermissionUtils.isInstalledFromPlayStore(this));
+                    break;
+
+                case "getInstallerSource":
+                    result.success(PermissionUtils.getInstallerPackageName(this));
                     break;
 
                 case "isSmsPermissionRestricted":
                     // True when settings are NOT allowed (i.e. restricted)
-                    result.success(!isRestrictedSettingsAllowed());
+                    result.success(!PermissionUtils.isRestrictedSettingsAllowed(this));
                     break;
 
                 case "isRestrictedPermissionAllowed":
-                    result.success(isRestrictedSettingsAllowed());
+                    result.success(PermissionUtils.isRestrictedSettingsAllowed(this));
                     break;
 
                 case "canUseFullScreenIntent":
@@ -304,28 +252,14 @@ public class MainActivity extends FlutterFragmentActivity {
                 case "openRestrictedSettingsHelp":
                     try {
                         Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
-
                         intent.setData(Uri.parse("package:" + getPackageName()));
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
 
-                        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-
-                        if (intent.resolveActivity(getPackageManager()) != null) {
-
-                            startActivity(intent);
-
-                            // NOTE: Android has no deep-link to the "Allow restricted
-                            // settings" option — it lives inside the 3-dot overflow
-                            // menu on this App Info screen. Show an in-app dialog on
-                            // the Flutter side (before or after this call) telling the
-                            // user to tap the top-right 3-dot menu, then
-                            // "Allow restricted settings".
-                            result.success(true);
-                        } else {
-                            result.error("SETTINGS_NOT_FOUND", "Android App Info Settings not available", null);
-                        }
+                        // Direct start is more reliable on SDK 33+ than resolveActivity
+                        startActivity(intent);
+                        result.success(true);
                     } catch (Exception e) {
                         android.util.Log.e("PERMISSION_DEBUG", "Failed to open App Info", e);
-
                         result.error("SETTINGS_ERROR", "Unable to open Android App Settings", e.getMessage());
                     }
                     break;
@@ -339,7 +273,7 @@ public class MainActivity extends FlutterFragmentActivity {
             if ("getSdkInt".equals(call.method)) {
                 result.success(Build.VERSION.SDK_INT);
             } else if ("isInstalledFromPlayStore".equals(call.method)) {
-                result.success(isInstalledFromPlayStore());
+                result.success(PermissionUtils.isInstalledFromPlayStore(this));
             } else {
                 result.notImplemented();
             }
@@ -347,7 +281,7 @@ public class MainActivity extends FlutterFragmentActivity {
 
         new MethodChannel(flutterEngine.getDartExecutor().getBinaryMessenger(), "restricted_permission").setMethodCallHandler((call, result) -> {
             if ("isRestrictedPermissionAllowed".equals(call.method)) {
-                result.success(isRestrictedSettingsAllowed());
+                result.success(PermissionUtils.isRestrictedSettingsAllowed(this));
             } else {
                 result.notImplemented();
             }

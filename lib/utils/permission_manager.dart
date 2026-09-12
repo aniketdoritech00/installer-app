@@ -133,18 +133,18 @@ class PermissionManager {
     return PermissionUIContent(
       title: 'Restricted Settings',
       rationale:
-          'Android 13+ blocks sensitive permissions '
-          'for side-loaded apps.\n\n'
-          'HOW TO FIX:\n'
-          '1. Tap "Open Settings" below.\n'
-          '2. Tap the ⋮ (3-dot menu) at the top-right.\n'
-          '3. Select "Allow restricted settings".\n'
-          '4. Confirm the action.\n'
-          '5. Return here to grant permissions.',
+          'Android has blocked sensitive permissions '
+          'because this app was side-loaded.\n\n'
+          'IF YOU DON\'T SEE THE 3-DOT MENU:\n'
+          '1. In Settings, go to "Permissions" > "SMS".\n'
+          '2. Try to enable it there. It will say "Restricted".\n'
+          '3. NOW go back to the main App Info screen.\n'
+          '4. The ⋮ (3-dot menu) should now appear at the top-right.\n'
+          '5. Select "Allow restricted settings".',
       denied:
-          'Restricted settings are still active. '
-          'Unlock them from the 3-dot menu in App Info.',
-      icon: Icons.admin_panel_settings_rounded,
+          'System restriction is active. If the 3-dot menu is '
+          'missing, try enabling SMS in Permissions first.',
+      icon: Icons.gpp_maybe_rounded,
       color: Colors.red.shade700,
       actionText: 'Open Settings',
     );
