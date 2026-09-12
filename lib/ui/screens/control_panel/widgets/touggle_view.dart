@@ -75,8 +75,8 @@ class _ToggleViewState extends State<ToggleView> {
       iconColor: failed
           ? widget.colors.error
           : armed
-          ? widget.colors.error
-          : widget.colors.primary,
+          ? widget.colors.primary
+          : widget.colors.error,
       value: armed,
       isLoading: widget.state.isArmingDisarming,
       isFailed: failed,

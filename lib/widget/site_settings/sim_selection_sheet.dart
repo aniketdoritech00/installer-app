@@ -5,16 +5,22 @@ import 'package:di_cqur/utils/app_exports.dart';
 import 'package:di_cqur/views/splash.dart';
 import '../../db/db_model/sim_detail_model.dart';
 
+bool _isSimSheetOpen = false;
+
 Future<void> openSimSheet(
   BuildContext context,
   List<SimInfoModel> simData, {
   SimDetailModel? savedSim,
   bool isInitial = false,
 }) async {
-  if (simData.isEmpty) {
-    context.showError('No SIM cards found');
+  if (simData.isEmpty || _isSimSheetOpen) {
+    if (simData.isEmpty) {
+      context.showError('No SIM cards found');
+    }
     return;
   }
+
+  _isSimSheetOpen = true;
 
   await showModalBottomSheet(
     context: context,
@@ -31,6 +37,8 @@ Future<void> openSimSheet(
       );
     },
   );
+
+  _isSimSheetOpen = false;
 }
 
 class SimSelectionContent extends StatefulWidget {

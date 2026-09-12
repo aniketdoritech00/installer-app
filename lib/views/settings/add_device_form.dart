@@ -836,10 +836,6 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
               text: 'Delete',
               icon: Icons.delete_outline,
               style: AppButtonStyle.outlined,
-              height: 50,
-              borderRadius: 12,
-              fontWeight: FontWeight.w700,
-              fontSize: 14,
               foregroundColor: scheme.error,
               backgroundColor: scheme.error,
               onPressed: _isSaving ? null : () => _deleteDevice(),
@@ -851,10 +847,6 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
             child: AppButton(
               text: 'Save Changes',
               icon: Icons.check_circle_outline,
-              height: 50,
-              borderRadius: 12,
-              fontWeight: FontWeight.w700,
-              fontSize: 14,
               isLoading: _isSaving,
               onPressed: () => _saveDevice(),
             ),
@@ -866,10 +858,6 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
     return AppButton(
       text: 'Add Device',
       icon: Icons.add_rounded,
-      height: 50,
-      borderRadius: 12,
-      fontWeight: FontWeight.w700,
-      fontSize: 14,
       isLoading: _isSaving,
       onPressed: () => _saveDevice(),
     );

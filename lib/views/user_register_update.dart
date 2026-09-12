@@ -2,11 +2,7 @@ import 'package:di_cqur/cubits/user/user_cubit.dart';
 import 'package:di_cqur/repository/auth_db_service.dart';
 import 'package:di_cqur/utils/app_exports.dart';
 import 'package:di_cqur/utils/input_formater.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-
-import '../db/db_model/user_model.dart';
+import 'package:di_cqur/db/db_model/user_model.dart';
 
 class UserFormPage extends StatefulWidget {
   final UserModel? user;
@@ -517,10 +513,6 @@ class _UserFormPageState extends State<UserFormPage> {
       icon: isEdit ? Icons.save_rounded : Icons.person_add_alt_1_rounded,
       onPressed: _submit,
       isLoading: _isSaving,
-      height: 52,
-      borderRadius: 14,
-      fontSize: 13,
-      fontWeight: FontWeight.w800,
     );
   }
 

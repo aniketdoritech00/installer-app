@@ -112,12 +112,14 @@ class _SiteDetailsCardState extends State<SiteDetailsCard>
                     ),
                   );
                 },
-                child: IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Modern Dynamic Left Status Pillar
-                      Container(
+                child: Stack(
+                  children: [
+                    // Status Gradient Line (Left)
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      bottom: 0,
+                      child: Container(
                         width: 6,
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
@@ -130,113 +132,112 @@ class _SiteDetailsCardState extends State<SiteDetailsCard>
                           ),
                         ),
                       ),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 18,
-                            vertical: 16,
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              // Header Row
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      widget.deviceName,
-                                      style: TextStyle(
-                                        fontSize: 17,
-                                        fontWeight: FontWeight.w700,
-                                        color: widget.colors.onSurface,
-                                        letterSpacing: -0.4,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
+                    ),
+
+                    // Content
+                    Padding(
+                      padding: const EdgeInsets.only(left: 6),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 16,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // Header Row
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: MarqueeTextView(
+                                    text: widget.deviceName,
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
-                                  8.horizontalSpace,
-                                  Container(
-                                    width: 28,
-                                    height: 28,
-                                    decoration: BoxDecoration(
-                                      color: widget.colors.onSurfaceVariant
-                                          .commonOpacity(0.06),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Icon(
-                                      Icons.arrow_forward_ios_rounded,
-                                      size: 12,
-                                      color: widget.colors.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              12.verticalSpace,
-
-                              // Status Badges
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: [
-                                  _buildModernBadge(
-                                    info.label,
-                                    info.icon,
-                                    info.color,
-                                  ),
-                                  _buildModernBadge(
-                                    deviceHealth.label,
-                                    deviceHealth.icon,
-                                    deviceHealth.color,
-                                  ),
-                                ],
-                              ),
-                              14.verticalSpace,
-
-                              // Separator
-                              context.divider(
-                                height: 1,
-                                thickness: 1,
-                                opacity: 0.2,
-                              ),
-
-                              12.verticalSpace,
-
-                              // Footer / Timestamp
-                              Row(
-                                children: [
-                                  Icon(
-                                    Icons.history_rounded,
-                                    size: 14,
+                                ),
+                                8.horizontalSpace,
+                                Container(
+                                  width: 28,
+                                  height: 28,
+                                  decoration: BoxDecoration(
                                     color: widget.colors.onSurfaceVariant
-                                        .commonOpacity(0.6),
+                                        .commonOpacity(0.06),
+                                    shape: BoxShape.circle,
                                   ),
-                                  6.horizontalSpace,
-                                  Expanded(
-                                    child: Text(
-                                      status.receivedAt == "NA" ||
-                                              status.receivedAt.isEmpty
-                                          ? "No data received"
-                                          : "Updated ${AppDateTimeUtils.formatRelative(status.receivedAt)}",
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w500,
-                                        color: widget.colors.onSurfaceVariant
-                                            .commonOpacity(0.7),
-                                        letterSpacing: -0.2,
-                                      ),
-                                      overflow: TextOverflow.ellipsis,
+                                  child: Icon(
+                                    Icons.arrow_forward_ios_rounded,
+                                    size: 12,
+                                    color: widget.colors.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            12.verticalSpace,
+
+                            // Status Badges
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                _buildModernBadge(
+                                  info.label,
+                                  info.icon,
+                                  info.color,
+                                ),
+                                _buildModernBadge(
+                                  deviceHealth.label,
+                                  deviceHealth.icon,
+                                  deviceHealth.color,
+                                ),
+                              ],
+                            ),
+                            14.verticalSpace,
+
+                            // Separator
+                            context.divider(
+                              height: 1,
+                              thickness: 1,
+                              opacity: 0.2,
+                            ),
+
+                            12.verticalSpace,
+
+                            // Footer / Timestamp
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.history_rounded,
+                                  size: 14,
+                                  color: widget.colors.onSurfaceVariant
+                                      .commonOpacity(0.6),
+                                ),
+                                6.horizontalSpace,
+                                Expanded(
+                                  child: Text(
+                                    status.receivedAt == "NA" ||
+                                            status.receivedAt.isEmpty
+                                        ? "No data received"
+                                        : "Updated ${AppDateTimeUtils.formatRelative(status.receivedAt)}",
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                      color: widget.colors.onSurfaceVariant
+                                          .commonOpacity(0.7),
+                                      letterSpacing: -0.2,
                                     ),
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                ],
-                              ),
-                            ],
-                          ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),

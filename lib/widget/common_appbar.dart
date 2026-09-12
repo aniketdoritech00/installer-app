@@ -5,7 +5,6 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
   final String? subtitle;
   final List<Widget>? actions;
-
   final bool showBackButton;
   final bool showLogo;
   final bool centerTitle;
@@ -24,7 +23,7 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.title,
     this.subtitle,
     this.actions,
-    this.showBackButton = true,
+    this.showBackButton = AppStrings.showBackButton,
     this.showLogo = true,
     this.centerTitle = true,
     this.onBack,
@@ -45,15 +44,11 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
 
     final hasLeading = showBackButton || showLogo;
 
-    final calculatedLeadingWidth =
-        leadingWidth ??
-        (showBackButton && showLogo
-            ? 88
-            : showBackButton
-            ? 48
-            : showLogo
-            ? 48
-            : 0);
+    // Calculate width to fit both back button and logo
+    double calcLeadingWidth = 0;
+    if (showBackButton) calcLeadingWidth += 56;
+    if (showLogo) calcLeadingWidth += 120; // Increased to prevent overflow
+    if (showBackButton && showLogo) calcLeadingWidth += 8;
 
     return AppBar(
       automaticallyImplyLeading: false,
@@ -62,50 +57,43 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
       elevation: elevation,
       surfaceTintColor: Colors.transparent,
       centerTitle: centerTitle,
-
-      leadingWidth: hasLeading ? calculatedLeadingWidth : 0,
-
+      leadingWidth: hasLeading ? (leadingWidth ?? calcLeadingWidth) : 0,
       titleSpacing: titleSpacing,
-
       leading: hasLeading ? _buildLeading(context, textColor) : null,
-
       title: subtitle == null
           ? _buildTitle(textColor)
           : _buildTitleWithSubtitle(textColor),
-
       actions: actions,
     );
   }
 
   Widget _buildLeading(BuildContext context, Color color) {
-    return SizedBox(
+    return Padding(
+      padding: const EdgeInsets.only(left: 8.0),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (showBackButton) ...[
-            8.horizontalSpace,
-            SizedBox(
-              width: 40,
-              height: 40,
-              child: IconButton(
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-                tooltip: 'Back',
-                icon: Icon(Icons.arrow_back_rounded, color: color, size: 22),
-                onPressed: () {
-                  HapticFeedback.lightImpact();
-                  if (onBack != null) {
-                    onBack!();
-                    return;
-                  }
-                  if (Navigator.canPop(context)) {
-                    Navigator.pop(context);
-                  }
-                },
+          if (showBackButton)
+            IconButton(
+              icon: Icon(Icons.arrow_back_rounded, color: color, size: 24),
+              onPressed: () {
+                HapticFeedback.lightImpact();
+                if (onBack != null) {
+                  onBack!();
+                  return;
+                }
+                if (Navigator.canPop(context)) {
+                  Navigator.pop(context);
+                }
+              },
+            ),
+          if (showLogo)
+            Flexible(
+              child: Padding(
+                padding: EdgeInsets.only(left: showBackButton ? 4.0 : 8.0),
+                child: _buildLogo(),
               ),
             ),
-          ],
-          if (showLogo) Flexible(child: _buildLogo()),
         ],
       ),
     );
@@ -114,15 +102,14 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget _buildLogo() {
     return CustomImageLoadWidget(
       imageUrl: AppAssets.digitalsLogo1,
+      height: 28, // Large logo as requested
       fit: BoxFit.contain,
     );
   }
 
   Widget _buildTitle(Color color) {
-    return Text(
-      title,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
+    return MarqueeTextView(
+      text: title,
       style: TextStyle(
         fontSize: 20,
         fontWeight: FontWeight.w700,
@@ -140,28 +127,30 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
           ? MainAxisAlignment.center
           : MainAxisAlignment.start,
       children: [
-        Text(
-          title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 19,
-            fontWeight: FontWeight.w700,
-            color: color,
-            letterSpacing: -0.3,
+        Flexible(
+          child: MarqueeTextView(
+            text: title,
+            style: TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w700,
+              color: color,
+              letterSpacing: -0.3,
+            ),
           ),
         ),
-        4.horizontalSpace,
-        Text(
-          '( $subtitle )',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w500,
-            color: color.commonOpacity(0.65),
+        if (subtitle != null && subtitle!.isNotEmpty) ...[
+          4.horizontalSpace,
+          Flexible(
+            child: MarqueeTextView(
+              text: '( $subtitle )',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: color.commonOpacity(0.65),
+              ),
+            ),
           ),
-        ),
+        ],
       ],
     );
   }

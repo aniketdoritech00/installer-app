@@ -33,3 +33,5 @@ export 'package:di_cqur/widget/app_button.dart';
 
 export 'package:google_fonts/google_fonts.dart';
 export 'package:di_cqur/utils/app_time_utils.dart';
+
+export 'package:di_cqur/ui/widgets/marquee_text_view.dart';

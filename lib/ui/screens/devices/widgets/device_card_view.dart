@@ -60,7 +60,6 @@ class _DeviceCardViewState extends State<DeviceCardView> {
     final panelType = _value(site.panelType, 'Unknown');
     final userId = _value(site.panelUserID, 'N/A');
 
-    // Parse multiple statuses from the message
     SystemStatusInfo statuses = AppUtils.getSystemStatusInfo(_statusMessage);
 
     return BlocListener<ControlCubit, ControlState>(
@@ -69,79 +68,64 @@ class _DeviceCardViewState extends State<DeviceCardView> {
           AppPreferences.normalizePhone(site.simNumber),
       listener: (context, state) => _loadStatus(),
       child: AnimatedScale(
-        scale: _pressed ? 0.98 : 1.0,
-        duration: const Duration(milliseconds: 150),
-        curve: Curves.easeOutCubic,
+        scale: _pressed ? 0.97 : 1.0,
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.decelerate,
         child: Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(22),
             color: scheme.surface,
             border: Border.all(
-              color: scheme.outlineVariant.withValues(alpha: 0.3),
-              width: 1,
+              color: scheme.outlineVariant.withValues(alpha: 0.4),
+              width: 1.2,
             ),
             boxShadow: [
               BoxShadow(
-                color: scheme.shadow.withValues(alpha: 0.03),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
+                color: scheme.shadow.withValues(alpha: 0.04),
+                blurRadius: 20,
+                offset: const Offset(0, 8),
               ),
             ],
           ),
           child: Material(
             color: Colors.transparent,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(22),
             child: InkWell(
-              borderRadius: BorderRadius.circular(20),
-              splashColor: scheme.primary.withValues(alpha: 0.06),
-              highlightColor: scheme.primary.withValues(alpha: 0.03),
+              borderRadius: BorderRadius.circular(22),
+              splashColor: scheme.primary.withValues(alpha: 0.08),
+              highlightColor: scheme.primary.withValues(alpha: 0.04),
               onTapDown: (_) => setState(() => _pressed = true),
               onTapCancel: () => setState(() => _pressed = false),
               onTapUp: (_) => setState(() => _pressed = false),
               onTap: () => _openControlScreen(context),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 2, 12),
+                padding: EdgeInsetsGeometry.fromLTRB(10, 10, 0, 10),
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    _buildDeviceAvatar(scheme),
-                    12.horizontalSpace,
+                    _buildDeviceAvatar(scheme, textTheme, userId),
+                    5.horizontalSpace,
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  deviceName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    color: scheme.onSurface,
-                                    letterSpacing: -0.2,
-                                  ),
-                                ),
-                              ),
-                            ],
+                          MarqueeTextView(
+                            text: deviceName,
+                            style: textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: scheme.onSurface,
+                              letterSpacing: -0.2,
+                            ),
                           ),
-                          4.verticalSpace,
                           Row(
                             children: [
-                              CustomImageLoadWidget(
-                                imageUrl: AppAssets.guardNgLogo,
-                                height: 12,
-                                width: 12,
-                              ),
-                              4.horizontalSpace,
                               Flexible(
-                                child: Text(
-                                  panelType,
+                                child: MarqueeTextView(
+                                  text: panelType,
                                   style: textTheme.bodySmall?.copyWith(
                                     color: scheme.onSurfaceVariant,
                                     fontWeight: FontWeight.w600,
-                                    overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
                               ),
@@ -164,14 +148,12 @@ class _DeviceCardViewState extends State<DeviceCardView> {
                               ),
                             ],
                           ),
+                          2.verticalSpace,
                         ],
                       ),
                     ),
-                    6.horizontalSpace,
-                    Padding(
-                      padding: const EdgeInsets.only(left: 4),
-                      child: _buildStatusBadge(scheme, textTheme, statuses),
-                    ),
+                    5.horizontalSpace,
+                    _buildStatusBadge(scheme, textTheme, statuses),
                     _buildMoreActionsMenu(scheme),
                   ],
                 ),
@@ -183,33 +165,21 @@ class _DeviceCardViewState extends State<DeviceCardView> {
     );
   }
 
-  /// Modernized device avatar with subtle gradient and inner glow
-  Widget _buildDeviceAvatar(ColorScheme scheme) {
-    return Container(
-      height: 48,
-      width: 48,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            scheme.primaryContainer.withValues(alpha: 0.8),
-            scheme.primaryContainer.withValues(alpha: 0.4),
-          ],
-        ),
-        border: Border.all(
-          color: scheme.primary.withValues(alpha: 0.15),
-          width: 1,
-        ),
-      ),
-      child: Center(
-        child: Icon(Icons.router_rounded, size: 24, color: scheme.primary),
+  Widget _buildDeviceAvatar(
+    ColorScheme scheme,
+    TextTheme textTheme,
+    String userId,
+  ) {
+    return SizedBox(
+      height: 60,
+      width: 60,
+      child: Padding(
+        padding: 5.all,
+        child: CustomImageLoadWidget(imageUrl: AppAssets.guardNgLogo),
       ),
     );
   }
 
-  /// Pill-style compact status badge
   Widget _buildStatusBadge(
     ColorScheme scheme,
     TextTheme textTheme,
@@ -218,31 +188,41 @@ class _DeviceCardViewState extends State<DeviceCardView> {
     final statusColor = info.color;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: statusColor.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: statusColor.withValues(alpha: 0.2)),
+        color: statusColor.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: statusColor.withValues(alpha: 0.25)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 6,
-            height: 6,
+            width: 5,
+            height: 5,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: statusColor,
+              boxShadow: [
+                BoxShadow(
+                  color: statusColor.withValues(alpha: 0.4),
+                  blurRadius: 4,
+                  spreadRadius: 1,
+                ),
+              ],
             ),
           ),
-          5.horizontalSpace,
-          Text(
-            info.label.toUpperCase(),
-            style: textTheme.labelSmall?.copyWith(
-              fontSize: 9,
-              fontWeight: FontWeight.w700,
-              color: statusColor,
-              letterSpacing: 0.5,
+          6.horizontalSpace,
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Text(
+              info.label.toUpperCase(),
+              style: textTheme.labelSmall?.copyWith(
+                fontSize: 7,
+                fontWeight: FontWeight.w800,
+                color: statusColor,
+                letterSpacing: 0.6,
+              ),
             ),
           ),
         ],
@@ -250,10 +230,8 @@ class _DeviceCardViewState extends State<DeviceCardView> {
     );
   }
 
-  /// Context menu replacement for multiple icon buttons (reduces card clutter)
   Widget _buildMoreActionsMenu(ColorScheme scheme) {
     final isUser = AppUtils.isUser;
-
     return Material(
       color: Colors.transparent,
       shape: const CircleBorder(),
@@ -261,11 +239,12 @@ class _DeviceCardViewState extends State<DeviceCardView> {
       child: PopupMenuButton<String>(
         icon: Icon(
           Icons.more_vert_rounded,
-          size: 20,
+          size: 22,
           color: scheme.onSurfaceVariant,
         ),
         tooltip: 'Device Options',
         color: scheme.surface,
+        elevation: 6,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         onSelected: (value) {
           HapticFeedback.selectionClick();

@@ -93,7 +93,6 @@ class CustomScaffold extends StatelessWidget {
               title: title!,
               subtitle: subtitle,
               actions: actions,
-              showBackButton: showBackButton,
               centerTitle: centerTitle,
               onBack: onBack,
               backgroundColor: backgroundColor ?? colors.surface,

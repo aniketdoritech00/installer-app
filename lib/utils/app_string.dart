@@ -6,4 +6,6 @@ class AppStrings {
   }
 
   AppStrings._internal();
+
+  static const bool showBackButton = false;
 }
