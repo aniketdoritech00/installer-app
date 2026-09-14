@@ -102,7 +102,7 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget _buildLogo(Color color) {
     return CustomImageLoadWidget(
       imageUrl: AppAssets.digitalsLogo1,
-      height: 28, // Large logo as requested
+      height: 24, // Large logo as requested
       fit: BoxFit.contain,
       imageColor: color,
     );
