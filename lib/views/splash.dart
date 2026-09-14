@@ -156,8 +156,6 @@ class _SplashScreenState extends State<SplashScreen>
   Widget build(BuildContext context) {
     return BlocListener<PermissionCubit, PermissionState>(
       listenWhen: (previous, current) {
-        // Only fire if the status or step actually changes.
-        // This prevents redundant navigation calls when only the map updates.
         return previous.status != current.status ||
             previous.step != current.step;
       },
@@ -195,18 +193,17 @@ class _SplashScreenState extends State<SplashScreen>
             scale: _scaleAnimation,
             child: Image.asset(AppAssets.mainLogo, width: 240),
           ),
-          60.verticalSpace,
+          20.verticalSpace,
           Text(
             'DI-CQUR SYSTEM',
             style: GoogleFonts.montserrat(
               textStyle: TextStyle(
-                letterSpacing: 8,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
                 color: colors.onSurface,
               ),
             ),
           ),
-          20.verticalSpace,
+          40.verticalSpace,
           SizedBox(
             width: 20,
             height: 20,

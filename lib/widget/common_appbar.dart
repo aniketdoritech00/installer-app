@@ -91,7 +91,7 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
             Flexible(
               child: Padding(
                 padding: EdgeInsets.only(left: showBackButton ? 4.0 : 8.0),
-                child: _buildLogo(),
+                child: _buildLogo(color),
               ),
             ),
         ],
@@ -99,11 +99,12 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
     );
   }
 
-  Widget _buildLogo() {
+  Widget _buildLogo(Color color) {
     return CustomImageLoadWidget(
       imageUrl: AppAssets.digitalsLogo1,
       height: 28, // Large logo as requested
       fit: BoxFit.contain,
+      imageColor: color,
     );
   }
 

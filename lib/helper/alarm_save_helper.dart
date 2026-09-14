@@ -8,6 +8,7 @@ import 'package:di_cqur/helper/status_save_helper.dart';
 import 'package:di_cqur/model/alarm_model.dart';
 import 'package:di_cqur/repository/site_repo.dart';
 import 'package:di_cqur/repository/zone_label_repo.dart';
+import 'package:di_cqur/shared_preference/app_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import '../repository/alarm_repository.dart';
@@ -188,6 +189,20 @@ class AlarmControl {
         // -------------------------------------
 
         debugPrint("Triggering device control...");
+        final normalizedPhone = AppPreferences.normalizePhone(phone);
+        final currentStatus = await AppPreferences.getSystemStatus(normalizedPhone);
+        if (currentStatus.toUpperCase() != "PANIC") {
+          final currentIsArmed = await AppPreferences.get(
+            '${PreferenceKeys.isArmDisarm}$normalizedPhone',
+            false,
+          );
+          await AppPreferences.put(
+            '${PreferenceKeys.prePanicArmState}_$normalizedPhone',
+            currentIsArmed,
+          );
+          debugPrint("Saved pre-panic arm state for $normalizedPhone: $currentIsArmed");
+        }
+
         DeviceControl().deviceControlFun(
           'Panic',
           phone,
@@ -200,9 +215,18 @@ class AlarmControl {
       } else {
         debugPrint("System reset configuration message: $body");
 
-        if (body.toUpperCase().contains("SYSTEM RESET")) {
+        if (body.toUpperCase().contains("SYSTEM RESET") || body.toUpperCase().contains("RESET")) {
+          final normalizedPhone = AppPreferences.normalizePhone(phone);
+          final bool prePanicIsArmed = await AppPreferences.get(
+            '${PreferenceKeys.prePanicArmState}_$normalizedPhone',
+            await AppPreferences.get('${PreferenceKeys.isArmDisarm}$normalizedPhone', false),
+          );
+
+          final restoredStatus = prePanicIsArmed ? 'ARMED' : 'DISARMED';
+          debugPrint("Restoring status on SYSTEM RESET for $normalizedPhone: $restoredStatus (was armed: $prePanicIsArmed)");
+
           DeviceControl().deviceControlFun(
-            'DISARMED',
+            restoredStatus,
             phone,
             controlCubit: controlCubit,
           );

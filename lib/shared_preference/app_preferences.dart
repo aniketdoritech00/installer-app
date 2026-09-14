@@ -202,4 +202,5 @@ class PreferenceKeys {
   static const String armDisarmPending = "armDisarmPending";
   static const String armDisarmStartTime = "armDisarmStartTime";
   static const String armDisarmLastAttemptFailed = "armDisarmLastAttemptFailed";
+  static const String prePanicArmState = "prePanicArmState";
 }

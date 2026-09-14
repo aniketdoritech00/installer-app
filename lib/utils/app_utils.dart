@@ -137,9 +137,17 @@ class AppUtils {
 
     debugPrint('Status for view => $value');
 
+    if (value.contains('PANIC')) {
+      return SystemStatusInfo(
+        label: 'Panic',
+        color: Colors.deepOrange,
+        icon: Icons.warning_rounded,
+        description: 'Emergency triggered',
+      );
+    }
+
     if (value.contains('DISARMED') ||
-        value.contains('DISARM') ||
-        value.contains('RESET')) {
+        value.contains('DISARM')) {
       return SystemStatusInfo(
         label: 'Disarmed',
         color: Colors.red,
@@ -154,15 +162,6 @@ class AppUtils {
         color: Colors.green,
         icon: Icons.lock_rounded,
         description: 'System is armed',
-      );
-    }
-
-    if (value.contains('PANIC')) {
-      return SystemStatusInfo(
-        label: 'Panic',
-        color: Colors.deepOrange,
-        icon: Icons.warning_rounded,
-        description: 'Emergency triggered',
       );
     }
 

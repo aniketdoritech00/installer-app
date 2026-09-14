@@ -522,6 +522,14 @@ class ControlCubit extends Cubit<ControlState> {
     bool isArmed;
     if (manualIsArmed != null) {
       isArmed = manualIsArmed;
+      await AppPreferences.put(
+        '${PreferenceKeys.isArmDisarm}$normalized',
+        isArmed,
+      );
+      await AppPreferences.put(
+        '${PreferenceKeys.prePanicArmState}_$normalized',
+        isArmed,
+      );
     } else {
       isArmed = await AppPreferences.get(
         '${PreferenceKeys.isArmDisarm}$normalized',
@@ -559,18 +567,42 @@ class ControlCubit extends Cubit<ControlState> {
         deviceStatus!.systemStatus.toUpperCase(),
       );
 
-      // Toggle is ON ONLY if status is specifically ARMED.
-      // For DISARMED, PANIC, RESET or any other case, it should be OFF.
       if (sysStatus == "ARMED") {
         isArmed = true;
-      } else {
+        await AppPreferences.put(
+          '${PreferenceKeys.isArmDisarm}$normalized',
+          true,
+        );
+        await AppPreferences.put(
+          '${PreferenceKeys.prePanicArmState}_$normalized',
+          true,
+        );
+      } else if (sysStatus == "DISARMED") {
         isArmed = false;
+        await AppPreferences.put(
+          '${PreferenceKeys.isArmDisarm}$normalized',
+          false,
+        );
+        await AppPreferences.put(
+          '${PreferenceKeys.prePanicArmState}_$normalized',
+          false,
+        );
+      } else if (sysStatus == "RESET") {
+        final bool prePanicIsArmed = await AppPreferences.get(
+          '${PreferenceKeys.prePanicArmState}_$normalized',
+          await AppPreferences.get('${PreferenceKeys.isArmDisarm}$normalized', false),
+        );
+        isArmed = prePanicIsArmed;
+        await AppPreferences.put(
+          '${PreferenceKeys.isArmDisarm}$normalized',
+          prePanicIsArmed,
+        );
+      } else if (sysStatus == "PANIC") {
+        isArmed = await AppPreferences.get(
+          '${PreferenceKeys.isArmDisarm}$normalized',
+          false,
+        );
       }
-
-      await AppPreferences.put(
-        '${PreferenceKeys.isArmDisarm}$normalized',
-        isArmed,
-      );
 
       // Sync the raw status message to preferences for the dashboard
       await AppPreferences.setSystemStatus(

@@ -54,12 +54,17 @@ class DeviceControl {
       isArmedDisarmedMsg = true;
     }
 
-    if ((upperBody.contains("DISARMED") || upperBody.contains("RESET")) &&
+    String finalBody = body;
+    if (upperBody.contains("DISARMED") &&
         !upperBody.contains("WIRED") &&
         !upperBody.contains("RF")) {
       newIsArmed = false;
       await AppPreferences.put(
         '${PreferenceKeys.isArmDisarm}$normalizedPhone',
+        false,
+      );
+      await AppPreferences.put(
+        '${PreferenceKeys.prePanicArmState}_$normalizedPhone',
         false,
       );
       isArmedDisarmedMsg = true;
@@ -71,6 +76,24 @@ class DeviceControl {
         '${PreferenceKeys.isArmDisarm}$normalizedPhone',
         true,
       );
+      await AppPreferences.put(
+        '${PreferenceKeys.prePanicArmState}_$normalizedPhone',
+        true,
+      );
+      isArmedDisarmedMsg = true;
+    } else if (upperBody.contains("RESET")) {
+      final bool prePanicIsArmed = await AppPreferences.get(
+        '${PreferenceKeys.prePanicArmState}_$normalizedPhone',
+        await AppPreferences.get('${PreferenceKeys.isArmDisarm}$normalizedPhone', false),
+      );
+      newIsArmed = prePanicIsArmed;
+      finalBody = prePanicIsArmed ? 'ARMED' : 'DISARMED';
+      await AppPreferences.put(
+        '${PreferenceKeys.isArmDisarm}$normalizedPhone',
+        prePanicIsArmed,
+      );
+      await AppPreferences.setSystemStatus(normalizedPhone, finalBody);
+      await ControlStatusPrefs.instance.saveString(finalBody);
       isArmedDisarmedMsg = true;
     }
 
