@@ -11,6 +11,8 @@ Future<void> createDeviceStatusTable(Database db) async {
       battery TEXT,
       signal TEXT,
       system_status TEXT,
+      wired_status TEXT,
+      rf_status TEXT,
       wired_alarm TEXT,
       rf_alarm TEXT,
       ext_alarm TEXT,

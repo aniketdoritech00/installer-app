@@ -30,6 +30,17 @@ class SiteRepository {
     );
   }
 
+  Future<int> updateZoneCount(int siteId, String zoneCount) async {
+    final db = await AppDatabase.instance.database;
+
+    return await db.update(
+      tableName,
+      {'number_of_zone': zoneCount},
+      where: 'id = ?',
+      whereArgs: [siteId],
+    );
+  }
+
   Future<int> updateProtectionMode(
     String simNumber,
     String protectionMode,
@@ -71,24 +82,8 @@ class SiteRepository {
       debugPrint("Site inserted successfully");
       debugPrint("Generated siteId: $siteId");
 
-      //  Extract zone count safely
-      final zoneCount = int.tryParse(site.numberOfZone.toString()) ?? 0;
-
-      debugPrint(" Zone Count from Site: $zoneCount");
-
-      // Insert zones if available
-      if (zoneCount > 0) {
-        debugPrint("Calling insertAllZones...");
-
-        await ZoneService().insertAllZones(
-          siteId: siteId,
-          zoneCount: zoneCount,
-        );
-
-        debugPrint("Zones inserted for siteId: $siteId");
-      } else {
-        debugPrint("No zones to insert (zoneCount = 0)");
-      }
+      // We no longer insert default zones here. 
+      // Zones will be created dynamically when "Sync All Zones" (Fetch Zones) is performed.
 
       debugPrint(" Site Insert END");
 

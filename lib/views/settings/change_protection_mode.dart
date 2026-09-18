@@ -1,3 +1,4 @@
+import 'package:di_cqur/shared_preference/app_preferences.dart';
 import 'package:di_cqur/shared_preference/save_protection_mode.dart';
 import 'package:di_cqur/views/settings/widget/appbar_with_subtitle.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import '../../cubits/site/site_cubit.dart';
 class ProtectionModePage extends StatefulWidget {
   final String simNumber;
   final String siteName;
+
   const ProtectionModePage({
     super.key,
     required this.simNumber,
@@ -19,18 +21,29 @@ class ProtectionModePage extends StatefulWidget {
   _ProtectionModePageState createState() => _ProtectionModePageState();
 }
 
-class _ProtectionModePageState extends State<ProtectionModePage> {
+class _ProtectionModePageState extends State<ProtectionModePage>
+    with WidgetsBindingObserver {
   String? _selectedMode;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadProtectionMode();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      debugPrint("🚀 [ProtectionModePage] Resumed - Refreshing status");
+      _loadProtectionMode();
+    }
+  }
+
   Future<void> _loadProtectionMode() async {
+    await AppPreferences.reload();
     final mode = await SaveProtectionMode().getProtectionMode(widget.simNumber);
-    print("Saved protection mode ${mode}");
+    print("Saved protection mode $mode");
     setState(() {
       _selectedMode = mode ?? DropdownsList.securityOptions[0];
     });
@@ -60,7 +73,7 @@ class _ProtectionModePageState extends State<ProtectionModePage> {
 
     await context.read<ControlCubit>().changeProtectionMode(
       widget.simNumber,
-      modeValue,
+      modeValue.toString(),
     );
 
     await context.read<SiteCubit>().updateProtectionMode(
@@ -114,17 +127,17 @@ class _ProtectionModePageState extends State<ProtectionModePage> {
                 ),
               ),
               const SizedBox(height: 30),
-        
+
               // The Dropdown Menu
               DropdownButtonFormField<String>(
-                value: _selectedMode,
+                initialValue: _selectedMode,
                 // Styling pulled from AppTheme.inputDecorationTheme
                 decoration: const InputDecoration(
                   labelText: "Protection Type",
                   prefixIcon: Icon(Icons.security),
                 ),
-                dropdownColor:
-                    theme.canvasColor, // Ensures dropdown list matches theme
+                dropdownColor: theme.canvasColor,
+                // Ensures dropdown list matches theme
                 items: DropdownsList.securityOptions.map((String mode) {
                   return DropdownMenuItem<String>(
                     value: mode,
@@ -140,9 +153,9 @@ class _ProtectionModePageState extends State<ProtectionModePage> {
                   });
                 },
               ),
-        
+
               const Spacer(),
-        
+
               // Action Button
               SizedBox(
                 width: double.infinity,
@@ -164,6 +177,12 @@ class _ProtectionModePageState extends State<ProtectionModePage> {
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   void _handleUpdate() {

@@ -4,6 +4,7 @@ import '../model/schedule_model.dart';
 
 class SchedulePrefs {
   static String _key(String simNumber) => 'schedule_$simNumber';
+
   static String _controlKey(String simNumber) => '_controlKey$simNumber';
 
   static Future<void> saveSchedules({
@@ -11,7 +12,6 @@ class SchedulePrefs {
     required List<ScheduleModel> schedules,
   }) async {
     final prefs = await SharedPreferences.getInstance();
-
     await prefs.setString(_key(simNumber), ScheduleModel.encode(schedules));
   }
 
@@ -26,19 +26,15 @@ class SchedulePrefs {
 
   static Future<bool> getAutoSwitchControl({required String simNumber}) async {
     final prefs = await SharedPreferences.getInstance();
-
     return prefs.getBool(_controlKey(simNumber)) ?? false;
   }
 
   static Future<List<ScheduleModel>> getSchedules(String simNumber) async {
     final prefs = await SharedPreferences.getInstance();
-
     final data = prefs.getString(_key(simNumber));
-
     if (data == null || data.isEmpty) {
       return [];
     }
-
     return ScheduleModel.decode(data);
   }
 

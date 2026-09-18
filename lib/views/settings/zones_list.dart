@@ -2,7 +2,7 @@ import 'package:di_cqur/cubits/zone_label/zone_label_cubit.dart';
 import 'package:di_cqur/utils/app_exports.dart';
 import 'package:di_cqur/views/settings/widget/appbar_with_subtitle.dart';
 import 'package:di_cqur/views/settings/zone_setting.dart';
-import '../../db/db_model/settings_model/zoneMasterModel.dart';
+import '../../db/db_model/settings_model/zone_master_model.dart';
 import '../../utils/short_popup.dart';
 
 class ZonesList extends StatefulWidget {

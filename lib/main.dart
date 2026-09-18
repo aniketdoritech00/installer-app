@@ -4,143 +4,35 @@ import 'package:di_cqur/repository/user_repo.dart';
 import 'package:di_cqur/utils/app_bloc_observer.dart';
 import 'package:di_cqur/utils/app_exports.dart';
 import 'package:di_cqur/views/main_screen.dart';
-import 'package:flutter_overlay_window/flutter_overlay_window.dart';
+import 'package:di_cqur/views/splash.dart';
 import 'cubits/alarm/alarm_cubit.dart';
+import 'ui/screens/commands/command_log_cubit.dart';
 import 'cubits/controls/controls_cubit.dart';
 import 'cubits/device_status/device_status_cubit.dart';
 import 'cubits/panel_user_setting/panel_user_setting_cubit.dart';
 import 'cubits/sim_detail/sim_detail_cubit.dart';
+import 'cubits/sync_time/sync_time_cubit.dart';
 import 'cubits/site/site_cubit.dart';
 import 'cubits/theme_cubit/theme_cubit.dart';
 import 'cubits/user/user_cubit.dart';
-
-
-@pragma("vm:entry-point")
-void overlayMain() {
-  runApp(
-    const MaterialApp(
-      debugShowCheckedModeBanner: false,
-      home: OverlayAlertScreen(),
-    ),
-  );
-}
-
-class OverlayAlertScreen extends StatefulWidget {
-  const OverlayAlertScreen({super.key});
-  @override
-  State<OverlayAlertScreen> createState() => _OverlayAlertScreenState();
-}
-
-class _OverlayAlertScreenState extends State<OverlayAlertScreen> {
-  String message = '';
-  String sender = '';
-
-  @override
-  void initState() {
-    super.initState();
-    // Listen for data sent via shareData()
-    FlutterOverlayWindow.overlayListener.listen((event) {
-      if (event != null && event is Map) {
-        setState(() {
-          message = event['message'] ?? '';
-          sender = event['sender'] ?? '';
-        });
-      }
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.red[900],
-      child: SafeArea(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(
-              Icons.warning_amber_rounded,
-              color: Colors.white,
-              size: 80,
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              'EMERGENCY ALERT',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 12),
-            if (sender.isNotEmpty)
-              Text(
-                'From: $sender',
-                style: const TextStyle(color: Colors.white70, fontSize: 14),
-              ),
-            const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Text(
-                message,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white, fontSize: 16),
-              ),
-            ),
-            const SizedBox(height: 32),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 40,
-                  vertical: 12,
-                ),
-              ),
-              onPressed: () => FlutterOverlayWindow.closeOverlay(),
-              child: const Text(
-                'DISMISS',
-                style: TextStyle(
-                  color: Colors.red,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-// await AppDatabase.instance.resetDatabase();
-// final db = await AppDatabase.instance.database;
-// final tables = await db.rawQuery("SELECT name FROM sqlite_master WHERE type='table'");
-// print("Tables in DB: $tables");
+import 'cubits/permission/permission_cubit.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   Bloc.observer = AppBlocObserver();
-  AppPreferences.init();
-  //final simDetailCubit = SimDetailCubit();
-  /// check if overlay permission is granted
-  //final bool status = await FlutterOverlayWindow.isPermissionGranted();
-  //await NotificationService.instance.init();
-  // await initNotifications();
-  /// request overlay permission
-  /// it will open the overlay settings page and return `true` once the permission granted.
-  //final bool status = await FlutterOverlayWindow.requestPermission();
-  //await AppDatabase.instance.resetDatabase();
-  // 2. Initialize the database
-  // This triggers the _initDB() logic and table creation
+  
+  // Await SharedPreferences init
+  await AppPreferences.init();
+  
   await Future.wait([
     AppConfig.init(),
     AppDatabase.instance.database,
     LoadDB.database,
   ]);
-  //await SchedulePrefs.clearSchedules("9559763026");
-  //await SmsService(simDetailCubit).startListening();
   runApp(
     MultiBlocProvider(
       providers: [
+        BlocProvider(create: (_) => PermissionCubit()),
         BlocProvider(create: (_) => UserCubit(UserRepository())..loadUsers()),
         BlocProvider(create: (_) => DeviceStatusCubit()..loadAll()),
         BlocProvider(create: (_) => CommandLogCubit()),
@@ -152,6 +44,7 @@ void main() async {
         BlocProvider(create: (_) => ThemeCubit()),
         BlocProvider(create: (_) => PanelUserCubit(CommandLogCubit())),
         BlocProvider(create: (_) => AlarmCubit()),
+        BlocProvider(create: (_) => SyncTimeCubit()),
       ],
       child: MyApp(),
     ),
@@ -165,34 +58,97 @@ class MyApp extends StatefulWidget {
   State<MyApp> createState() => _MyAppState();
 }
 
-class _MyAppState extends State<MyApp> {
+class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   static const _channel = MethodChannel('alert_channel');
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _setupAlertListener();
-    _checkInitialLaunchAlert(); // catches cold-start race
+    _checkInitialLaunchAlert();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      debugPrint("🚀 App Resumed - Triggering Global Data Refresh");
+      _refreshAllData();
+    }
+  }
+
+  void _refreshAllData() async {
+    try {
+      // 0. Reload preferences to pick up background changes
+      await AppPreferences.reload();
+
+      // 1. Refresh Device Cards / Dashboard
+      context.read<DeviceStatusCubit>().loadAll();
+
+      // 2. Refresh Alarm History
+      context.read<AlarmCubit>().loadAlerts();
+
+      // 3. Refresh Site List
+      context.read<SiteCubit>().loadSites();
+
+      // 4. Refresh Active Control Screen (if open)
+      final controlCubit = context.read<ControlCubit>();
+      final String? currentPhone =
+          controlCubit.state.lastUpdatedPhone ?? controlCubit.phoneNumber;
+      if (currentPhone != null && currentPhone.isNotEmpty) {
+        controlCubit.loadStatus(phoneNo: currentPhone);
+      }
+
+      // 5. Refresh Active Zones (if open)
+      final zoneCubit = context.read<ZoneCubit>();
+      if (zoneCubit.state is ZoneLoaded) {
+        final siteId = (zoneCubit.state as ZoneLoaded).siteId;
+        if (siteId != null) {
+          zoneCubit.loadZones(siteId!);
+        }
+      }
+
+      // 6. Refresh Panel Users (if open)
+      final panelUserCubit = context.read<PanelUserCubit>();
+      final panelPhone = panelUserCubit.state.lastUpdatedPhone;
+      if (panelPhone != null && panelPhone.isNotEmpty) {
+        panelUserCubit.loadUsers(panelPhone);
+      }
+
+      // 7. Refresh Sync Statuses (for delay, time, etc.)
+      if (currentPhone != null && currentPhone.isNotEmpty) {
+        final syncCubit = context.read<SyncTimeCubit>();
+        for (final type in ConfigType.values) {
+          syncCubit.checkStatus(currentPhone, type);
+        }
+      }
+
+      debugPrint("✅ Global Refresh Completed");
+    } catch (e) {
+      debugPrint("❌ Global Refresh Failed: $e");
+    }
   }
 
   Future<void> _checkInitialLaunchAlert() async {
     final result = await _channel.invokeMethod<String>('getInitialAlert');
     if (result != null) {
-      debugPrint("Cold start alert detected: $result");
-      // Store the payload so SplashScreen can handle it after auth
       coldStartAlertPayload = result;
     }
   }
 
   void _performNavigation() {
     if (navigatorKey.currentState != null) {
-      debugPrint("Navigator ready, pushing MainScreen...");
       navigatorKey.currentState?.pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => const MainScreen(initialIndex: 1)),
         (route) => false,
       );
     } else {
-      debugPrint("Navigator not ready yet, retrying in 500ms...");
       Future.delayed(const Duration(milliseconds: 500), _performNavigation);
     }
   }
@@ -200,20 +156,15 @@ class _MyAppState extends State<MyApp> {
   void _setupAlertListener() {
     _channel.setMethodCallHandler((call) async {
       if (call.method == 'openAlertPage') {
-        final message = call.arguments as String;
-        debugPrint("Foreground alert received via MethodChannel: $message");
-        
         _performNavigation();
       }
     });
   }
 
-  // MyApp({super.key});
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<ThemeCubit, ThemeMode>(
       builder: (context, themeMode) {
-        //smsService.startListening(context);
         return MaterialApp(
           debugShowCheckedModeBanner: false,
           title: 'DI-CQUR',
@@ -221,7 +172,7 @@ class _MyAppState extends State<MyApp> {
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
           themeMode: themeMode,
-          home: PermissionGate(), //SplashScreen(),
+          home: const SplashScreen(),
         );
       },
     );

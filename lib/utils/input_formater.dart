@@ -1,3 +1,4 @@
+import 'package:di_cqur/model/common_model.dart';
 import 'package:flutter/services.dart';
 
 class FormValidators {
@@ -62,16 +63,31 @@ class FormValidators {
     return null;
   }
 
-  static String? Function(String?) requiredField(String fieldName) {
+  static String? Function(String?) requiredField(
+    String fieldName, {
+    String? placeholder,
+  }) {
     return (value) {
-      if (value == null || value.trim().isEmpty) {
+      if (value == null ||
+          value.trim().isEmpty ||
+          (placeholder != null && value == placeholder)) {
         return '$fieldName is required';
       }
       return null;
     };
   }
 
-  // ================= PANEL VALIDATION =================
+  static String? Function(PanelTypeInfo?) panelRequiredField(String fieldName) {
+    return (value) {
+      if (value == null ||
+          value.label.trim().isEmpty ||
+          value.label == "Select Device Type") {
+        return '$fieldName is required';
+      }
+      return null;
+    };
+  }
+
   static String? validatePanelPin(String? value, String selectedSmsProtocol) {
     if (selectedSmsProtocol == 'Passcode' ||
         selectedSmsProtocol == 'ID-Passcode') {
@@ -129,9 +145,10 @@ class FormValidators {
       return 'Only digits are allowed';
     }
 
-    if (cleaned.length != 10 && cleaned.length != 13) {
-      return 'Mobile number must be 10 digit or 13 digit';
-    }
+  // Mobile number must be 10, 13, or 15 digits
+  if (cleaned.length != 10 && cleaned.length != 13 && cleaned.length != 15) {
+    return 'Mobile number must be 10, 13 or 15 digits';
+  }
 
     return null;
   }
@@ -173,11 +190,11 @@ class AppInputFormatters {
   static List<TextInputFormatter> delayCount = [
     FilteringTextInputFormatter.digitsOnly,
     LengthLimitingTextInputFormatter(3),
-    MaxValueFormatter(255), // ✅ updated
+    MaxValueFormatter(225), // ✅ updated
   ];
   static List<TextInputFormatter> mobileFormatter = [
     FilteringTextInputFormatter.digitsOnly,
-    LengthLimitingTextInputFormatter(13), // ✅ updated
+    LengthLimitingTextInputFormatter(15), 
   ];
 
   static List<TextInputFormatter> dialCount = [

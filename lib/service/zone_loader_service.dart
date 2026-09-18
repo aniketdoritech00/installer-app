@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:di_cqur/db/db_model/settings_model/zoneMasterModel.dart';
+import 'package:di_cqur/db/db_model/settings_model/zone_master_model.dart';
 import 'package:di_cqur/repository/site_repo.dart';
 import 'package:di_cqur/repository/zone_label_repo.dart';
 
@@ -24,8 +24,8 @@ class ZoneLoaderService {
       /// Generate Default Zones (fallback)
       final generatedZones = List.generate(
         zoneCount,
-            (index) => ZoneMasterModel(
-              siteId: siteId,
+        (index) => ZoneMasterModel(
+          siteId: siteId,
           zoneIndex: index + 1,
           zoneName: "Zone ${index + 1}",
           zoneLabel: null,
@@ -42,9 +42,10 @@ class ZoneLoaderService {
       final Map<int, ZoneMasterModel> zoneMapFromDb = {
         for (var z in zonesFromDb)
           int.tryParse(
-            z.zoneIndex!.toString().replaceAll(RegExp(r'[^0-9]'), ''),
-          ) ??
-              0: z
+                    z.zoneIndex!.toString().replaceAll(RegExp(r'[^0-9]'), ''),
+                  ) ??
+                  0:
+              z,
       };
 
       debugPrint("🗺 ZoneMap keys: ${zoneMapFromDb.keys.toList()}");
@@ -80,7 +81,7 @@ class ZoneLoaderService {
     }
   }
 }
-// }import 'package:di_cqur/db/db_model/settings_model/zoneMasterModel.dart';
+// }import 'package:di_cqur/db/db_model/settings_model/zone_master_model.dart';
 // import 'package:di_cqur/db/db_model/settings_model/zone_status_check.dart';
 // import 'package:di_cqur/repository/site_repo.dart';
 // import 'package:di_cqur/repository/zone_label_repo.dart';

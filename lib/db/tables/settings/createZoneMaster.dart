@@ -8,8 +8,11 @@ Future<void> createZoneMaster(Database db) async {
       zone_name TEXT,
       zone_index INTEGER,
       zone_label TEXT,
+      zone_rf_label TEXT,
       zone_message TEXT,
-      is_active INTEGER NOT NULL DEFAULT 0,
+      is_active INTEGER NOT NULL DEFAULT 1,
+      is_rf_active INTEGER NOT NULL DEFAULT 1,
+      UNIQUE(site_id, zone_index),
       FOREIGN KEY (site_id) REFERENCES site_master(id) ON DELETE CASCADE
     )
   ''');

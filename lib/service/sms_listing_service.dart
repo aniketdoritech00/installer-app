@@ -1,4 +1,6 @@
 import 'package:another_telephony/telephony.dart';
+import 'package:di_cqur/cubits/sync_time/sync_time_cubit.dart';
+import 'package:di_cqur/cubits/zone_label/zone_label_cubit.dart';
 import 'package:di_cqur/cubits/alarm/alarm_cubit.dart';
 import 'package:di_cqur/cubits/controls/controls_cubit.dart';
 import 'package:di_cqur/service/sms_background_helper.dart';
@@ -16,11 +18,7 @@ class SmsService {
 
   final Telephony _telephony = Telephony.instance;
 
-  // final SimDetailCubit simDetailCubit;
-
   bool _isListening = false;
-
-  // SmsService(this.simDetailCubit);
 
   Future<void> startListening(
     SimDetailCubit simDetailCubit,
@@ -28,6 +26,8 @@ class SmsService {
     ControlCubit controlCubit,
     PanelUserCubit panelUserCubit,
     AlarmCubit alarmCubit,
+    ZoneCubit zoneCubit,
+    SyncTimeCubit syncTimeCubit,
   ) async {
     if (_isListening) return;
     final permission = await _telephony.requestSmsPermissions ?? false;
@@ -47,37 +47,9 @@ class SmsService {
           panelUserCubit: panelUserCubit,
           isBackground: false,
           alarmCubit: alarmCubit,
+          zoneCubit: zoneCubit,
+          syncTimeCubit: syncTimeCubit,
         );
-        // if (message.body == null) return;
-        //
-        // final body = message.body!;
-        // print("inside foreground  lisner${body}");
-        // final type = SmsParser.detectType(body);
-        // final parsed = SmsParser.parse(body);
-        // print("inside foreground lisner${parsed}--${type}--${body} ");
-        // final data = simDetailCubit.loadByUser(1);
-        // print("inside foreground lisner${data}");
-        // switch (type) {
-        //   case SmsType.status:
-        //     print("Cubit trigger for $parsed");
-        //     // context.read<StatusCubit>().update(parsed);
-        //     break;
-        //
-        //   case SmsType.zone:
-        //     print("Cubit trigger for $parsed");
-        //     // context.read<ZoneCubit>().update(parsed);
-        //     break;
-        //
-        //   case SmsType.alert:
-        //     print("Cubit trigger for $parsed");
-        //     print("Parsed Alert: ${body}");
-        //     await AlarmRepository.insertAlert(body, message.address);
-        //     AlarmSoundService.startAlarm();
-        //     break;
-        //
-        //   default:
-        //     break;
-        // }
       },
       onBackgroundMessage: backgroundMessageHandler,
       listenInBackground: true,

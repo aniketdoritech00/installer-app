@@ -1,6 +1,8 @@
+import 'package:di_cqur/widget/app_button.dart';
 import 'package:flutter/material.dart';
 
 import '../shared_preference/waiting_time_prefs.dart';
+
 Future<void> showWaitingTimeDialog(BuildContext context) async {
   final prefs = WaitingTimePrefs();
 
@@ -25,9 +27,7 @@ Future<void> showWaitingTimeDialog(BuildContext context) async {
               value: options.contains(selectedValue)
                   ? selectedValue
                   : options.first,
-              decoration: const InputDecoration(
-                labelText: "Select Time",
-              ),
+              decoration: const InputDecoration(labelText: "Select Time"),
               items: options.map((value) {
                 return DropdownMenuItem(
                   value: value,
@@ -47,7 +47,12 @@ Future<void> showWaitingTimeDialog(BuildContext context) async {
                 onPressed: () => Navigator.pop(context),
                 child: const Text("Cancel"),
               ),
-              ElevatedButton(
+              AppButton(
+                text: "Save",
+                height: 48,
+                width: 100,
+                borderRadius: 12,
+                fontSize: 14,
                 onPressed: () async {
                   await prefs.saveWaitingTime(selectedValue);
 
@@ -55,15 +60,10 @@ Future<void> showWaitingTimeDialog(BuildContext context) async {
                     Navigator.pop(context);
 
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          "Saved: $selectedValue seconds",
-                        ),
-                      ),
+                      SnackBar(content: Text("Saved: $selectedValue seconds")),
                     );
                   }
                 },
-                child: const Text("Save"),
               ),
             ],
           );
@@ -72,6 +72,7 @@ Future<void> showWaitingTimeDialog(BuildContext context) async {
     },
   );
 }
+
 Future<void> showWaitingTimeDialogFreeText(BuildContext context) async {
   final controller = TextEditingController();
   final prefs = WaitingTimePrefs();
@@ -87,9 +88,7 @@ Future<void> showWaitingTimeDialogFreeText(BuildContext context) async {
       final theme = Theme.of(context);
 
       return AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text('Set Waiting Time'),
         content: TextField(
           controller: controller,
@@ -107,7 +106,12 @@ Future<void> showWaitingTimeDialogFreeText(BuildContext context) async {
               style: TextStyle(color: theme.colorScheme.error),
             ),
           ),
-          ElevatedButton(
+          AppButton(
+            text: 'Save',
+            height: 48,
+            width: 100,
+            borderRadius: 12,
+            fontSize: 14,
             onPressed: () async {
               final value = controller.text.trim();
 
@@ -118,14 +122,11 @@ Future<void> showWaitingTimeDialogFreeText(BuildContext context) async {
               if (context.mounted) {
                 Navigator.pop(context);
 
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Saved: $value sec'),
-                  ),
-                );
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(SnackBar(content: Text('Saved: $value sec')));
               }
             },
-            child: const Text('Save'),
           ),
         ],
       );

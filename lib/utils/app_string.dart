@@ -7,5 +7,5 @@ class AppStrings {
 
   AppStrings._internal();
 
-  // int? recentlyUpdatedPanelId;
+  static const bool showBackButton = false;
 }

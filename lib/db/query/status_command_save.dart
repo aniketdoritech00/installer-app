@@ -38,7 +38,7 @@ Future<DeviceStatus?> getLatestStatus() async {
   if (res.isEmpty) return null;
 
   return DeviceStatus(
-    userId: res[0]['user_id']as int,
+    userId: res[0]['user_id'] as int,
     phoneNo: res[0]['phone_no'] as String,
     mainsPower: res[0]['mains_power'] as String,
     solarPower: res[0]['solar_power'] as String,
@@ -49,5 +49,7 @@ Future<DeviceStatus?> getLatestStatus() async {
     rfAlarm: res[0]['rf_alarm'] as String,
     extAlarm: res[0]['ext_alarm'] as String,
     receivedAt: res[0]['received_at'] as String,
+    wiredStatus: '',
+    rfStatus: '',
   );
 }

@@ -1,10 +1,8 @@
 import 'dart:io';
 import 'package:di_cqur/db/db_helper/helper.dart';
+import 'package:di_cqur/utils/app_confirmation_popup.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:csv/csv.dart';
-import 'package:sqflite/sqflite.dart';
-
 
 class ExportDatabasePage extends StatefulWidget {
   const ExportDatabasePage({super.key});
@@ -31,7 +29,9 @@ class _ExportDatabasePageState extends State<ExportDatabasePage> {
         "SELECT name FROM sqlite_master WHERE type='table'",
       );
 
-      Directory exportDir = Directory("/storage/emulated/0/Download/db_exports");
+      Directory exportDir = Directory(
+        "/storage/emulated/0/Download/db_exports",
+      );
 
       if (!await exportDir.exists()) {
         await exportDir.create(recursive: true);
@@ -45,8 +45,8 @@ class _ExportDatabasePageState extends State<ExportDatabasePage> {
         final tableName = table['name'].toString();
 
         // Skip system tables
-        if (tableName == "android_metadata" ||
-            tableName == "sqlite_sequence") continue;
+        if (tableName == "android_metadata" || tableName == "sqlite_sequence")
+          continue;
 
         setState(() => _status = "Exporting $tableName...");
 
@@ -62,7 +62,8 @@ class _ExportDatabasePageState extends State<ExportDatabasePage> {
 
         final csvData = [headers, ...rows];
 
-        final csv =  convertToCSV(csvData);
+        // Move CPU intensive CSV conversion to isolate
+        final csv = await compute(_convertToCSVIsolate, csvData);
 
         final file = File("${exportDir.path}/$tableName.csv");
 
@@ -73,26 +74,32 @@ class _ExportDatabasePageState extends State<ExportDatabasePage> {
         _status = "Export completed!";
       });
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Exported to ${exportDir.path}")),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("Exported to ${exportDir.path}")));
     } catch (e) {
       setState(() {
         _status = "Export failed";
       });
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Error: $e")),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("Error: $e")));
     } finally {
       setState(() {
         _isExporting = false;
       });
     }
   }
+
+  static String _convertToCSVIsolate(List<List<dynamic>> data) {
+    return data.map((row) => row.map((e) => '"$e"').join(",")).join("\n");
+  }
+
   String convertToCSV(List<List<dynamic>> data) {
     return data.map((row) => row.map((e) => '"$e"').join(",")).join("\n");
   }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -102,7 +109,22 @@ class _ExportDatabasePageState extends State<ExportDatabasePage> {
         child: Column(
           children: [
             ElevatedButton(
-              onPressed: _isExporting ? null : _exportDatabase,
+              onPressed: _isExporting
+                  ? null
+                  : () async {
+                      final confirmed = await showAppConfirmationDialog(
+                        context: context,
+                        title: "Export Database",
+                        message:
+                            "Are you sure you want to export the full database to CSV files in your Downloads folder?",
+                        okText: "Export",
+                        icon: Icons.storage_rounded,
+                      );
+
+                      if (confirmed == true) {
+                        _exportDatabase();
+                      }
+                    },
               child: const Text("EXPORT FULL DATABASE (CSV)"),
             ),
             const SizedBox(height: 20),
@@ -111,10 +133,7 @@ class _ExportDatabasePageState extends State<ExportDatabasePage> {
 
             const SizedBox(height: 20),
 
-            Text(
-              _status,
-              style: const TextStyle(fontSize: 14),
-            ),
+            Text(_status, style: const TextStyle(fontSize: 14)),
           ],
         ),
       ),

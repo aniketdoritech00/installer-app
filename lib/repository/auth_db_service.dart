@@ -50,10 +50,19 @@ class AuthDbService {
   static Future<void> updateBiometric(bool enabled) async {
     final db = await AppDatabase.instance.database;
 
-    await db.update(
-      'auth_settings',
-      {'biometric_enabled': enabled ? 1 : 0},
-    );
+    final existing = await db.query('auth_settings', limit: 1);
+
+    if (existing.isEmpty) {
+      await db.insert('auth_settings', {
+        'biometric_enabled': enabled ? 1 : 0,
+        'passcode': '', // Or some default
+      });
+    } else {
+      await db.update(
+        'auth_settings',
+        {'biometric_enabled': enabled ? 1 : 0},
+      );
+    }
   }
   static Future<String?> getStoredPasscode() async {
     final settings = await getAuthSettings();

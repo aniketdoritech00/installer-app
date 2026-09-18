@@ -1,0 +1,372 @@
+import 'package:di_cqur/ui/screens/commands/command_log_cubit.dart';
+import 'package:di_cqur/ui/screens/commands/ui/widgets/command_empty_view.dart';
+import 'package:di_cqur/ui/screens/commands/ui/widgets/command_error_item.dart';
+import 'package:di_cqur/ui/screens/commands/ui/widgets/command_log_item.dart';
+import 'package:intl/intl.dart';
+import 'package:di_cqur/utils/app_exports.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:di_cqur/widget/custom_snack_bar.dart';
+
+class CommandLogScreen extends StatefulWidget {
+  final String mobileNo;
+
+  const CommandLogScreen({super.key, required this.mobileNo});
+
+  @override
+  State<CommandLogScreen> createState() => _CommandLogScreenState();
+}
+
+class _CommandLogScreenState extends State<CommandLogScreen> {
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    context.read<CommandLogCubit>().loadLogs(mobileNo: widget.mobileNo);
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return BlocConsumer<CommandLogCubit, CommandLogState>(
+      listener: (context, state) {
+        if (state is CommandLogLoaded) {
+          if (state.errorMessage != null) {
+            context.showError(state.errorMessage);
+            if (state.errorMessage!.contains('permission')) {
+              openAppSettings();
+            }
+          }
+          if (state.successMessage != null) {
+            CustomSnackBar.show(
+              context,
+              message: state.successMessage!,
+              title: 'Export Successful',
+              status: SnackBarStatus.success,
+              duration: const Duration(seconds: 10),
+              actionLabel: 'OPEN',
+              onAction: () {
+                context.read<CommandLogCubit>().openExportedFile(
+                  state.exportFilePath,
+                );
+              },
+            );
+          }
+        }
+      },
+      builder: (context, state) {
+        final cubit = context.read<CommandLogCubit>();
+        bool isExporting = false;
+        if (state is CommandLogLoaded) {
+          isExporting = state.isExporting;
+        }
+
+        return CustomScaffold(
+          title: 'Command Logs',
+          isLoading: isExporting,
+          loadingWidget: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const CircularProgressIndicator(),
+              16.verticalSpace,
+              Text(
+                'Exporting Excel...',
+                style: TextStyle(
+                  color: colors.onSurface,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            if (state is CommandLogLoaded)
+              IconButton(
+                icon: const Icon(Icons.download_rounded),
+                tooltip: 'Export to Excel',
+                onPressed: state.isExporting
+                    ? null
+                    : () async {
+                        final confirmed = await showAppConfirmationDialog(
+                          context: context,
+                          title: 'Export Logs',
+                          message:
+                              'Are you sure you want to export these command logs to an Excel file?',
+                          okText: 'Export',
+                          icon: Icons.download_rounded,
+                        );
+
+                        if (confirmed == true) {
+                          cubit.exportToExcel(widget.mobileNo);
+                        }
+                      },
+              ),
+            10.horizontalSpace,
+          ],
+          body: _buildContent(context, state, colors, cubit),
+        );
+      },
+    );
+  }
+
+  Widget _buildContent(
+    BuildContext context,
+    CommandLogState state,
+    ColorScheme colors,
+    CommandLogCubit cubit,
+  ) {
+    if (state is CommandLogLoading) {
+      return const Center(child: CircularProgressIndicator(strokeWidth: 3));
+    }
+
+    if (state is CommandLogError) {
+      return CommandErrorItem(colors: colors, message: state.message);
+    }
+
+    if (state is CommandLogLoaded) {
+      final filteredLogs = state.filteredLogs;
+
+      if (state.allLogs.isEmpty) {
+        return CommandEmptyView(
+          colors: colors,
+          title: 'No Command Logs Available',
+          subtitle:
+              'Executed commands and their delivery status will appear here in real-time.',
+        );
+      }
+
+      return CustomScrollView(
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
+        ),
+        slivers: [
+          // 1. SEARCH BOX
+          SliverToBoxAdapter(
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              color: colors.surface,
+              child: TextField(
+                controller: _searchController,
+                onChanged: (val) =>
+                    cubit.updateSearchQuery(val, mobileNo: widget.mobileNo),
+                decoration: InputDecoration(
+                  hintText: 'Search command, device, or status...',
+                  hintStyle: TextStyle(
+                    color: colors.onSurfaceVariant.commonOpacity(0.6),
+                    fontSize: 14,
+                  ),
+                  prefixIcon: Icon(
+                    Icons.search_rounded,
+                    color: colors.onSurfaceVariant,
+                    size: 20,
+                  ),
+                  suffixIcon: state.searchQuery.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.close_rounded, size: 18),
+                          onPressed: () {
+                            _searchController.clear();
+                            cubit.updateSearchQuery(
+                              '',
+                              mobileNo: widget.mobileNo,
+                            );
+                          },
+                        )
+                      : null,
+                  filled: true,
+                  fillColor: colors.surfaceContainerHighest.commonOpacity(0.4),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 0),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          // 2. FILTER CHIPS: Stays PINNED on top while scrolling
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: _FilterHeaderDelegate(
+              height: 54.0,
+              child: Container(
+                color: colors.surface,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  physics: const BouncingScrollPhysics(),
+                  child: Row(
+                    children: [
+                      _buildFilterChip(
+                        label: 'All Time',
+                        selected: state.selectedFilter == DateFilterOption.all,
+                        onSelected: () => cubit.updateFilter(
+                          DateFilterOption.all,
+                          mobileNo: widget.mobileNo,
+                        ),
+                        colors: colors,
+                      ),
+                      8.horizontalSpace,
+                      _buildFilterChip(
+                        label: 'Today',
+                        selected:
+                            state.selectedFilter == DateFilterOption.today,
+                        onSelected: () => cubit.updateFilter(
+                          DateFilterOption.today,
+                          mobileNo: widget.mobileNo,
+                        ),
+                        colors: colors,
+                      ),
+                      8.horizontalSpace,
+                      _buildFilterChip(
+                        label: 'Last 7 Days',
+                        selected:
+                            state.selectedFilter == DateFilterOption.last7Days,
+                        onSelected: () => cubit.updateFilter(
+                          DateFilterOption.last7Days,
+                          mobileNo: widget.mobileNo,
+                        ),
+                        colors: colors,
+                      ),
+                      8.horizontalSpace,
+                      _buildFilterChip(
+                        label: state.customDateRange == null
+                            ? 'Custom Range'
+                            : '${DateFormat('MMM dd').format(state.customDateRange!.start)} - ${DateFormat('MMM dd').format(state.customDateRange!.end)}',
+                        selected:
+                            state.selectedFilter == DateFilterOption.custom,
+                        icon: Icons.calendar_month_rounded,
+                        onSelected: () => cubit.selectCustomDateRange(
+                          context,
+                          widget.mobileNo,
+                        ),
+                        colors: colors,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          // 3. LOG ITEMS: Scroll underneath the pinned filter header
+          if (filteredLogs.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: CommandEmptyView(
+                colors: colors,
+                title: 'No Logs Found',
+                subtitle:
+                    'No command history found for ${widget.mobileNo} with the selected filters.',
+              ),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.only(
+                left: 16,
+                right: 16,
+                top: 12,
+                bottom: 40,
+              ),
+              sliver: SliverList(
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) {
+                    if (index.isOdd) {
+                      return const SizedBox(height: 12);
+                    }
+
+                    final itemIndex = index ~/ 2;
+                    final log = filteredLogs[itemIndex];
+                    final deviceName = state.deviceNameCache[log.phoneNo];
+
+                    return CommandLogItem(
+                      index: itemIndex,
+                      log: log,
+                      deviceName: deviceName,
+                    );
+                  },
+                  childCount: filteredLogs.isEmpty
+                      ? 0
+                      : filteredLogs.length * 2 - 1,
+                ),
+              ),
+            ),
+        ],
+      );
+    }
+
+    return const SizedBox.shrink();
+  }
+
+  Widget _buildFilterChip({
+    required String label,
+    required bool selected,
+    required VoidCallback onSelected,
+    required ColorScheme colors,
+    IconData? icon,
+  }) {
+    return FilterChip(
+      showCheckmark: false,
+      avatar: icon != null
+          ? Icon(
+              icon,
+              size: 16,
+              color: selected ? colors.onPrimary : colors.onSurfaceVariant,
+            )
+          : null,
+      label: Text(
+        label,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+          color: selected ? colors.onPrimary : colors.onSurfaceVariant,
+        ),
+      ),
+      selected: selected,
+      onSelected: (_) => onSelected(),
+      backgroundColor: colors.surfaceContainerHighest.commonOpacity(0.3),
+      selectedColor: colors.primary,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      side: BorderSide.none,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+    );
+  }
+}
+
+// Custom Header Delegate to Pin Filter Chips on Scroll Top
+class _FilterHeaderDelegate extends SliverPersistentHeaderDelegate {
+  final Widget child;
+  final double height;
+
+  _FilterHeaderDelegate({required this.child, required this.height});
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    return child;
+  }
+
+  @override
+  double get maxExtent => height;
+
+  @override
+  double get minExtent => height;
+
+  @override
+  bool shouldRebuild(covariant _FilterHeaderDelegate oldDelegate) {
+    return oldDelegate.child != child || oldDelegate.height != height;
+  }
+}

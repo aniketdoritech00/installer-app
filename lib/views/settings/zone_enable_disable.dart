@@ -1,5 +1,5 @@
 import 'package:di_cqur/cubits/zone_label/zone_label_cubit.dart';
-import 'package:di_cqur/db/db_model/settings_model/zoneMasterModel.dart';
+import 'package:di_cqur/db/db_model/settings_model/zone_master_model.dart';
 import 'package:di_cqur/utils/app_exports.dart';
 import 'package:di_cqur/views/settings/widget/appbar_with_subtitle.dart';
 
@@ -20,11 +20,27 @@ class ZoneEnableDisableScreen extends StatefulWidget {
       _ZoneEnableDisableScreenState();
 }
 
-class _ZoneEnableDisableScreenState extends State<ZoneEnableDisableScreen> {
+class _ZoneEnableDisableScreenState extends State<ZoneEnableDisableScreen> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     context.read<ZoneCubit>().loadZones(widget.siteId);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      debugPrint("🚀 [ZoneEnableDisableScreen] Resumed - Refreshing status");
+      AppPreferences.reload();
+      context.read<ZoneCubit>().loadZones(widget.siteId);
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   @override
@@ -70,6 +86,11 @@ class _ZoneEnableDisableScreenState extends State<ZoneEnableDisableScreen> {
 
           /// LOADED
           if (state is ZoneLoaded) {
+            if (state.siteId != widget.siteId) {
+              context.read<ZoneCubit>().loadZones(widget.siteId);
+              return const Center(child: CircularProgressIndicator());
+            }
+
             final zones = List<ZoneMasterModel>.from(state.zones);
             // ..sort((a, b) =>
             //     (a.zoneIndex ?? 0).compareTo(b.zoneIndex ?? 0));

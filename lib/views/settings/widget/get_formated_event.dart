@@ -1,6 +1,6 @@
 import 'package:di_cqur/repository/zone_label_repo.dart';
 
-import '../../../db/db_model/settings_model/zoneMasterModel.dart';
+import '../../../db/db_model/settings_model/zone_master_model.dart';
 import '../../../repository/site_repo.dart';
 
 Future<String> getFormattedEvent(String event, String phoneNumber) async {
@@ -49,7 +49,7 @@ Future<String> getFormattedEvent(String event, String phoneNumber) async {
   }
 }
 
-// import '../../../db/db_model/settings_model/zoneMasterModel.dart';
+// import '../../../db/db_model/settings_model/zone_master_model.dart';
 //
 // String getFormattedEvent(
 //     String event,

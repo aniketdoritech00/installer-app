@@ -4,13 +4,17 @@ class ControlState {
   final bool isLoading;
   final bool isArmed;
   final bool isHooterOn;
+  final bool isArmingDisarming;
+  final bool armingDisarmingFailed;
+  final bool isSilentLoading;
+  final bool silentFailed;
+  final String? lastUpdatedPhone;
   /// Button/UI state
   final String status;
   final Color statusColor;
   final int buttonIndex;
 
-  /// Device health (from STATUS command)
-  //final DeviceStatus? deviceStatus;
+  final DeviceStatus? deviceStatus;
   final String? rawStatusMessage; //  ADD THIS
   /// Alarm event flag
   final bool hasNewAlarm;
@@ -24,6 +28,11 @@ class ControlState {
   ControlState( {
     this.isArmed = false,
     this.isHooterOn = false,
+    this.isArmingDisarming = false,
+    this.armingDisarmingFailed = false,
+    this.isSilentLoading = false,
+    this.silentFailed = false,
+    this.deviceStatus,
     required this.isLoading,
     required this.status,
     required this.statusColor,
@@ -31,18 +40,24 @@ class ControlState {
     required this.rawStatusMessage,
     required this.hasNewAlarm,
     required this.deliveryStatus,
+    this.lastUpdatedPhone,
     this.alarmMessage,
     this.errorMessage,
   });
 
   factory ControlState.initial() => ControlState(
     isLoading: false,
+    isArmingDisarming: false,
+    armingDisarmingFailed: false,
+    isSilentLoading: false,
+    silentFailed: false,
     status: "UNKNOWN",
     statusColor: Colors.grey,
     buttonIndex: -1,
     rawStatusMessage: '',
     hasNewAlarm: false,
     deliveryStatus: "no_response",
+    lastUpdatedPhone: null,
     alarmMessage: null,
     errorMessage: null,
   );
@@ -52,6 +67,11 @@ class ControlState {
     String? status,
     bool? isArmed,
     bool? isHooterOn,
+    bool? isArmingDisarming,
+    bool? armingDisarmingFailed,
+    bool? isSilentLoading,
+    bool? silentFailed,
+    String? lastUpdatedPhone,
     Color? statusColor,
     int? buttonIndex,
     String? rawStatusMessage,
@@ -59,12 +79,18 @@ class ControlState {
     String? deliveryStatus,
     String? alarmMessage,
     String? errorMessage,
+    DeviceStatus? deviceStatus,
   }) {
     return ControlState(
       isLoading: isLoading ?? this.isLoading,
       status: status ?? this.status,
       isArmed: isArmed ?? this.isArmed,
       isHooterOn: isHooterOn ?? this.isHooterOn,
+      isArmingDisarming: isArmingDisarming ?? this.isArmingDisarming,
+      armingDisarmingFailed: armingDisarmingFailed ?? this.armingDisarmingFailed,
+      isSilentLoading: isSilentLoading ?? this.isSilentLoading,
+      silentFailed: silentFailed ?? this.silentFailed,
+      lastUpdatedPhone: lastUpdatedPhone ?? this.lastUpdatedPhone,
       statusColor: statusColor ?? this.statusColor,
       buttonIndex: buttonIndex ?? this.buttonIndex,
       rawStatusMessage: rawStatusMessage ?? this.rawStatusMessage,
@@ -72,6 +98,7 @@ class ControlState {
       deliveryStatus: deliveryStatus ?? this.deliveryStatus,
       alarmMessage: alarmMessage,
       errorMessage: errorMessage,
+      deviceStatus: deviceStatus ?? this.deviceStatus,
     );
   }
 }

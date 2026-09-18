@@ -20,6 +20,11 @@ import android.widget.TextView;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.View;
+
+import android.view.animation.Animation;
+import android.view.animation.AnimationUtils;
+import android.widget.ImageView;
 
 public class LockScreenAlertActivity extends Activity {
     private static LockScreenAlertActivity activeInstance;
@@ -47,6 +52,7 @@ public class LockScreenAlertActivity extends Activity {
         setContentView(R.layout.activity_lock_screen_alert);
         bindAlertContent();
         startAlarmSound(this);
+        startIconAnimation();
 
         findViewById(R.id.btn_dismiss).setOnClickListener(v -> {
             stopAlarmNotification();
@@ -63,6 +69,22 @@ public class LockScreenAlertActivity extends Activity {
             startActivity(intent);
             finish();
         });
+    }
+
+    private void startIconAnimation() {
+        ImageView ivIcon = findViewById(R.id.iv_alert_icon);
+        View ivGlow = findViewById(R.id.iv_icon_glow);
+        
+        Animation pulse = AnimationUtils.loadAnimation(this, R.anim.pulse);
+        
+        if (ivIcon != null) {
+            ivIcon.startAnimation(pulse);
+        }
+        
+        if (ivGlow != null) {
+            // Slight delay or different speed for glow to make it dynamic
+            ivGlow.startAnimation(pulse);
+        }
     }
 
     private static MediaPlayer mediaPlayer;

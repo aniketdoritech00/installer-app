@@ -1,12 +1,8 @@
-import 'package:di_cqur/constants/text_containts.dart';
-import 'package:di_cqur/views/control_screen.dart';
+import 'package:di_cqur/constants/text_constants.dart';
+import 'package:di_cqur/cubits/site/site_cubit.dart';
+import 'package:di_cqur/utils/app_exports.dart';
+import 'package:di_cqur/ui/screens/control_panel/control_screen.dart';
 import 'package:di_cqur/views/settings/add_device_form.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:page_transition/page_transition.dart';
-
-import '../../cubits/site/site_cubit.dart';
 
 class DisabledDevices extends StatefulWidget {
   const DisabledDevices({super.key});
@@ -35,7 +31,11 @@ class _DisabledDevicesState extends State<DisabledDevices> {
       backgroundColor: colors.background, // Premium background
       appBar: AppBar(
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: colors.onSurface, size: 22),
+          icon: Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: colors.onSurface,
+            size: 22,
+          ),
           onPressed: () {
             HapticFeedback.lightImpact();
             Navigator.pop(context);
@@ -59,19 +59,24 @@ class _DisabledDevicesState extends State<DisabledDevices> {
           debugPrint("Disabled Devices state: $state");
 
           if (state is SiteLoading) {
-            return const Center(child: CircularProgressIndicator(strokeWidth: 3));
+            return const Center(
+              child: CircularProgressIndicator(strokeWidth: 3),
+            );
           } else if (state is SiteError) {
             return _buildErrorState(colors);
           } else if (state is SiteLoaded) {
             final sites = state.sites;
-            final disabledSites = sites.where((site) => site.isEnable == 0).toList();
+            final disabledSites = sites
+                .where((site) => site.isEnable == 0)
+                .toList();
 
             if (sites.isEmpty) {
               return _buildEmptyState(
                 colors: colors,
                 icon: Icons.add_to_home_screen_rounded,
                 title: 'No Devices Found',
-                subtitle: 'You haven\'t added any devices yet. Tap below to get started.',
+                subtitle:
+                    'You haven\'t added any devices yet. Tap below to get started.',
                 iconColor: Colors.blue,
               );
             }
@@ -81,13 +86,19 @@ class _DisabledDevicesState extends State<DisabledDevices> {
                 colors: colors,
                 icon: Icons.check_circle_outline_rounded,
                 title: 'All Clear!',
-                subtitle: 'You currently have no disabled devices. All your panels are active.',
+                subtitle:
+                    'You currently have no disabled devices. All your panels are active.',
                 iconColor: Colors.green,
               );
             }
 
             return ListView.builder(
-              padding: const EdgeInsets.only(left: 16, right: 16, top: 12, bottom: 140),
+              padding: const EdgeInsets.only(
+                left: 16,
+                right: 16,
+                top: 12,
+                bottom: 140,
+              ),
               physics: const BouncingScrollPhysics(),
               itemCount: disabledSites.length,
               itemBuilder: (context, index) {
@@ -106,7 +117,9 @@ class _DisabledDevicesState extends State<DisabledDevices> {
               },
             );
           } else if (state is SiteByPhoneLoaded) {
-            return const Center(child: CircularProgressIndicator(strokeWidth: 3));
+            return const Center(
+              child: CircularProgressIndicator(strokeWidth: 3),
+            );
           }
 
           return const Center(child: CircularProgressIndicator(strokeWidth: 3));
@@ -167,23 +180,19 @@ class _DisabledDevicesState extends State<DisabledDevices> {
             Container(
               padding: const EdgeInsets.all(28),
               decoration: BoxDecoration(
-                color: iconColor.withOpacity(0.08),
+                color: iconColor.commonOpacity(0.08),
                 shape: BoxShape.circle,
               ),
               child: Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: iconColor.withOpacity(0.15),
+                  color: iconColor.commonOpacity(0.15),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  icon,
-                  size: 56,
-                  color: iconColor,
-                ),
+                child: Icon(icon, size: 56, color: iconColor),
               ),
             ),
-            const SizedBox(height: 32),
+            32.verticalSpace,
             Text(
               title,
               style: TextStyle(
@@ -193,7 +202,7 @@ class _DisabledDevicesState extends State<DisabledDevices> {
               ),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 12),
+            12.verticalSpace,
             Text(
               subtitle,
               style: TextStyle(
@@ -203,7 +212,7 @@ class _DisabledDevicesState extends State<DisabledDevices> {
               ),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 60),
+            60.verticalSpace,
           ],
         ),
       ),
@@ -216,10 +225,14 @@ class _DisabledDevicesState extends State<DisabledDevices> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           const Icon(Icons.error_outline, size: 48, color: Colors.redAccent),
-          const SizedBox(height: 16),
+          16.verticalSpace,
           Text(
             'Something went wrong.',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: colors.onSurface),
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: colors.onSurface,
+            ),
           ),
         ],
       ),
@@ -232,13 +245,11 @@ class _DisabledDevicesState extends State<DisabledDevices> {
 // -----------------------------------------------------------------------------
 
 class _DisabledDeviceCard extends StatelessWidget {
-  final dynamic site; // Replace 'dynamic' with your actual 'Site' model type if needed
+  final dynamic
+  site; // Replace 'dynamic' with your actual 'Site' model type if needed
   final VoidCallback onEnable;
 
-  const _DisabledDeviceCard({
-    required this.site,
-    required this.onEnable,
-  });
+  const _DisabledDeviceCard({required this.site, required this.onEnable});
 
   @override
   Widget build(BuildContext context) {
@@ -249,12 +260,12 @@ class _DisabledDeviceCard extends StatelessWidget {
         color: colors.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: colors.outlineVariant.withOpacity(0.6),
+          color: colors.outlineVariant.commonOpacity(0.6),
           width: 1.0,
         ),
         boxShadow: [
           BoxShadow(
-            color: colors.shadow.withOpacity(0.04),
+            color: colors.shadow.commonOpacity(0.04),
             blurRadius: 15,
             offset: const Offset(0, 5),
           ),
@@ -272,6 +283,7 @@ class _DisabledDeviceCard extends StatelessWidget {
               PageTransition(
                 type: PageTransitionType.rightToLeft,
                 child: ControlScreen(
+                  site: site,
                   phoneNo: site.simNumber,
                   deviceName: site.siteName,
                 ),
@@ -301,7 +313,7 @@ class _DisabledDeviceCard extends StatelessWidget {
                   ),
                 ),
 
-                const SizedBox(width: 16),
+                16.horizontalSpace,
 
                 // Text Content
                 Expanded(
@@ -325,9 +337,12 @@ class _DisabledDeviceCard extends StatelessWidget {
                           ),
                           // Disabled Status Indicator Badge
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
-                              color: Colors.red.withOpacity(0.1),
+                              color: Colors.red.commonOpacity(0.1),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Row(
@@ -341,7 +356,7 @@ class _DisabledDeviceCard extends StatelessWidget {
                                     shape: BoxShape.circle,
                                   ),
                                 ),
-                                const SizedBox(width: 4),
+                                4.horizontalSpace,
                                 const Text(
                                   'Disabled',
                                   style: TextStyle(
@@ -355,7 +370,7 @@ class _DisabledDeviceCard extends StatelessWidget {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 6),
+                      6.verticalSpace,
                       Text(
                         "Panel: ${site.panelType}",
                         style: TextStyle(
@@ -364,19 +379,19 @@ class _DisabledDeviceCard extends StatelessWidget {
                           fontWeight: FontWeight.w500,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      2.verticalSpace,
                       Text(
                         "User ID: ${site.panelUserID}",
                         style: TextStyle(
                           fontSize: 13,
-                          color: colors.onSurfaceVariant.withOpacity(0.8),
+                          color: colors.onSurfaceVariant.commonOpacity(0.8),
                         ),
                       ),
                     ],
                   ),
                 ),
 
-                const SizedBox(width: 12),
+                12.horizontalSpace,
 
                 // Action Button (Restore/Enable)
                 _buildActionButton(
@@ -405,7 +420,7 @@ class _DisabledDeviceCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: color.withOpacity(0.12),
+            color: color.commonOpacity(0.12),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Icon(icon, color: color, size: 24),

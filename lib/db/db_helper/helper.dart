@@ -5,6 +5,7 @@ import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../tables/app_setting/create_auth_setting.dart';
+import '../tables/create_action_log_table.dart';
 import '../tables/create_alarm_trigger.dart';
 import '../tables/create_command_log_table.dart';
 import '../tables/create_device_status_table.dart';
@@ -22,7 +23,7 @@ import 'migrate_site_fk_fix.dart';
 class AppDatabase {
   static final AppDatabase instance = AppDatabase._internal();
   static Database? _database;
-  static const int _dbVersion = 9;
+  static const int _dbVersion = 16;
 
   AppDatabase._internal();
 
@@ -59,6 +60,24 @@ class AppDatabase {
           await migratePanelUsersAddUniqueConstraint(db);
           await migrateAddPanelCodeWindowMap(db);
         }
+        if (oldVersion < 10) {
+          await migrateZoneMasterUniqueConstraint(db);
+        }
+        if (oldVersion < 12) {
+          await migrateZoneMasterAddRfLabel(db);
+        }
+        if (oldVersion < 13) {
+          await migrateZoneMasterAddRfStatus(db);
+        }
+        if (oldVersion < 14) {
+          await migrateDeviceStatusAddWiredRfStatus(db);
+        }
+        if (oldVersion < 15) {
+          await migrateDeviceStatusAddWiredRfStatus(db);
+        }
+        if (oldVersion < 16) {
+          await createActionLogTable(db);
+        }
       },
 
       onCreate: (db, version) async {
@@ -66,6 +85,7 @@ class AppDatabase {
         await createUserTable(db);
         await createDeviceStatusTable(db);
         await createCommandLogTable(db);
+        await createActionLogTable(db);
         await createSettingsTable(db);
         await createAuditLogTable(db);
         await createSiteTable(db);
@@ -81,6 +101,36 @@ class AppDatabase {
       },
     );
   }
+}
+
+Future<void> migrateZoneMasterUniqueConstraint(Database db) async {
+  await db.execute('ALTER TABLE zone_master RENAME TO zone_master_old');
+
+  await db.execute('''
+    CREATE TABLE zone_master (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      site_id INTEGER NOT NULL,
+      zone_name TEXT,
+      zone_index INTEGER,
+      zone_label TEXT,
+      zone_rf_label TEXT,
+      zone_message TEXT,
+      is_active INTEGER NOT NULL DEFAULT 0,
+      UNIQUE(site_id, zone_index),
+      FOREIGN KEY (site_id) REFERENCES site_master(id) ON DELETE CASCADE
+    )
+  ''');
+
+  // Copy data
+  await db.execute('''
+    INSERT OR IGNORE INTO zone_master
+      (site_id, zone_name, zone_index, zone_label, zone_rf_label, zone_message, is_active)
+    SELECT site_id, zone_name, zone_index, zone_label, NULL, zone_message, is_active
+    FROM zone_master_old
+    GROUP BY site_id, zone_index
+  ''');
+
+  await db.execute('DROP TABLE zone_master_old');
 }
 
 Future<void> migratePanelUsersAddUniqueConstraint(Database db) async {
@@ -119,6 +169,35 @@ Future<void> migratePanelUsersAddUniqueConstraint(Database db) async {
 
   await db.execute('DROP TABLE panel_users_old');
 }
+Future<void> migrateDeviceStatusAddWiredRfStatus(Database db) async {
+  try {
+    await db.execute('ALTER TABLE device_status ADD COLUMN wired_status TEXT');
+    await db.execute('ALTER TABLE device_status ADD COLUMN rf_status TEXT');
+  } catch (e) {
+    print("Error in migrateDeviceStatusAddWiredRfStatus: $e");
+  }
+}
+
+Future<void> migrateZoneMasterAddRfStatus(Database db) async {
+  try {
+    await db.execute(
+      'ALTER TABLE zone_master ADD COLUMN is_rf_active INTEGER NOT NULL DEFAULT 1',
+    );
+    // Also update is_active default behavior for existing rows if needed
+    await db.execute('UPDATE zone_master SET is_active = 1 WHERE is_active = 0');
+  } catch (e) {
+    print("Error in migrateZoneMasterAddRfStatus: $e");
+  }
+}
+
+Future<void> migrateZoneMasterAddRfLabel(Database db) async {
+  try {
+    await db.execute('ALTER TABLE zone_master ADD COLUMN zone_rf_label TEXT');
+  } catch (e) {
+    print("Column zone_rf_label might already exist: $e");
+  }
+}
+
 Future<void> migrateAddPanelCodeWindowMap(Database db) async {
   await db.execute('''
     CREATE TABLE IF NOT EXISTS panel_code_window_map (

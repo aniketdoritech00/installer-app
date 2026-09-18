@@ -14,6 +14,7 @@ enum SmsCategory {
 final List<String> configKeywords = [
   "PASSCODE CHANGED",
   "ZONE LABEL CHANGED",
+  "LABEL:",
   "ZONE PROPERTY CHANGED",
   "ZONE MESSAGE CHANGED",
   "RETRY TIME CHANGED",
@@ -21,8 +22,7 @@ final List<String> configKeywords = [
   "SILENT MODE CHANGED",
   "DELAY TIME CHANGED",
   "ALARM TIME CHANGED",
-  "SYSTEM RESET.",
-  "RESET",
+  "PROTECTION MODE",
 ];
 
 SmsCategory detectSmsCategory(String body) {
@@ -32,15 +32,13 @@ SmsCategory detectSmsCategory(String body) {
   debugPrint("Original Body: $body");
   debugPrint("Uppercase Text: $text");
   debugPrint("Uppercase Text: >$text<");
-  if (text.contains('MAINS POWER')) {
-    debugPrint("Matched: healthStatus (MAINS POWER)");
+  if (text.contains('MAINS') ||
+      text.contains('BATTERY') ||
+      text.contains('SIGNAL') ||
+      text.contains('VOLT') ||
+      text.contains('HEALTH')) {
+    debugPrint("Matched: healthStatus");
     return SmsCategory.healthStatus;
-  }
-
-  /// Alarm Events
-  if (text.contains("ALARM ->")||text.contains("RESET")) {
-    debugPrint("Matched: alarmEvent (ALARM ->)");
-    return SmsCategory.alarmEvent;
   }
 
   if (isPanelUserDataMessage(text)) {
@@ -48,14 +46,12 @@ SmsCategory detectSmsCategory(String body) {
     return SmsCategory.panelUserData;
   }
 
-  /// System Status
-  if (text.contains("SYSTEM ARMED") || text.contains("SYSTEM DISARMED")) {
+  /// System Status - Check for ARMED/DISARMED but ensure it's not part of an Alarm message
+  if ((text.contains("ARMED") || text.contains("DISARMED")) &&
+      !text.contains("ALARM") &&
+      !text.contains("RESET")) {
     debugPrint("Matched: systemStatus");
     return SmsCategory.systemStatus;
-  }
-  for (var keyword in configKeywords) {
-    debugPrint("Checking keyword: >$keyword<");
-    debugPrint("Contains? ${text.contains(keyword)}");
   }
 
   /// Configuration Changes
@@ -67,6 +63,17 @@ SmsCategory detectSmsCategory(String body) {
   if (matchedKeyword.isNotEmpty) {
     debugPrint("Matched: configurationChange (keyword: $matchedKeyword)");
     return SmsCategory.configurationChange;
+  }
+
+  /// Alarm Events
+  if (text.contains("ALARM") || text.contains("RESET")) {
+    debugPrint("Matched: alarmEvent");
+    return SmsCategory.alarmEvent;
+  }
+
+  for (var keyword in configKeywords) {
+    debugPrint("Checking keyword: >$keyword<");
+    debugPrint("Contains? ${text.contains(keyword)}");
   }
 
   debugPrint("Matched: unknown");

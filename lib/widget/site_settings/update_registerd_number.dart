@@ -1,8 +1,9 @@
- import 'package:flutter/material.dart';
+import 'package:di_cqur/utils/app_exports.dart';
 
 class UpdateNumbersPage extends StatefulWidget {
-  final simNumber;
-  const UpdateNumbersPage({required this.simNumber , super.key});
+  final String simNumber;
+
+  const UpdateNumbersPage({required this.simNumber, super.key});
 
   @override
   State<UpdateNumbersPage> createState() => _UpdateNumbersPageState();
@@ -32,7 +33,7 @@ class _UpdateNumbersPageState extends State<UpdateNumbersPage> {
               Text("Enter valid 10 digit $type number"),
             ],
           ),
-        //  backgroundColor: Colors.orange.shade600,
+          //  backgroundColor: Colors.orange.shade600,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -49,17 +50,18 @@ class _UpdateNumbersPageState extends State<UpdateNumbersPage> {
       SnackBar(
         content: Row(
           children: [
-            const Icon(Icons.check_circle_outline,
-                color: Colors.white, size: 20),
+            const Icon(
+              Icons.check_circle_outline,
+              color: Colors.white,
+              size: 20,
+            ),
             const SizedBox(width: 10),
             Text("$type number updated successfully"),
           ],
         ),
         backgroundColor: Colors.green.shade600,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
 
@@ -74,13 +76,11 @@ class _UpdateNumbersPageState extends State<UpdateNumbersPage> {
         automaticallyImplyLeading: true,
         title: const Text(
           "Update Contact Numbers",
-          style: TextStyle(
-            fontWeight: FontWeight.w600,
-          ),
+          style: TextStyle(fontWeight: FontWeight.w600),
         ),
-      //  backgroundColor: Colors.transparent,
+        //  backgroundColor: Colors.transparent,
         elevation: 0,
-      //  foregroundColor: Theme.of(context).colorScheme.primary,
+        //  foregroundColor: Theme.of(context).colorScheme.primary,
         centerTitle: true,
       ),
       body: Container(
@@ -88,10 +88,7 @@ class _UpdateNumbersPageState extends State<UpdateNumbersPage> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              Colors.blue.shade50,
-              Colors.indigo.shade50,
-            ],
+            colors: [Colors.blue.shade50, Colors.indigo.shade50],
           ),
         ),
         child: SingleChildScrollView(
@@ -104,7 +101,7 @@ class _UpdateNumbersPageState extends State<UpdateNumbersPage> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20),
                 ),
-                color: Colors.white.withOpacity(0.9),
+                color: Colors.white.commonOpacity(0.9),
                 child: Padding(
                   padding: const EdgeInsets.all(20),
                   child: Row(
@@ -301,7 +298,7 @@ class _UpdateNumbersPageState extends State<UpdateNumbersPage> {
               //   ),
               // ),
 
-             // const SizedBox(height: 40),
+              // const SizedBox(height: 40),
 
               // Info Section
               Container(
@@ -309,9 +306,7 @@ class _UpdateNumbersPageState extends State<UpdateNumbersPage> {
                 decoration: BoxDecoration(
                   color: Colors.grey.shade50,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: Colors.grey.shade200,
-                  ),
+                  border: Border.all(color: Colors.grey.shade200),
                 ),
                 child: Row(
                   children: [
@@ -324,9 +319,7 @@ class _UpdateNumbersPageState extends State<UpdateNumbersPage> {
                     Expanded(
                       child: Text(
                         "All numbers will receive alerts and notifications based on their priority level.",
-                        style: TextStyle(
-                          color: Colors.grey.shade600,
-                        ),
+                        style: TextStyle(color: Colors.grey.shade600),
                       ),
                     ),
                   ],
@@ -354,20 +347,14 @@ class _UpdateNumbersPageState extends State<UpdateNumbersPage> {
       elevation: 4,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: BorderSide(
-          color: Colors.grey.shade200,
-          width: 1,
-        ),
+        side: BorderSide(color: Colors.grey.shade200, width: 1),
       ),
       child: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-              cardColor,
-              Colors.white,
-            ],
+            colors: [cardColor, Colors.white],
           ),
           borderRadius: BorderRadius.circular(20),
         ),
@@ -382,18 +369,14 @@ class _UpdateNumbersPageState extends State<UpdateNumbersPage> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: iconColor.withOpacity(0.1),
+                      color: iconColor.commonOpacity(0.1),
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: iconColor.withOpacity(0.3),
+                        color: iconColor.commonOpacity(0.3),
                         width: 2,
                       ),
                     ),
-                    child: Icon(
-                      icon,
-                      color: iconColor,
-                      size: 24,
-                    ),
+                    child: Icon(icon, color: iconColor, size: 24),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
@@ -442,10 +425,7 @@ class _UpdateNumbersPageState extends State<UpdateNumbersPage> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          Icons.phone_android_rounded,
-                          color: iconColor,
-                        ),
+                        Icon(Icons.phone_android_rounded, color: iconColor),
                         const SizedBox(width: 8),
                         Text(
                           "+91",
@@ -472,42 +452,25 @@ class _UpdateNumbersPageState extends State<UpdateNumbersPage> {
                   filled: true,
                   fillColor: Colors.white,
                   counterText: "",
-                  contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 18,
+                  ),
                 ),
               ),
 
               const SizedBox(height: 20),
 
               // Update Button
-              SizedBox(
+              AppButton(
+                text: "Update $title",
+                icon: Icons.update_rounded,
+                onPressed: onUpdate,
+                backgroundColor: iconColor,
                 height: 52,
-                child: ElevatedButton(
-                  onPressed: onUpdate,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: iconColor,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    elevation: 2,
-                    shadowColor: iconColor.withOpacity(0.3),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.update_rounded),
-                      const SizedBox(width: 10),
-                      Text(
-                        "Update $title",
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                borderRadius: 12,
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
               ),
 
               // Quick Actions
@@ -524,8 +487,11 @@ class _UpdateNumbersPageState extends State<UpdateNumbersPage> {
                           SnackBar(
                             content: Row(
                               children: [
-                                const Icon(Icons.copy_all_rounded,
-                                    color: Colors.white, size: 20),
+                                const Icon(
+                                  Icons.copy_all_rounded,
+                                  color: Colors.white,
+                                  size: 20,
+                                ),
                                 const SizedBox(width: 10),
                                 const Text("Number copied to clipboard"),
                               ],
@@ -564,7 +530,6 @@ class _UpdateNumbersPageState extends State<UpdateNumbersPage> {
     );
   }
 }
-
 
 // import 'package:flutter/material.dart';
 // import 'package:flutter/services.dart';

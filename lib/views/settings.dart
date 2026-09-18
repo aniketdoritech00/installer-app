@@ -1,10 +1,10 @@
-
+import 'package:di_cqur/db/database_helper.dart';
 import 'package:di_cqur/model/sim_info_model.dart';
 import 'package:di_cqur/service/sim_sms_service.dart';
 import 'package:di_cqur/utils/app_exports.dart';
 import 'package:di_cqur/views/settings/device_for_settings.dart';
 import 'package:di_cqur/views/settings/disabled_device.dart';
-import 'package:di_cqur/views/sms_command_log_screen.dart';
+import 'package:di_cqur/ui/screens/commands/ui/command_log_screen.dart';
 import 'package:di_cqur/views/splash.dart';
 import 'package:di_cqur/views/user_register_update.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -13,7 +13,7 @@ import '../cubits/sim_detail/sim_detail_cubit.dart';
 import '../cubits/theme_cubit/theme_cubit.dart';
 import '../cubits/user/user_cubit.dart';
 import '../db/db_model/sim_detail_model.dart';
-import '../helper/biomatric_check_helper.dart';
+import '../helper/biometric_helper.dart';
 import '../repository/auth_db_service.dart';
 import '../repository/user_repo.dart';
 import '../utils/theme_mapper.dart';
@@ -32,6 +32,7 @@ class _SettingsState extends State<Settings> {
   List<SimInfoModel> simData = [];
   SimDetailModel? selectedSim;
   String? storedPasscode;
+  UserModel? user;
 
   @override
   void initState() {
@@ -60,7 +61,7 @@ class _SettingsState extends State<Settings> {
       // simData = await SimData().getSimData();
 
       simData = await SimSmsService.getSimList();
-print('get SIM list done: ${simData.length}');
+      print('get SIM list done: ${simData.length}');
       for (final sim in simData) {
         print(sim); // uses toString() -> SimInfo(subId: 1, slotIndex: 0, ...)
       }
@@ -117,16 +118,10 @@ print('get SIM list done: ${simData.length}');
             ]),
 
             _buildSectionHeader('Preferences'),
-            _buildGroupCard([
-              _buildThemeTile(isThemeDark),
-              _buildSimTile(),
-            ]),
+            _buildGroupCard([_buildThemeTile(isThemeDark), _buildSimTile()]),
 
             _buildSectionHeader('About'),
-            _buildGroupCard([
-              _buildAppVersionTile(),
-              _buildLogoutTile(),
-            ]),
+            _buildGroupCard([_buildAppVersionTile(), _buildLogoutTile()]),
 
             120.verticalSpace,
           ],
@@ -166,7 +161,10 @@ print('get SIM list done: ${simData.length}');
         itemsWithDividers.add(
           Padding(
             padding: const EdgeInsets.only(left: 56), // Align divider with text
-            child: Divider(height: 1, color: colors.outlineVariant.commonOpacity(0.2)),
+            child: Divider(
+              height: 1,
+              color: colors.outlineVariant.commonOpacity(0.2),
+            ),
           ),
         );
       }
@@ -190,12 +188,11 @@ print('get SIM list done: ${simData.length}');
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(15),
-        child: Column(
-          children: itemsWithDividers,
-        ),
+        child: Column(children: itemsWithDividers),
       ),
     );
   }
+
   // ---------------------------------------------------------------------------
   // Individual Tiles
   // ---------------------------------------------------------------------------
@@ -210,7 +207,10 @@ print('get SIM list done: ${simData.length}');
         HapticFeedback.selectionClick();
         Navigator.push(
           context,
-          PageTransition(type: PageTransitionType.rightToLeft, child: const DeviceSettings()),
+          PageTransition(
+            type: PageTransitionType.rightToLeft,
+            child: const DeviceSettings(),
+          ),
         );
       },
     );
@@ -226,7 +226,10 @@ print('get SIM list done: ${simData.length}');
         HapticFeedback.selectionClick();
         Navigator.push(
           context,
-          PageTransition(type: PageTransitionType.rightToLeft, child: const DisabledDevices()),
+          PageTransition(
+            type: PageTransitionType.rightToLeft,
+            child: const DisabledDevices(),
+          ),
         );
       },
     );
@@ -267,7 +270,10 @@ print('get SIM list done: ${simData.length}');
         HapticFeedback.selectionClick();
         Navigator.push(
           context,
-          PageTransition(type: PageTransitionType.rightToLeft, child: const CommandLogScreen()),
+          PageTransition(
+            type: PageTransitionType.rightToLeft,
+            child: CommandLogScreen(mobileNo: ''),
+          ),
         );
       },
     );
@@ -339,10 +345,17 @@ print('get SIM list done: ${simData.length}');
           icon: Icons.sim_card,
           iconColor: Colors.teal,
           title: 'SIM Selection',
-          subtitle: savedSim != null ? 'Primary SIM: ${savedSim.carrier}' : 'No SIM configured',
+          subtitle: savedSim != null
+              ? 'Primary SIM: ${savedSim.carrier}'
+              : 'No SIM configured',
           onTap: () {
             HapticFeedback.selectionClick();
-            openSimSheet(context,savedSim:  savedSim, simData,isInitial: false);
+            openSimSheet(
+              context,
+              savedSim: savedSim,
+              simData,
+              isInitial: false,
+            );
           },
         );
       },
@@ -382,9 +395,12 @@ print('get SIM list done: ${simData.length}');
   String _getThemeText(BuildContext context) {
     final themeMode = context.watch<ThemeCubit>().state;
     switch (themeMode) {
-      case ThemeMode.dark: return "Dark theme enabled";
-      case ThemeMode.light: return "Light theme enabled";
-      case ThemeMode.system: return "Using system theme";
+      case ThemeMode.dark:
+        return "Dark theme enabled";
+      case ThemeMode.light:
+        return "Light theme enabled";
+      case ThemeMode.system:
+        return "Using system theme";
     }
   }
 
@@ -394,8 +410,13 @@ print('get SIM list done: ${simData.length}');
       context: context,
       builder: (context) {
         return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: const Text("Select Theme", style: TextStyle(fontWeight: FontWeight.w600)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: const Text(
+            "Select Theme",
+            style: TextStyle(fontWeight: FontWeight.w600),
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -503,7 +524,10 @@ class _CustomTile extends StatelessWidget {
             if (trailing != null)
               trailing!
             else if (onTap != null)
-              Icon(Icons.chevron_right, color: colors.onSurfaceVariant.withOpacity(0.5)),
+              Icon(
+                Icons.chevron_right,
+                color: colors.onSurfaceVariant.withOpacity(0.5),
+              ),
           ],
         ),
       ),
@@ -527,7 +551,10 @@ class _TileShimmer extends StatelessWidget {
             Container(
               width: 40,
               height: 40,
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
             const SizedBox(width: 16),
             Expanded(

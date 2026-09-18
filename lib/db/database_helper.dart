@@ -3,21 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 
-import 'package:flutter/material.dart';
-
-// import your files
-// import 'user_model.dart';
-// import 'db_helper.dart';
-// import 'user_list_page.dart';
-
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // sample insert (optional – for testing)
-  final user = UserModel(
-    name: 'Ayush',
-    email: 'ayush@gmail.com',
-  );
+  final user = UserModel(name: 'Ayush', email: 'ayush@gmail.com');
 
   await insertUser(user);
 
@@ -32,10 +22,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'User Demo',
-      theme: ThemeData(
-        primarySwatch: Colors.blue,
-        useMaterial3: true,
-      ),
+      theme: ThemeData(primarySwatch: Colors.blue, useMaterial3: true),
       home: const UserListPage(),
     );
   }
@@ -56,9 +43,7 @@ class _UserListPageState extends State<UserListPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Final Users'),
-      ),
+      appBar: AppBar(title: const Text('Final Users')),
       body: FutureBuilder<List<UserModel>>(
         future: fetchUsers(),
         builder: (context, snapshot) {
@@ -67,9 +52,7 @@ class _UserListPageState extends State<UserListPage> {
           }
 
           if (snapshot.hasError) {
-            return Center(
-              child: Text('Error: ${snapshot.error}'),
-            );
+            return Center(child: Text('Error: ${snapshot.error}'));
           }
 
           final users = snapshot.data ?? [];
@@ -83,8 +66,7 @@ class _UserListPageState extends State<UserListPage> {
             itemBuilder: (context, index) {
               final user = users[index];
               return Card(
-                margin: const EdgeInsets.symmetric(
-                    horizontal: 12, vertical: 6),
+                margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 child: ListTile(
                   leading: const Icon(Icons.person),
                   title: Text(user.name),
@@ -108,9 +90,7 @@ class _UserListPageState extends State<UserListPage> {
         },
         child: const Icon(Icons.add),
       ),
-
     );
-
   }
 }
 
@@ -132,11 +112,7 @@ class DatabaseHelper {
     final dbPath = await getDatabasesPath();
     final path = join(dbPath, 'app.db');
 
-    return await openDatabase(
-      path,
-      version: 1,
-      onCreate: _onCreate,
-    );
+    return await openDatabase(path, version: 1, onCreate: _onCreate);
   }
 
   Future<void> _onCreate(Database db, int version) async {
@@ -155,38 +131,25 @@ class UserModel {
   String name;
   String email;
 
-  UserModel({
-    this.id,
-    required this.name,
-    required this.email,
-  });
+  UserModel({this.id, required this.name, required this.email});
 
   Map<String, dynamic> toMap() {
-    return {
-      'id': id,
-      'name': name,
-      'email': email,
-    };
+    return {'id': id, 'name': name, 'email': email};
   }
 
   factory UserModel.fromMap(Map<String, dynamic> map) {
-    return UserModel(
-      id: map['id'],
-      name: map['name'],
-      email: map['email'],
-    );
+    return UserModel(id: map['id'], name: map['name'], email: map['email']);
   }
 }
-
 
 Future<int> insertUser(UserModel user) async {
   final db = await DatabaseHelper().database;
   return await db.insert('users', user.toMap());
 }
+
 Future<List<UserModel>> getUsers() async {
   final db = await DatabaseHelper().database;
-  final List<Map<String, dynamic>> result =
-  await db.query('users');
+  final List<Map<String, dynamic>> result = await db.query('users');
 
   return result.map((e) => UserModel.fromMap(e)).toList();
 }
@@ -208,4 +171,3 @@ Future<List<UserModel>> getUsers() async {
 //     whereArgs: [id],
 //   );
 // }
-

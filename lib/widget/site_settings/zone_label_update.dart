@@ -1,6 +1,6 @@
 import 'package:di_cqur/cubits/controls/controls_cubit.dart';
 import 'package:di_cqur/cubits/zone_label/zone_label_cubit.dart';
-import 'package:di_cqur/db/db_model/settings_model/zoneMasterModel.dart';
+import 'package:di_cqur/db/db_model/settings_model/zone_master_model.dart';
 import 'package:di_cqur/utils/app_exports.dart';
 import '../../views/settings/widget/appbar_with_subtitle.dart';
 
@@ -93,22 +93,27 @@ class _UpdateZoneLabelPageState extends State<UpdateZoneLabelPage> {
             if (state is ZoneLoading) {
               return const Center(child: CircularProgressIndicator());
             }
-        
+
             if (state is! ZoneLoaded) {
               return const SizedBox();
             }
-        
+
+            if (state.siteId != widget.siteId) {
+              context.read<ZoneCubit>().loadZones(widget.siteId);
+              return const Center(child: CircularProgressIndicator());
+            }
+
             ///  SORTED ZONES
             final zones = List<ZoneMasterModel>.from(state.zones)
               ..sort((a, b) => (a.zoneIndex ?? 0).compareTo(b.zoneIndex ?? 0));
-        
+
             ///  ACTIVE ZONES ONLY
             final activeZones = zones
                 .where((z) => (z.isActive ?? false))
                 .toList();
             if (selectedZone != null) {
               final match = activeZones.where((z) => z.id == selectedZone?.id);
-        
+
               selectedZone = match.isNotEmpty ? match.first : null;
             }
             return Container(
@@ -144,7 +149,7 @@ class _UpdateZoneLabelPageState extends State<UpdateZoneLabelPage> {
                               final zone = zones[index];
                               final isSelected = selectedZone?.id == zone.id;
                               final bool isActive = zone.isActive ?? false;
-        
+
                               return GestureDetector(
                                 onTap: isActive
                                     ? () {
@@ -165,7 +170,8 @@ class _UpdateZoneLabelPageState extends State<UpdateZoneLabelPage> {
                                   ),
                                   child: Column(
                                     mainAxisAlignment: MainAxisAlignment.center,
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(zone.zoneName ?? "Zone"),
                                       const SizedBox(height: 6),
@@ -196,7 +202,7 @@ class _UpdateZoneLabelPageState extends State<UpdateZoneLabelPage> {
                       ),
                     ),
                   ),
-        
+
                   /// FORM
                   Card(
                     shape: RoundedRectangleBorder(
@@ -227,9 +233,9 @@ class _UpdateZoneLabelPageState extends State<UpdateZoneLabelPage> {
                               ),
                             ],
                           ),
-        
+
                           10.verticalSpace,
-        
+
                           ///  NO ACTIVE ZONES
                           if (activeZones.isEmpty)
                             Padding(
@@ -239,7 +245,7 @@ class _UpdateZoneLabelPageState extends State<UpdateZoneLabelPage> {
                                 style: TextStyle(color: Colors.red),
                               ),
                             ),
-        
+
                           /// DROPDOWN
                           // DropdownButtonFormField<
                           //     ZoneMasterModel>(
@@ -305,7 +311,7 @@ class _UpdateZoneLabelPageState extends State<UpdateZoneLabelPage> {
                                 ? null
                                 : (zone) {
                                     if (zone == null) return;
-        
+
                                     setState(() {
                                       selectedZone = zone;
                                       _labelController.text =
@@ -337,7 +343,7 @@ class _UpdateZoneLabelPageState extends State<UpdateZoneLabelPage> {
                               //counterText: "",
                             ),
                           ),
-        
+
                           // TextField(
                           //   controller: _labelController,
                           //   maxLength: 28,
@@ -347,7 +353,7 @@ class _UpdateZoneLabelPageState extends State<UpdateZoneLabelPage> {
                           //   ),
                           // ),
                           const SizedBox(height: 20),
-        
+
                           SizedBox(
                             width: double.infinity,
                             child: ElevatedButton(
