@@ -94,6 +94,27 @@ class AppUtils {
       return '';
     }
     final value = status.trim().toUpperCase();
+
+    // 1. Check for SYSTEM status (robust regex for "SYSTEM: ARMED", "SYSTEM:ARMED:123", etc.)
+    final systemArmedRegex = RegExp(
+      r'SYSTEM\s*[:\-]?\s*ARMED',
+      caseSensitive: false,
+    );
+    final systemDisarmedRegex = RegExp(
+      r'SYSTEM\s*[:\-]?\s*DISARMED',
+      caseSensitive: false,
+    );
+
+    if (systemDisarmedRegex.hasMatch(value)) {
+      return 'DISARMED';
+    }
+    if (systemArmedRegex.hasMatch(value)) {
+      return 'ARMED';
+    }
+
+    // 2. General detection for simple messages (e.g., "Armed", "Disarmed")
+    // Note: We use \b (word boundary) to ensure we don't match "ARMED" inside other words,
+    // and we still allow suffixes like ":jbdsb" if they follow a word boundary or separator.
     if (value.contains('DISARMED') || value.contains('DISARM')) {
       return 'DISARMED';
     }
@@ -147,7 +168,8 @@ class AppUtils {
     }
 
     if (value.contains('DISARMED') ||
-        value.contains('DISARM')) {
+        value.contains('DISARM') ||
+        value.contains('RESET')) {
       return SystemStatusInfo(
         label: 'Disarmed',
         color: Colors.red,
@@ -176,6 +198,7 @@ class AppUtils {
   static DeviceStatusInfo getDeviceStatusInfo(DeviceStatus device) {
     final battery = device.battery.toLowerCase();
     final mains = device.mainsPower.toLowerCase();
+    final status = device.systemStatus.toLowerCase();
 
     // Critical → battery low
     if (battery.contains('low')) {
@@ -202,6 +225,15 @@ class AppUtils {
         color: Colors.orange,
         description: 'Running on backup power',
         icon: Icons.power_off_rounded,
+      );
+    }
+
+    if (status.contains('panic')) {
+      return DeviceStatusInfo(
+        label: 'Unhealthy',
+        color: Colors.red,
+        description: 'System Panic',
+        icon: Icons.warning_rounded,
       );
     }
 

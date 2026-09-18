@@ -90,7 +90,7 @@ class _SimSelectionContentState extends State<SimSelectionContent>
           borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.2),
+              color: colors.surface.withValues(alpha: 0.2),
               blurRadius: 20,
               spreadRadius: 5,
             ),

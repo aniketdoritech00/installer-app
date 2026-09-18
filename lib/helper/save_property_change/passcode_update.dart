@@ -165,8 +165,15 @@ class ConfigurationUpdate {
           );
         }
 
+        if (site.id != null) {
+          await AppPreferences.put(
+            "lastZoneSyncTime_${site.id}",
+            DateTime.now().toIso8601String(),
+          );
+        }
+
         if (zoneCubit != null) {
-          await zoneCubit.loadZones(site.id!);
+          await zoneCubit.loadZones(site.id!, isFromSms: true);
         }
       } else {
         print("No labels found to update in body");

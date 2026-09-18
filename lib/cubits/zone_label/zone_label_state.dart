@@ -9,8 +9,9 @@ class ZoneLoading extends ZoneState {}
 class ZoneLoaded extends ZoneState {
   final List<ZoneMasterModel> zones;
   final int? siteId;
+  final bool isFromSms;
 
-  ZoneLoaded(this.zones, {this.siteId});
+  ZoneLoaded(this.zones, {this.siteId, this.isFromSms = false});
 }
 
 class ZoneError extends ZoneState {

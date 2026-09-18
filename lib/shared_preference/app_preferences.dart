@@ -71,7 +71,8 @@ class AppPreferences {
       return pref.getStringList(key) ?? defaultValue;
     }
 
-    return pref.getString(key) ?? defaultValue;
+    if (value == null) return defaultValue;
+    return value;
   }
 
   static const _selectedSimSubId = 'selected_sim_sub_id';
@@ -203,4 +204,6 @@ class PreferenceKeys {
   static const String armDisarmStartTime = "armDisarmStartTime";
   static const String armDisarmLastAttemptFailed = "armDisarmLastAttemptFailed";
   static const String prePanicArmState = "prePanicArmState";
+  static const String armDisarmTargetState = "armDisarmTargetState";
+  static const String armDisarmIsRetry = "armDisarmIsRetry";
 }

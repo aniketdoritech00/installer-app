@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:di_cqur/cubits/alarm/alarm_cubit.dart';
 import 'package:di_cqur/cubits/controls/controls_cubit.dart';
 import 'package:di_cqur/cubits/zone_label/zone_label_cubit.dart';
@@ -10,7 +8,6 @@ import 'package:di_cqur/repository/site_repo.dart';
 import 'package:di_cqur/repository/zone_label_repo.dart';
 import 'package:di_cqur/shared_preference/app_preferences.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import '../repository/alarm_repository.dart';
 import 'device_control.dart';
 
@@ -190,7 +187,9 @@ class AlarmControl {
 
         debugPrint("Triggering device control...");
         final normalizedPhone = AppPreferences.normalizePhone(phone);
-        final currentStatus = await AppPreferences.getSystemStatus(normalizedPhone);
+        final currentStatus = await AppPreferences.getSystemStatus(
+          normalizedPhone,
+        );
         if (currentStatus.toUpperCase() != "PANIC") {
           final currentIsArmed = await AppPreferences.get(
             '${PreferenceKeys.isArmDisarm}$normalizedPhone',
@@ -200,10 +199,12 @@ class AlarmControl {
             '${PreferenceKeys.prePanicArmState}_$normalizedPhone',
             currentIsArmed,
           );
-          debugPrint("Saved pre-panic arm state for $normalizedPhone: $currentIsArmed");
+          debugPrint(
+            "Saved pre-panic arm state for $normalizedPhone: $currentIsArmed",
+          );
         }
 
-        DeviceControl().deviceControlFun(
+        await DeviceControl().deviceControlFun(
           'Panic',
           phone,
           controlCubit: controlCubit,
@@ -215,18 +216,11 @@ class AlarmControl {
       } else {
         debugPrint("System reset configuration message: $body");
 
-        if (body.toUpperCase().contains("SYSTEM RESET") || body.toUpperCase().contains("RESET")) {
-          final normalizedPhone = AppPreferences.normalizePhone(phone);
-          final bool prePanicIsArmed = await AppPreferences.get(
-            '${PreferenceKeys.prePanicArmState}_$normalizedPhone',
-            await AppPreferences.get('${PreferenceKeys.isArmDisarm}$normalizedPhone', false),
-          );
-
-          final restoredStatus = prePanicIsArmed ? 'ARMED' : 'DISARMED';
-          debugPrint("Restoring status on SYSTEM RESET for $normalizedPhone: $restoredStatus (was armed: $prePanicIsArmed)");
-
-          DeviceControl().deviceControlFun(
-            restoredStatus,
+        if (body.toUpperCase().contains("SYSTEM RESET") ||
+            body.toUpperCase().contains("RESET")) {
+          debugPrint("Forwarding RESET message to DeviceControl for $phone");
+          await DeviceControl().deviceControlFun(
+            body,
             phone,
             controlCubit: controlCubit,
           );
@@ -276,63 +270,5 @@ class AlarmControl {
       debugPrint("StackTrace: $stackTrace");
       debugPrint("═══════════════════════════════════════");
     }
-  }
-
-  static Future<void> _fireBackgroundNotification(
-    String message,
-    String sender,
-  ) async {
-    final plugin = FlutterLocalNotificationsPlugin();
-
-    await plugin.initialize(
-      settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-      ),
-    );
-
-    final androidPlugin = plugin
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >();
-
-    await androidPlugin?.createNotificationChannel(
-      const AndroidNotificationChannel(
-        'alarm_channel_v4',
-        'Emergency Alerts',
-        importance: Importance.max,
-        enableVibration: true,
-        playSound: true,
-        audioAttributesUsage: AudioAttributesUsage.alarm,
-      ),
-    );
-
-    await plugin.show(
-      id: DateTime.now().millisecondsSinceEpoch ~/ 1000,
-      title: 'ALERT from $sender',
-      body: message,
-      notificationDetails: NotificationDetails(
-        android: AndroidNotificationDetails(
-          'alarm_channel_v4',
-          'Emergency Alerts',
-          importance: Importance.max,
-          priority: Priority.max,
-          fullScreenIntent: true,
-          category: AndroidNotificationCategory.alarm,
-          visibility: NotificationVisibility.public,
-          playSound: true,
-          enableVibration: true,
-          ongoing: true,
-          autoCancel: false,
-
-          sound: RawResourceAndroidNotificationSound('alert_alarm'),
-          // audioAttributesUsage: AudioAttributesUsage.alarm,
-          // Pass alarm data as payload so MainActivity can extract it
-          // when FLN opens it via fullScreenIntent tap
-          additionalFlags: Int32List.fromList([4]), // FLAG_INSISTENT
-        ),
-      ),
-      payload:
-          '$sender|||$message', // ← parsed in onDidReceiveNotificationResponse
-    );
   }
 }

@@ -11,9 +11,9 @@ class ZoneCubit extends Cubit<ZoneState> {
   ZoneCubit() : super(ZoneInitial());
 
   /// LOAD ZONES
-  Future<void> loadZones(int siteId) async {
+  Future<void> loadZones(int siteId, {bool isFromSms = false}) async {
     try {
-      debugPrint("loadZones() called: $siteId");
+      debugPrint("loadZones() called: $siteId (isFromSms: $isFromSms)");
 
       emit(ZoneLoading());
 
@@ -21,7 +21,7 @@ class ZoneCubit extends Cubit<ZoneState> {
 
       debugPrint("Loaded zones count: ${zones.length}");
 
-      emit(ZoneLoaded(zones, siteId: siteId));
+      emit(ZoneLoaded(zones, siteId: siteId, isFromSms: isFromSms));
     } catch (e) {
       debugPrint(" loadZones ERROR: $e");
       emit(ZoneError("Failed to load zones"));

@@ -96,9 +96,6 @@ class CustomScaffold extends StatelessWidget {
               centerTitle: centerTitle,
               onBack: onBack,
               backgroundColor: backgroundColor ?? colors.surface,
-              // 🔹 Pass these down to CommonAppBar if supported:
-              // titleSpacing: titleSpacing,
-              // leadingWidth: leadingWidth,
             )
           : null,
       drawer: drawer,

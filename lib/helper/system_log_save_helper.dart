@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../cubits/controls/controls_cubit.dart';
 import '../repository/alarm_repository.dart';
+import 'device_control.dart';
 
 enum ConfigChangeType {
   reset,
@@ -132,6 +133,11 @@ class ConfigurationStatusSaveHelper {
 
       case ConfigChangeType.reset:
         debugPrint("System reset configuration message: $body");
+        await DeviceControl().deviceControlFun(
+          body,
+          sender,
+          controlCubit: controlCubit,
+        );
         final id = await AlarmRepository.updateAlertAknowledgedByPhone(sender);
         await alarmCubit?.loadAlerts(id: id);
         break;

@@ -2,7 +2,7 @@ import 'package:di_cqur/constants/text_constants.dart';
 import 'package:di_cqur/cubits/site/site_cubit.dart';
 import 'package:di_cqur/repository/auth_db_service.dart';
 import 'package:di_cqur/ui/screens/devices/widgets/device_card_view.dart';
-import 'package:di_cqur/utils/app_biometric_popup.dart';
+import 'package:di_cqur/ui/screens/devices/widgets/device_settings_bottom_sheet.dart';
 import 'package:di_cqur/utils/app_exports.dart';
 import 'package:di_cqur/views/auth_gateway.dart';
 import 'package:di_cqur/views/settings/add_device_form.dart';
@@ -136,7 +136,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
       actions: [
         IconButton(
           onPressed: () {
-            showBiometricSettings(
+            showDeviceSettingsBottomSheet(
               context: context,
               isBiometricEnabled: _isBiometricEnabled,
               onBiometricChanged: (value) {
@@ -145,32 +145,23 @@ class _DevicesScreenState extends State<DevicesScreen> {
               },
             );
           },
-          icon: AnimatedContainer(
-            duration: const Duration(milliseconds: 300),
+          icon: Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: _isBiometricEnabled
-                  ? colors.primary.commonOpacity(0.12)
-                  : colors.onSurfaceVariant.commonOpacity(0.08),
+              color: colors.primary.commonOpacity(0.12),
               shape: BoxShape.circle,
               border: Border.all(
-                color: _isBiometricEnabled
-                    ? colors.primary.commonOpacity(0.2)
-                    : Colors.transparent,
+                color: colors.primary.commonOpacity(0.2),
                 width: 1,
               ),
             ),
             child: Icon(
-              _isBiometricEnabled
-                  ? Icons.fingerprint_rounded
-                  : Icons.fingerprint,
-              color: _isBiometricEnabled
-                  ? colors.primary
-                  : colors.onSurfaceVariant.commonOpacity(0.4),
+              Icons.settings_rounded,
+              color: colors.primary,
               size: 20,
             ),
           ),
-          tooltip: 'Biometric Settings',
+          tooltip: 'Settings',
         ),
         8.horizontalSpace,
       ],

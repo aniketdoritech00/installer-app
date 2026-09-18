@@ -119,7 +119,17 @@ DeviceStatus parseSmsResponse(
     else if (key.contains("solar")) data["solar power"] = value;
     else if (key.contains("battery")) data["battery"] = value;
     else if (key.contains("signal")) data["signal"] = value;
-    else if (key == "system") data["system"] = value;
+    else if (key == "system") {
+      // Clean status: extract ARMED/DISARMED even if followed by garbage like ":jbdsb"
+      final upperVal = value.toUpperCase();
+      if (upperVal.contains("DISARMED") || upperVal.contains("DISARM")) {
+        data["system"] = "DISARMED";
+      } else if (upperVal.contains("ARMED") || upperVal.contains("ARM")) {
+        data["system"] = "ARMED";
+      } else {
+        data["system"] = value;
+      }
+    }
     else if (key.contains("wired") && key.contains("status")) data["wired status"] = value;
     else if (key.contains("rf") && key.contains("status")) data["rf status"] = value;
     else if (key.contains("wired") && key.contains("alarm")) data["wired alarm"] = value;

@@ -177,20 +177,15 @@ class StatusSaveHelper {
         await cubit.loadAll(updatedPhone: phone);
       }
 
-      if (controlCubit != null) {
-        print("Updating ControlCubit status for toggle visibility");
-        // Use DeviceControl to ensure isArmDisarm preference and state is updated correctly
-        final statusMsg = deviceStatus.systemStatus.isNotEmpty
-            ? deviceStatus.systemStatus
-            : body;
-        DeviceControl().deviceControlFun(
-          statusMsg,
-          phone,
-          controlCubit: controlCubit,
-        );
-      } else {
-        print(" Cubit/ControlCubit is null (probably background SMS)");
-      }
+      // Always run DeviceControl to update preferences and DB even in background
+      final statusMsg = deviceStatus.systemStatus.isNotEmpty
+          ? deviceStatus.systemStatus
+          : body;
+      await DeviceControl().deviceControlFun(
+        statusMsg,
+        phone,
+        controlCubit: controlCubit,
+      );
     } catch (e, stack) {
       print(" Error in healthStatus(): $e");
       print(stack);

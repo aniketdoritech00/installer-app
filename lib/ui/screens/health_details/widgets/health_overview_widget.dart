@@ -51,7 +51,9 @@ class _HealthOverviewWidgetState extends State<HealthOverviewWidget> {
         icon: Icons.security,
         title: 'Wired System',
         value: wiredSys.isEmpty ? "-" : wiredSys,
-        accent: wiredSys.toUpperCase().contains("ARMED")
+        accent:
+            wiredSys.toUpperCase().contains("DISARMED") ||
+                wiredSys.toUpperCase().contains("PANIC")
             ? Colors.red
             : Colors.green,
       ),
@@ -184,7 +186,7 @@ class _HealthOverviewWidgetState extends State<HealthOverviewWidget> {
               ),
               10.horizontalSpace,
               if (!unavailable && normalizedValue != 'Not Installed')
-                _buildLiveIndicator(scheme, unavailable),
+                _buildLiveIndicator(scheme, unavailable, normalizedValue),
             ],
           ),
         ],
@@ -192,9 +194,16 @@ class _HealthOverviewWidgetState extends State<HealthOverviewWidget> {
     );
   }
 
-  Widget _buildLiveIndicator(ColorScheme scheme, bool unavailable) {
+  Widget _buildLiveIndicator(
+    ColorScheme scheme,
+    bool unavailable,
+    String value,
+  ) {
     final color = unavailable
         ? scheme.onSurfaceVariant.withValues(alpha: 0.40)
+        : value.toUpperCase().contains('PANIC') ||
+              value.toUpperCase().contains('DISARMED')
+        ? Colors.red
         : Colors.green;
 
     return Container(

@@ -106,7 +106,7 @@ Future<void> processIncomingSms(
       );
       break;
     case SmsCategory.systemStatus:
-      DeviceControl().deviceControlFun(
+      await DeviceControl().deviceControlFun(
         clean,
         sender,
         controlCubit: controlCubit,

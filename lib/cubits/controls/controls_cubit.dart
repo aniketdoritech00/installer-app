@@ -342,9 +342,22 @@ class ControlCubit extends Cubit<ControlState> {
       ),
     );
 
+    final bool wasFailed = await AppPreferences.get(
+      "${PreferenceKeys.armDisarmLastAttemptFailed}_$normalized",
+      false,
+    );
+    await AppPreferences.put(
+      "${PreferenceKeys.armDisarmIsRetry}_$normalized",
+      wasFailed,
+    );
+
     await AppPreferences.put(
       "${PreferenceKeys.armDisarmLastAttemptFailed}_$normalized",
       false,
+    );
+    await AppPreferences.put(
+      "${PreferenceKeys.armDisarmTargetState}_$normalized",
+      true,
     );
     await _saveArmDisarmPending(normalized, true);
     _startArmDisarmTimer(phoneNo);
@@ -352,6 +365,16 @@ class ControlCubit extends Cubit<ControlState> {
 
   Future<void> disarm(String phoneNo) async {
     final normalized = AppPreferences.normalizePhone(phoneNo);
+    
+    final bool wasFailed = await AppPreferences.get(
+      "${PreferenceKeys.armDisarmLastAttemptFailed}_$normalized",
+      false,
+    );
+    await AppPreferences.put(
+      "${PreferenceKeys.armDisarmIsRetry}_$normalized",
+      wasFailed,
+    );
+
     _performAction(phoneNo, "DISARM", Colors.blue, 2);
     emit(
       state.copyWith(
@@ -364,6 +387,10 @@ class ControlCubit extends Cubit<ControlState> {
 
     await AppPreferences.put(
       "${PreferenceKeys.armDisarmLastAttemptFailed}_$normalized",
+      false,
+    );
+    await AppPreferences.put(
+      "${PreferenceKeys.armDisarmTargetState}_$normalized",
       false,
     );
     await _saveArmDisarmPending(normalized, true);
@@ -512,9 +539,6 @@ class ControlCubit extends Cubit<ControlState> {
     // Store for lifecycle refresh tracking
     this.phoneNumber = phoneNo;
 
-    // 0. Ensure we have the latest prefs (especially if coming back from background)
-    await AppPreferences.reload();
-
     // 1. Get current status string (for other UI parts)
     final value = await ControlStatusPrefs.instance.getString() ?? '';
 
@@ -643,6 +667,16 @@ class ControlCubit extends Cubit<ControlState> {
       );
     }
 
+    // Safety check: If current status matches target state, pending operation is completed
+    final dynamic targetStateVal = await AppPreferences.get(
+      "${PreferenceKeys.armDisarmTargetState}_$normalized",
+      null,
+    );
+    if (targetStateVal is bool && targetStateVal == isArmed && isPending) {
+      isPending = false;
+      await _saveArmDisarmPending(normalized, false);
+    }
+
     bool stillLoading = false;
     if (isPending) {
       final int startTime = await AppPreferences.get(
@@ -657,6 +691,11 @@ class ControlCubit extends Cubit<ControlState> {
       } else {
         await _saveArmDisarmPending(normalized, false);
       }
+    }
+
+    // Force loader to stop if manualIsPending is strictly false
+    if (manualIsPending == false) {
+      stillLoading = false;
     }
 
     if (!stillLoading) {

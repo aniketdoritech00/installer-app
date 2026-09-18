@@ -4,7 +4,6 @@ import 'package:di_cqur/ui/screens/health_details/widgets/build_empty_card.dart'
 import 'package:di_cqur/ui/screens/health_details/widgets/health_overview_widget.dart';
 import 'package:di_cqur/ui/screens/health_details/widgets/zone_items.dart';
 import 'package:di_cqur/utils/app_exports.dart';
-import 'package:di_cqur/widget/overlay_transparent.dart';
 import '../../../../cubits/controls/controls_cubit.dart';
 import '../../../../cubits/device_status/device_status_cubit.dart';
 import '../../../../db/db_model/device_status_model.dart';
@@ -29,24 +28,36 @@ class HealthDetails extends StatefulWidget {
   State<HealthDetails> createState() => _HealthDetailsState();
 }
 
-class _HealthDetailsState extends State<HealthDetails> {
+class _HealthDetailsState extends State<HealthDetails>
+    with WidgetsBindingObserver {
   bool _receiving = false;
   bool _fetchingZones = false;
   Timer? _healthTimer;
   Timer? _zoneTimer;
   int? _siteId;
+  DateTime? _healthRequestTime;
+  DateTime? _zoneRequestTime;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _initSiteData();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _healthTimer?.cancel();
     _zoneTimer?.cancel();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      context.read<DeviceStatusCubit>().loadAll();
+    }
   }
 
   Future<void> _initSiteData() async {
@@ -78,6 +89,7 @@ class _HealthDetailsState extends State<HealthDetails> {
 
     setState(() {
       _fetchingZones = true;
+      _zoneRequestTime = DateTime.now();
     });
 
     _zoneTimer?.cancel();
@@ -118,33 +130,69 @@ class _HealthDetailsState extends State<HealthDetails> {
           BlocListener<DeviceStatusCubit, DeviceStatusState>(
             listener: (context, state) {
               if (state is DeviceStatusLoaded && _receiving) {
-                final cleanedIncoming = AppPreferences.normalizePhone(
-                  state.lastUpdatedPhone ?? '',
-                );
-                final cleanedCurrent = AppPreferences.normalizePhone(
-                  widget.phoneNo,
-                );
+                bool isUpdated = false;
 
-                if (cleanedIncoming == cleanedCurrent) {
+                // 1. Foreground Case (lastUpdatedPhone is available)
+                if (state.lastUpdatedPhone != null) {
+                  final cleanedIncoming = AppPreferences.normalizePhone(
+                    state.lastUpdatedPhone ?? '',
+                  );
+                  final cleanedCurrent = AppPreferences.normalizePhone(
+                    widget.phoneNo,
+                  );
+                  if (cleanedIncoming == cleanedCurrent) {
+                    isUpdated = true;
+                  }
+                }
+
+                // 2. Background Resume Case (check timestamp of the device status)
+                if (!isUpdated && _healthRequestTime != null) {
+                  final device = _resolveDevice(state);
+                  final receivedAt = DateTime.tryParse(device.receivedAt);
+                  if (receivedAt != null &&
+                      receivedAt.isAfter(_healthRequestTime!)) {
+                    isUpdated = true;
+                  }
+                }
+
+                if (isUpdated) {
                   _healthTimer?.cancel();
                   setState(() => _receiving = false);
                   context.showSuccess('Health status updated successfully.');
-                } else if (state.lastUpdatedPhone != null) {
-                  debugPrint(
-                    '[HealthDetails] Ignoring update from ${state.lastUpdatedPhone}. Expected: ${widget.phoneNo}',
-                  );
                 }
               }
             },
           ),
           BlocListener<ZoneCubit, ZoneState>(
-            listener: (context, state) {
+            listener: (context, state) async {
               if (state is ZoneLoaded && _fetchingZones) {
                 // Check if the update is for the current site
                 if (state.siteId == _siteId) {
-                  _zoneTimer?.cancel();
-                  setState(() => _fetchingZones = false);
-                  context.showSuccess('Zones synchronized successfully.');
+                  bool isUpdated = state.isFromSms;
+                  if (!isUpdated &&
+                      _zoneRequestTime != null &&
+                      _siteId != null) {
+                    final lastSyncStr = await AppPreferences.get(
+                      "lastZoneSyncTime_$_siteId",
+                      "",
+                    );
+                    final lastSyncTime =
+                        DateTime.tryParse(lastSyncStr.toString());
+                    if (lastSyncTime != null &&
+                        lastSyncTime.isAfter(_zoneRequestTime!)) {
+                      isUpdated = true;
+                    }
+                  }
+
+                  if (isUpdated) {
+                    _zoneTimer?.cancel();
+                    setState(() => _fetchingZones = false);
+                    context.showSuccess('Zones synchronized successfully.');
+                  } else {
+                    debugPrint(
+                      '[HealthDetails] Ignoring routine zone load while fetching zones (isFromSms: ${state.isFromSms})',
+                    );
+                  }
                 } else {
                   debugPrint(
                     '[HealthDetails] Ignoring zone update for siteId ${state.siteId}. Expected: $_siteId',
@@ -198,8 +246,6 @@ class _HealthDetailsState extends State<HealthDetails> {
                     _buildZoneList(scheme, device),
                   ],
                 ),
-                if (_receiving)
-                  const StatusOverlay(text: 'Refreshing Health...'),
               ],
             );
           },
@@ -242,19 +288,9 @@ class _HealthDetailsState extends State<HealthDetails> {
   Future<void> _refreshHealth() async {
     if (_receiving) return;
 
-    final confirmed = await showAppConfirmationDialog(
-      context: context,
-      title: 'Refresh Health',
-      message:
-          'Are you sure you want to request the latest health status from the panel? This will send an SMS and wait for 90 seconds.',
-      okText: 'Get Status',
-      icon: Icons.sync_rounded,
-    );
-
-    if (confirmed != true) return;
-
     setState(() {
       _receiving = true;
+      _healthRequestTime = DateTime.now();
     });
 
     _healthTimer?.cancel();
@@ -326,17 +362,32 @@ class _HealthDetailsState extends State<HealthDetails> {
             ),
           ),
           8.horizontalSpace,
-          AppButton(
-            text: 'Get Health',
-            icon: Icons.refresh_rounded,
-            onPressed: _refreshHealth,
-            isLoading: _receiving,
-            width: 130,
-            height: 40,
-            borderRadius: 12,
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-          ),
+          _receiving
+              ? SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: Center(
+                    child: SizedBox(
+                      height: 22,
+                      width: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: scheme.primary,
+                      ),
+                    ),
+                  ),
+                )
+              : AppButton(
+                  text: 'Get Health',
+                  icon: Icons.refresh_rounded,
+                  onPressed: _refreshHealth,
+                  isLoading: false,
+                  width: 130,
+                  height: 40,
+                  borderRadius: 12,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
         ],
       ),
     );

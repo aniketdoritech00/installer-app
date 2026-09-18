@@ -122,9 +122,12 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       }
 
       // 7. Refresh Sync Statuses (for delay, time, etc.)
-      final syncCubit = context.read<SyncTimeCubit>();
-      // We check for common types or the current sim being synced
-      // For now, reload preferences is the most important part which we already do at step 0
+      if (currentPhone != null && currentPhone.isNotEmpty) {
+        final syncCubit = context.read<SyncTimeCubit>();
+        for (final type in ConfigType.values) {
+          syncCubit.checkStatus(currentPhone, type);
+        }
+      }
 
       debugPrint("✅ Global Refresh Completed");
     } catch (e) {
