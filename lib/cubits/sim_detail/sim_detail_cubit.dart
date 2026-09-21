@@ -1,12 +1,8 @@
-import 'package:bloc/bloc.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:meta/meta.dart';
-
-import '../../db/db_model/sim_detail_model.dart';
-import '../../repository/sim_details_repo.dart';
+import 'package:di_cqur/db/db_model/sim_detail_model.dart';
+import 'package:di_cqur/repository/sim_details_repo.dart';
+import 'package:di_cqur/utils/app_exports.dart';
 
 part 'sim_detail_state.dart';
-
 
 class SimDetailCubit extends Cubit<SimDetailState> {
   final SimDetailRepository repository = SimDetailRepository();
@@ -25,9 +21,9 @@ class SimDetailCubit extends Cubit<SimDetailState> {
 
       //debugPrint('🟢 SIMs fetched: count = ${sims?.length ?? 0}');
       // for (final sim in sims) {
-        debugPrint(
-          '➡️ SIM: carrier=${sims?.carrier}, number=${sims?.number}, subId=${sims?.subscriptionId}',
-        );
+      debugPrint(
+        '➡️ SIM: carrier=${sims?.carrier}, number=${sims?.number}, subId=${sims?.subscriptionId}',
+      );
       //}
 
       emit(SimDetailLoaded(sims));
@@ -72,6 +68,7 @@ class SimDetailCubit extends Cubit<SimDetailState> {
       emit(SimDetailError(e.toString()));
     }
   }
+
   // Future<void> addSim(SimDetailModel model) async {
   //   try {
   //     await repository.insert(model);
