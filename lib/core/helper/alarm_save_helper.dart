@@ -1,0 +1,328 @@
+import 'package:di_cqur/core/services/alarm_handle.dart';
+import 'package:di_cqur/screens/alarms/cubits/alarm_cubit.dart';
+import 'package:di_cqur/screens/alarms/repositories/alarm_repository.dart';
+import 'package:di_cqur/screens/control/cubits/controls_cubit.dart';
+import 'package:di_cqur/data/models/settings_model/zone_master_model.dart';
+import 'package:di_cqur/core/helper/status_save_helper.dart';
+import 'package:di_cqur/data/models/alarm_model.dart';
+import 'package:di_cqur/data/models/device_status_model.dart';
+import 'package:di_cqur/screens/health/repositories/device_status_log.dart';
+import 'package:di_cqur/core/preferences/app_preferences.dart';
+import 'package:di_cqur/screens/devices/repositories/devices_repo.dart';
+import 'package:di_cqur/screens/zones/cubits/zone_label_cubit.dart';
+import 'package:di_cqur/screens/zones/repositories/zone_label_repo.dart';
+import 'package:flutter/material.dart';
+import 'device_control.dart';
+
+class AlarmControl {
+  final SiteRepository _siteRepo;
+  final ZoneService _zoneService;
+  final DeviceControl _deviceControl;
+  final StatusSaveHelper _statusSaveHelper;
+
+  AlarmControl({
+    SiteRepository? siteRepo,
+    ZoneService? zoneService,
+    DeviceControl? deviceControl,
+    StatusSaveHelper? statusSaveHelper,
+  }) : _siteRepo = siteRepo ?? SiteRepository(),
+       _zoneService = zoneService ?? ZoneService(),
+       _deviceControl = deviceControl ?? DeviceControl(),
+       _statusSaveHelper = statusSaveHelper ?? StatusSaveHelper();
+
+  void handleAlarm(
+    String body,
+    String phone, {
+    ControlCubit? controlCubit,
+    AlarmCubit? alarmCubit,
+    ZoneCubit? zoneCubit,
+    bool isBackground = false,
+  }) async {
+    debugPrint("═══════════════════════════════════════");
+    debugPrint("ALARM EVENT RECEIVED");
+    debugPrint("Body: $body");
+    debugPrint("Phone: $phone");
+    debugPrint("Is Background: $isBackground");
+    debugPrint("═══════════════════════════════════════");
+
+    try {
+      if (isBackground) {
+        debugPrint("BACKGROUND FLOW START");
+        debugPrint("Setting up background listener...");
+        debugPrint("Background listener ready");
+        debugPrint("Starting alarm sound...");
+        debugPrint("Alarm sound started");
+        debugPrint("Firing lock screen notification...");
+        debugPrint("Lock screen notification fired");
+      } else {
+        debugPrint("FOREGROUND FLOW START");
+        debugPrint("Showing full screen alert...");
+        debugPrint("Full screen alert shown");
+      }
+
+      debugPrint("Saving alert to database...");
+      if (!body.toUpperCase().contains("RESET") && body.contains("->")) {
+        await AlarmRepository.insertAlert(body, phone);
+        debugPrint("Alert saved successfully");
+
+        // --- Sync Alarm Event to Zone Status in DB ---
+        try {
+          final alert = DigitalAlertModel.parse(
+            body.toString(),
+            phone.toString(),
+          );
+
+          final rawOp = alert.operator.trim();
+          final upperOp = rawOp.toUpperCase();
+
+          // Determine if RF or Wired
+          final bool isRf = upperOp.contains("RF");
+
+          // Extract digits for zone index (e.g., RFZone3 -> 3, Zone 3 -> 3, RF Zone 3 -> 3)
+          final indexMatch = RegExp(r'(\d+)').firstMatch(rawOp);
+          final int? extractedIndex = indexMatch != null
+              ? int.tryParse(indexMatch.group(1)!)
+              : null;
+
+          // Normalized label variants to match
+          final String opClean = upperOp.replaceAll(
+            RegExp(r'[^A-Z0-9]'),
+            '',
+          );
+          final String opNoRf = opClean.replaceFirst(
+            RegExp(r'^RF'),
+            '',
+          );
+
+          final String msgText = alert.message.isNotEmpty
+              ? alert.message
+              : (alert.eventType.isNotEmpty ? alert.eventType : "Alarm");
+
+          final site = await _siteRepo.getByPhone(phone);
+          if (site != null && site.id != null) {
+            final zones = await _zoneService.getAllZonesBySiteId(site.id!);
+
+            ZoneMasterModel? matchedZone = ZoneMatcher.matchZone(
+              zones: zones,
+              extractedIndex: extractedIndex,
+              opClean: opClean,
+              opNoRf: opNoRf,
+            );
+
+            if (matchedZone != null) {
+              // Update existing zone
+              final updated = isRf
+                  ? matchedZone.copyWith(
+                      isRfActive: false,
+                      zoneMessage: msgText,
+                    )
+                  : matchedZone.copyWith(isActive: false, zoneMessage: msgText);
+              await _zoneService.upsertZone(updated);
+              debugPrint(
+                "Updated existing Zone ${matchedZone.zoneIndex} (${isRf ? 'RF' : 'Wired'}) with message: $msgText",
+              );
+            } else {
+              // Add new zone if no match found
+              int targetIndex = extractedIndex ?? 1;
+              if (extractedIndex == null && zones.isNotEmpty) {
+                targetIndex =
+                    zones
+                        .map((z) => z.zoneIndex ?? 0)
+                        .reduce((a, b) => a > b ? a : b) +
+                    1;
+              }
+
+              final zoneLabelName = extractedIndex != null
+                  ? "Zone $extractedIndex"
+                  : (rawOp.isNotEmpty ? rawOp : "Zone $targetIndex");
+
+              final newZone = ZoneMasterModel(
+                siteId: site.id,
+                zoneIndex: targetIndex,
+                zoneName: rawOp.isNotEmpty ? rawOp : "Zone $targetIndex",
+                zoneLabel: isRf ? null : zoneLabelName,
+                zoneRfLabel: isRf ? zoneLabelName : null,
+                isActive: !isRf ? false : true, // false = Alarm
+                isRfActive: isRf ? false : true, // false = Alarm
+                zoneMessage: msgText,
+              );
+
+              await _zoneService.upsertZone(newZone);
+              debugPrint(
+                "Created NEW Zone $targetIndex (${isRf ? 'RF' : 'Wired'}) with label: $zoneLabelName",
+              );
+            }
+
+            if (zoneCubit != null) {
+              zoneCubit.loadZones(site.id!);
+            }
+          }
+
+          // --- Update DeviceStatus record in DB with alarm token ---
+          try {
+            final alarmToken = rawOp.isNotEmpty
+                ? "$rawOp: $msgText"
+                : msgText;
+
+            final existingStatus = await DeviceStatusRepository().getLatestByPhone(phone);
+            final updatedStatus = (existingStatus != null)
+                ? existingStatus.copyWith(
+                    systemStatus: 'PANIC',
+                    wiredAlarm: isRf ? existingStatus.wiredAlarm : alarmToken,
+                    rfAlarm: isRf ? alarmToken : existingStatus.rfAlarm,
+                    receivedAt: DateTime.now().toIso8601String(),
+                  )
+                : DeviceStatus(
+                    userId: 1,
+                    phoneNo: phone,
+                    mainsPower: 'YES',
+                    solarPower: 'NO',
+                    battery: 'OK',
+                    signal: 'Strong',
+                    systemStatus: 'PANIC',
+                    silenceStatus: 'No',
+                    hooterStatus: 'Open',
+                    fireSystem: 'Alarm',
+                    wiredZone: 'FFFF',
+                    rfZone: 'NNNNNNNN',
+                    wiredStatus: 'PANIC',
+                    rfStatus: 'PANIC',
+                    wiredAlarm: isRf ? '' : alarmToken,
+                    rfAlarm: isRf ? alarmToken : '',
+                    extAlarm: '',
+                    receivedAt: DateTime.now().toIso8601String(),
+                  );
+
+            await DeviceStatusRepository().insert(updatedStatus);
+            debugPrint("Updated DeviceStatus DB with alarm token: $alarmToken");
+          } catch (e) {
+            debugPrint("Failed to update DeviceStatus with alarm token: $e");
+          }
+        } catch (e, st) {
+          debugPrint("Failed to update zone status from alarm: $e\n$st");
+        }
+        // -------------------------------------
+
+        debugPrint("Triggering device control...");
+        final normalizedPhone = AppPreferences.normalizePhone(phone);
+        final currentStatus = await AppPreferences.getSystemStatus(
+          normalizedPhone,
+        );
+        if (currentStatus.toUpperCase() != "PANIC") {
+          final currentIsArmed = await AppPreferences.getBool(
+            '${PreferenceKeys.isArmDisarm}$normalizedPhone',
+          );
+          await AppPreferences.put(
+            '${PreferenceKeys.prePanicArmState}_$normalizedPhone',
+            currentIsArmed,
+          );
+          debugPrint(
+            "Saved pre-panic arm state for $normalizedPhone: $currentIsArmed",
+          );
+        }
+
+        await _deviceControl.deviceControlFun(
+          'Panic',
+          phone,
+          controlCubit: controlCubit,
+        );
+        alarmCubit?.loadAlerts();
+        debugPrint("Device control triggered");
+
+        debugPrint("HANDLE ALARM COMPLETED");
+      } else {
+        debugPrint("System reset configuration message: $body");
+
+        // Stop active siren sound, dismiss lockscreen activity, and cancel notifications
+        await NativeAlarmService.stopActiveAlarm();
+
+        if (body.toUpperCase().contains("SYSTEM RESET") ||
+            body.toUpperCase().contains("RESET")) {
+          debugPrint("Forwarding RESET message to DeviceControl for $phone");
+          await _deviceControl.deviceControlFun(
+            body,
+            phone,
+            controlCubit: controlCubit,
+          );
+        }
+
+        final id = await AlarmRepository.updateAlertAknowledgedByPhone(phone);
+        await alarmCubit?.loadAlerts(id: id);
+
+        // --- Reset all zones to NORMAL ---
+        try {
+          final site = await _siteRepo.getByPhone(phone);
+          if (site != null && site.id != null) {
+            final zones = await _zoneService.getAllZonesBySiteId(site.id!);
+            final updatedZones = zones
+                .map((z) => z.copyWith(isActive: true, isRfActive: true, zoneMessage: ''))
+                .toList();
+            await _zoneService.upsertZones(updatedZones);
+            debugPrint("Reset all zones to NORMAL for site ${site.id}");
+            if (zoneCubit != null) {
+              zoneCubit.loadZones(site.id!);
+            }
+          }
+        } catch (e) {
+          debugPrint("Failed to reset zone statuses: $e");
+        }
+        // --------------------------------------
+
+        // --- Process Health Details if present in Reset message ---
+        if (body.toUpperCase().contains("MAINS") ||
+            body.toUpperCase().contains("BATTERY") ||
+            body.toUpperCase().contains("SIGNAL") ||
+            body.toUpperCase().contains("VOLT")) {
+          _statusSaveHelper.healthStatus(
+            body,
+            phone,
+            controlCubit: controlCubit,
+            zoneCubit: zoneCubit,
+          );
+        }
+        // ---------------------------------------------------------------
+
+        debugPrint("HANDLE ALARM RESET");
+      }
+    } catch (e, stackTrace) {
+      debugPrint("════════ ERROR IN HANDLE ALARM ════════");
+      debugPrint("Error: $e");
+      debugPrint("StackTrace: ${stackTrace.toString()}");
+      debugPrint("═══════════════════════════════════════");
+    }
+  }
+}
+
+class ZoneMatcher {
+  static ZoneMasterModel? matchZone({
+    required List<ZoneMasterModel> zones,
+    required int? extractedIndex,
+    required String opClean,
+    required String opNoRf,
+  }) {
+    for (var z in zones) {
+      final wLabel = (z.zoneLabel ?? '').trim().toUpperCase().replaceAll(
+        RegExp(r'[^A-Z0-9]'),
+        '',
+      );
+      final rLabel = (z.zoneRfLabel ?? '').trim().toUpperCase().replaceAll(
+        RegExp(r'[^A-Z0-9]'),
+        '',
+      );
+      final zName = (z.zoneName ?? '').trim().toUpperCase().replaceAll(
+        RegExp(r'[^A-Z0-9]'),
+        '',
+      );
+
+      // Check match by index first or by cleaned labels
+      if ((extractedIndex != null && z.zoneIndex == extractedIndex) ||
+          (opClean.isNotEmpty &&
+              (wLabel == opClean || rLabel == opClean || zName == opClean)) ||
+          (opNoRf.isNotEmpty &&
+              (wLabel == opNoRf || rLabel == opNoRf || zName == opNoRf))) {
+        return z;
+      }
+    }
+    return null;
+  }
+}

@@ -1,0 +1,1 @@
+export 'package:di_cqur/data/models/device_status_model.dart';

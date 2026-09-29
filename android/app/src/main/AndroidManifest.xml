@@ -1,5 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.doritech.di_cqur">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -64,7 +63,7 @@
 
         <!-- Lock screen activity launched by fullScreenIntent -->
         <receiver
-            android:name=".SmsReceiver"
+            android:name=".sms.SmsReceiver"
             android:exported="true"
             android:permission="android.permission.BROADCAST_SMS">
             <intent-filter android:priority="999">
@@ -73,7 +72,7 @@
         </receiver>
 
         <activity
-            android:name=".LockScreenAlertActivity"
+            android:name=".alerts.LockScreenAlertActivity"
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleInstance"
@@ -85,25 +84,7 @@
         <receiver
             android:name=".MainActivity$AlarmReceiver"
             android:exported="false" />
-        <receiver
-            android:name="com.shounakmulay.telephony.sms.IncomingSmsReceiver"
-            android:exported="true"
-            android:permission="android.permission.BROADCAST_SMS">
-            <intent-filter android:priority="9999">
-                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
-            </intent-filter>
 
-        </receiver>
-
-        <service
-            android:name=".service.SmsForegroundService"
-            android:enabled="true"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="handling_incoming_sms_alerts" />
-        </service>
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />

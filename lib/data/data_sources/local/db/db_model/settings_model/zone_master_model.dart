@@ -1,0 +1,1 @@
+export 'package:di_cqur/data/models/settings_model/zone_master_model.dart';

@@ -1,0 +1,166 @@
+﻿import 'package:di_cqur/core/di/injection_container.dart';
+import 'package:di_cqur/screens/alarms/cubits/alarm_cubit.dart';
+import 'package:di_cqur/core/helper/device_control.dart';
+import 'package:di_cqur/core/helper/panel_user_data.dart';
+import 'package:di_cqur/core/helper/system_log_save_helper.dart';
+import 'package:di_cqur/data/models/command_log_model.dart' as model;
+import 'package:di_cqur/core/services/site_lookup.dart';
+import 'package:di_cqur/core/utils/sms_detectore.dart';
+import 'package:di_cqur/screens/logs/repositories/create_command_log.dart' as repo;
+import 'package:di_cqur/screens/panel_users/cubits/panel_user_setting_cubit.dart';
+import 'package:di_cqur/screens/timing_and_protection/cubits/sync_time_cubit.dart';
+import 'package:di_cqur/screens/zones/cubits/zone_label_cubit.dart';
+import 'package:flutter/material.dart';
+
+import 'package:di_cqur/screens/control/cubits/controls_cubit.dart';
+import 'package:di_cqur/screens/health/cubits/device_status_cubit.dart';
+import 'package:di_cqur/core/helper/alarm_save_helper.dart';
+import 'package:di_cqur/core/helper/status_save_helper.dart';
+
+Future<void> processIncomingSms(
+  String body,
+  String sender, {
+  DeviceStatusCubit? cubit,
+  ControlCubit? controlCubit,
+  PanelUserCubit? panelUserCubit,
+  AlarmCubit? alarmCubit,
+  ZoneCubit? zoneCubit,
+  SyncTimeCubit? syncTimeCubit,
+  bool isBackground = false,
+}) async {
+  if (!body.toUpperCase().contains("DIGITALS ALERT")) return;
+
+  final clean = body
+      .replaceAll(RegExp(r'DIGITALS\s+ALERT:?', caseSensitive: false), '')
+      .trim();
+  final type = detectSmsCategory(clean);
+  debugPrint("Type of message detected: $type from $sender");
+
+  final bool isActionResponse =
+      (type == SmsCategory.systemStatus ||
+      type == SmsCategory.configurationChange ||
+      type == SmsCategory.alarmEvent);
+
+  // For NEW/UPDATING sites, allow configuration changes even if site not yet in DB.
+  if (type != SmsCategory.configurationChange &&
+      type != SmsCategory.panelUserData) {
+    final isSiteEnabled = await SiteLookup.isSiteEnabled(sender);
+    if (!isSiteEnabled) {
+      debugPrint(
+        "Ignoring SMS category $type from disabled or unknown site: $sender",
+      );
+      await controlCubit?.addCommandLogs(
+        sender,
+        body,
+        "IGNORED",
+        1,
+        isAction: isActionResponse,
+      );
+      return;
+    }
+  }
+
+  // Log the received message (foreground or background)
+  await _logReceivedSms(
+    sender: sender,
+    body: body,
+    isActionResponse: isActionResponse,
+    controlCubit: controlCubit,
+    isBackground: isBackground,
+  );
+
+  debugPrint("Processing message: $clean");
+
+  switch (type) {
+    case SmsCategory.healthStatus:
+      debugPrint("Save sms health called inside processIncoming sms");
+      sl<StatusSaveHelper>().healthStatus(
+        body,
+        sender,
+        cubit: cubit,
+        controlCubit: controlCubit,
+        zoneCubit: zoneCubit,
+      );
+      break;
+    case SmsCategory.systemStatus:
+      await sl<DeviceControl>().deviceControlFun(
+        clean,
+        sender,
+        controlCubit: controlCubit,
+      );
+      break;
+    case SmsCategory.alarmEvent:
+      sl<AlarmControl>().handleAlarm(
+        clean,
+        sender,
+        controlCubit: controlCubit,
+        isBackground: isBackground,
+        alarmCubit: alarmCubit,
+        zoneCubit: zoneCubit,
+      );
+      break;
+    case SmsCategory.configurationChange:
+      ConfigurationStatusSaveHelper().configurationSave(
+        clean,
+        sender,
+        controlCubit: controlCubit,
+        alarmCubit: alarmCubit,
+        zoneCubit: zoneCubit,
+        syncTimeCubit: syncTimeCubit,
+      );
+      break;
+    case SmsCategory.panelUserData:
+      PanelUserData().panelUserData(
+        clean,
+        sender,
+        panelUserCubit: panelUserCubit,
+      );
+      break;
+    case SmsCategory.unknown:
+      debugPrint("Unknown SMS: $clean");
+      break;
+  }
+}
+
+/// Logs an incoming SMS to the command log — handles both foreground (via cubit)
+/// and background (direct DB write) scenarios.
+Future<void> _logReceivedSms({
+  required String sender,
+  required String body,
+  required bool isActionResponse,
+  ControlCubit? controlCubit,
+  required bool isBackground,
+}) async {
+  if (controlCubit != null) {
+    debugPrint("Log: Foreground SMS Logged for $sender");
+    await controlCubit.addCommandLogs(
+      sender,
+      body,
+      "Received",
+      1,
+      isAction: isActionResponse,
+    );
+  } else {
+    debugPrint("Log: Background SMS Logged for $sender (Cubit was null)");
+    try {
+      final repo.CommandLogRepository logRepo = repo.CommandLogRepository();
+      final String tableName = isActionResponse
+          ? repo.CommandLogRepository.actionTable
+          : repo.CommandLogRepository.commandTable;
+
+      await logRepo.insert(
+        model.CommandLog(
+          userId: 1,
+          phoneNo: sender,
+          command: body,
+          sentAt: DateTime.now().toIso8601String(),
+          status: "Received",
+        ),
+        tableName: tableName,
+      );
+      debugPrint("✅ Command log saved in background for $sender in $tableName");
+    } catch (e) {
+      debugPrint("❌ Failed to save background command log: $e");
+    }
+  }
+}

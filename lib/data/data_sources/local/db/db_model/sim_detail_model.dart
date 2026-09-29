@@ -1,0 +1,1 @@
+export 'package:di_cqur/data/models/sim_detail_model.dart';
