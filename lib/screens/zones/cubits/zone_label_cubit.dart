@@ -12,11 +12,20 @@ class ZoneCubit extends Cubit<ZoneState> {
   ZoneCubit() : super(ZoneInitial());
 
   /// LOAD ZONES
-  Future<void> loadZones(int siteId, {bool isFromSms = false}) async {
+  Future<void> loadZones(
+    int siteId, {
+    bool isFromSms = false,
+    bool silent = false,
+  }) async {
     try {
-      debugPrint("loadZones() called: $siteId (isFromSms: $isFromSms)");
+      debugPrint(
+        "loadZones() called: $siteId (isFromSms: $isFromSms, silent: $silent)",
+      );
 
-      emit(ZoneLoading());
+      // Only show full loading spinner on initial load if no zones are loaded yet
+      if (state is! ZoneLoaded && !silent) {
+        emit(ZoneLoading());
+      }
 
       final zones = await ZoneLoaderService.loadZones(siteId);
 
@@ -25,7 +34,9 @@ class ZoneCubit extends Cubit<ZoneState> {
       emit(ZoneLoaded(zones, siteId: siteId, isFromSms: isFromSms));
     } catch (e) {
       debugPrint(" loadZones ERROR: $e");
-      emit(ZoneError("Failed to load zones"));
+      if (state is! ZoneLoaded) {
+        emit(ZoneError("Failed to load zones"));
+      }
     }
   }
 
@@ -158,7 +169,9 @@ class ZoneCubit extends Cubit<ZoneState> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: Theme.of(context).dialogBackgroundColor,
+          backgroundColor:
+              Theme.of(context).dialogTheme.backgroundColor ??
+              Theme.of(context).colorScheme.surface,
 
           title: Text(
             title,

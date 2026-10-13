@@ -2,7 +2,10 @@ import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/data/data_sources/local/db/database_helper.dart';
 import 'package:di_cqur/data/models/create_site_model.dart';
 import 'package:di_cqur/data/models/settings_model/zone_status_check.dart';
+import 'package:di_cqur/domain/entities/command_status.dart';
 import 'package:di_cqur/screens/auth/repositories/user_repo.dart';
+import 'package:di_cqur/screens/command_execution/cubits/command_cubit.dart';
+import 'package:di_cqur/screens/command_execution/cubits/command_state.dart';
 import 'package:di_cqur/screens/control/cubits/controls_cubit.dart';
 import 'package:di_cqur/screens/control/widgets/hold_action_button.dart';
 import 'package:di_cqur/screens/control/widgets/site_details_card.dart';
@@ -151,20 +154,18 @@ class _ControlScreenState extends State<ControlScreen>
           title: 'Control Panel',
           actions: [
             if (AppUtils.isUser)
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: IconButton(
-                  tooltip: 'Site Settings',
-                  onPressed: () {
-                    HapticFeedback.selectionClick();
-                    context.pushNamed(
-                      AppRouteNames.siteSettings,
-                      extra: widget.site,
-                    );
-                  },
-                  icon: const Icon(Icons.menu_rounded),
-                ),
+              IconButton(
+                icon: const Icon(Icons.menu_open_rounded),
+                tooltip: 'Site Settings',
+                onPressed: () async {
+                  HapticFeedback.selectionClick();
+                  context.pushNamed(
+                    AppRouteNames.siteSettings,
+                    extra: widget.site,
+                  );
+                },
               ),
+            5.horizontalSpace,
           ],
           body: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
@@ -212,14 +213,15 @@ class _ControlScreenState extends State<ControlScreen>
         color: colors.surface,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: colors.outlineVariant.commonOpacity(0.35),
-          width: 1.0,
+          color: colors.outlineVariant.commonOpacity(0.2),
+          width: 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: colors.shadow.commonOpacity(0.04),
-            blurRadius: 20,
-            offset: const Offset(0, 6),
+            color: colors.shadow.commonOpacity(0.01),
+            blurRadius: 24,
+            spreadRadius: 0,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -245,8 +247,6 @@ class _ControlScreenState extends State<ControlScreen>
         color: Theme.of(context).colorScheme.primary,
         onCompleted: () async {
           await sl<PanelCommandService>().reset(widget.phoneNo);
-          if (!mounted) return;
-          context.showSuccess('System reset successfully');
         },
         onError: () {
           context.showError('Failed to reset system.');
@@ -256,17 +256,18 @@ class _ControlScreenState extends State<ControlScreen>
   }
 
   Future<void> _handleFireGuardEmcp() async {
-    final selectedZone = await showZoneSelectionSheet(
-      context: context,
-      site: widget.site,
-    );
-
-    if (selectedZone == null || !mounted) return;
-    final zone = selectedZone.padLeft(2, '0');
-    await sl<PanelCommandService>().alarmEmcp(widget.phoneNo, zone);
-
-    if (!mounted) return;
-    context.showSuccess('E-MCP Alert sent for Zone $selectedZone');
+    HoldActionButton.lock('emcp');
+    try {
+      final selectedZone = await showZoneSelectionSheet(
+        context: context,
+        site: widget.site,
+      );
+      if (selectedZone == null || !mounted) return;
+      final zone = selectedZone.padLeft(2, '0');
+      await sl<PanelCommandService>().alarmEmcp(widget.phoneNo, zone);
+    } finally {
+      HoldActionButton.unlock('emcp');
+    }
   }
 
   Widget _buildPanicButton() {
@@ -278,79 +279,104 @@ class _ControlScreenState extends State<ControlScreen>
 
     if (isFireGuard) {
       return Expanded(
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: () {
-              HapticFeedback.mediumImpact();
-              _handleFireGuardEmcp();
-            },
-            borderRadius: BorderRadius.circular(20),
-            child: Container(
-              height: 148,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: dark
-                    ? Colors.redAccent.commonOpacity(0.08)
-                    : colors.surface,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: Colors.redAccent.commonOpacity(0.35),
-                  width: 1.2,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.redAccent.commonOpacity(0.08),
-                    blurRadius: 16,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 58,
-                      height: 58,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: Colors.redAccent.commonOpacity(0.12),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: Colors.redAccent.commonOpacity(0.25),
+        child: BlocBuilder<CommandCubit, CommandState>(
+          builder: (context, state) {
+            final activeCommand = state.activeCommand;
+            final bool isCommandActive =
+                activeCommand != null &&
+                (activeCommand.status == CommandStatus.waiting ||
+                    activeCommand.status == CommandStatus.queued);
+
+            return ValueListenableBuilder<Object?>(
+              valueListenable: HoldActionButton.activeButtonNotifier,
+              builder: (context, activeAction, child) {
+                final bool isHoldActive = activeAction != null;
+                final bool isDisabled = isCommandActive || isHoldActive;
+
+                return Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: isDisabled
+                        ? null
+                        : () {
+                            HapticFeedback.mediumImpact();
+                            _handleFireGuardEmcp();
+                          },
+                    borderRadius: BorderRadius.circular(20),
+                    child: Opacity(
+                      opacity: isDisabled ? 0.38 : 1.0,
+                      child: Container(
+                        height: 148,
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          color: dark
+                              ? Colors.redAccent.commonOpacity(0.08)
+                              : colors.surface,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: Colors.redAccent.commonOpacity(0.35),
+                            width: 1.2,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.redAccent.commonOpacity(0.08),
+                              blurRadius: 16,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                width: 58,
+                                height: 58,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: Colors.redAccent.commonOpacity(0.12),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: Colors.redAccent.commonOpacity(0.25),
+                                  ),
+                                ),
+                                child: const Icon(
+                                  Icons.local_fire_department_rounded,
+                                  size: 26,
+                                  color: Colors.redAccent,
+                                ),
+                              ),
+                              10.verticalSpace,
+                              Text(
+                                'E-MCP',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                  color: colors.onSurface,
+                                  letterSpacing: 0.2,
+                                ),
+                              ),
+                              3.verticalSpace,
+                              Text(
+                                'Tap to select zone',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: colors.onSurfaceVariant.commonOpacity(
+                                    0.75,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                      child: const Icon(
-                        Icons.local_fire_department_rounded,
-                        size: 26,
-                        color: Colors.redAccent,
-                      ),
                     ),
-                    10.verticalSpace,
-                    Text(
-                      'E-MCP',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: colors.onSurface,
-                        letterSpacing: 0.2,
-                      ),
-                    ),
-                    3.verticalSpace,
-                    Text(
-                      'Tap to select zone',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
-                        color: colors.onSurfaceVariant.commonOpacity(0.75),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+                  ),
+                );
+              },
+            );
+          },
         ),
       );
     }

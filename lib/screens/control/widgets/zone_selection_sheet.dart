@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/data/models/create_site_model.dart';
 import 'package:di_cqur/data/models/settings_model/zone_master_model.dart';
@@ -229,7 +230,7 @@ class _ZoneSelectionContentState extends State<ZoneSelectionContent> {
               physics: const BouncingScrollPhysics(),
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
-                childAspectRatio: 2.5,
+                childAspectRatio: 2.15,
                 crossAxisSpacing: 10,
                 mainAxisSpacing: 10,
               ),
@@ -259,7 +260,7 @@ class _ZoneSelectionContentState extends State<ZoneSelectionContent> {
         physics: const NeverScrollableScrollPhysics(),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 2,
-          childAspectRatio: 2.5,
+          childAspectRatio: 2.15,
           crossAxisSpacing: 10,
           mainAxisSpacing: 10,
         ),
@@ -359,215 +360,562 @@ class _HoldToFireZoneButton extends StatefulWidget {
 }
 
 class _HoldToFireZoneButtonState extends State<_HoldToFireZoneButton>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _holdController;
+    with TickerProviderStateMixin {
+  /// Global shared notifier ensuring only ONE zone can be held at any time
+  static final ValueNotifier<Object?> activeZoneNotifier =
+      ValueNotifier<Object?>(null);
+
+  bool get _isAnotherZoneActive =>
+      activeZoneNotifier.value != null && activeZoneNotifier.value != this;
+
+  // 1. Hold Controller (3 seconds)
+  late final AnimationController _holdController;
+
+  // 2. Ambient Idle Pulse
+  late final AnimationController _pulseController;
+  late final Animation<double> _pulseScale;
+  late final Animation<double> _pulseOpacity;
+
+  Timer? _holdTimer;
   bool _isHolding = false;
+  Offset? _startPosition;
+  int? _activePointerId;
+  int _lastHapticTick = 0;
+
+  static const Duration _holdDuration = Duration(seconds: 3);
+  static const double _movementTolerance = 25.0;
 
   @override
   void initState() {
     super.initState();
+
+    activeZoneNotifier.addListener(_onActiveZoneChanged);
+
+    // Hold controller
     _holdController = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 3),
+      duration: _holdDuration,
+    )..addListener(_onHoldProgressChanged);
+
+    // Ambient Idle Pulse
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2200),
+    )..repeat();
+
+    _pulseScale = Tween<double>(begin: 1.0, end: 1.28).animate(
+      CurvedAnimation(parent: _pulseController, curve: Curves.easeOutQuad),
     );
 
-    _holdController.addStatusListener((status) {
-      if (status == AnimationStatus.completed) {
-        HapticFeedback.vibrate();
-        widget.onFireTriggered(widget.item.zoneNumber.toString());
-      }
-    });
+    _pulseOpacity = Tween<double>(begin: 0.35, end: 0.0).animate(
+      CurvedAnimation(parent: _pulseController, curve: Curves.easeOutQuad),
+    );
   }
 
-  @override
-  void dispose() {
-    _holdController.dispose();
-    super.dispose();
+  void _onActiveZoneChanged() {
+    if (mounted) setState(() {});
   }
 
-  void _onPointerDown(PointerDownEvent event) {
-    if (_isHolding) return;
-    setState(() => _isHolding = true);
-    HapticFeedback.selectionClick();
-    _holdController.forward(from: 0.0);
-  }
+  void _onHoldProgressChanged() {
+    if (!_isHolding) return;
+    final progress = _holdController.value;
 
-  void _onPointerUp(PointerUpEvent event) {
-    _cancelHold();
-  }
-
-  void _onPointerCancel(PointerCancelEvent event) {
-    _cancelHold();
-  }
-
-  void _cancelHold() {
-    if (_isHolding) {
-      setState(() => _isHolding = false);
-      if (_holdController.status != AnimationStatus.completed) {
-        _holdController.reverse();
+    final tick = (progress * 3).floor();
+    if (tick > _lastHapticTick && tick > 0 && tick < 3) {
+      _lastHapticTick = tick;
+      if (tick == 1) {
+        HapticFeedback.lightImpact();
+      } else if (tick == 2) {
+        HapticFeedback.mediumImpact();
       }
     }
   }
 
   @override
-  Widget build(BuildContext context) {
+  void dispose() {
+    activeZoneNotifier.removeListener(_onActiveZoneChanged);
+    if (activeZoneNotifier.value == this) {
+      activeZoneNotifier.value = null;
+    }
+    _holdTimer?.cancel();
+    _holdController.dispose();
+    _pulseController.dispose();
+    super.dispose();
+  }
+
+  void _startHold(PointerDownEvent event, bool isDisabled) {
+    if (isDisabled || _isHolding || _isAnotherZoneActive || _activePointerId != null) {
+      return;
+    }
+
+    _activePointerId = event.pointer;
+    activeZoneNotifier.value = this;
+    _startPosition = event.position;
+    _lastHapticTick = 0;
+    _holdTimer?.cancel();
+
+    HapticFeedback.mediumImpact();
+
+    setState(() {
+      _isHolding = true;
+    });
+
+    _holdController
+      ..stop()
+      ..reset()
+      ..forward();
+
+    _holdTimer = Timer(_holdDuration, () {
+      if (!mounted) return;
+      if (_isHolding) {
+        _completeAction();
+      }
+    });
+  }
+
+  void _handleMove(PointerMoveEvent event) {
+    if (event.pointer != _activePointerId) return;
+    if (!_isHolding || _startPosition == null) return;
+
+    final distance = (event.position - _startPosition!).distance;
+    if (distance > _movementTolerance) {
+      _cancelHold();
+    }
+  }
+
+  void _handleRelease(PointerEvent event) {
+    if (event.pointer != _activePointerId) return;
+    _activePointerId = null;
+    if (!_isHolding) return;
+    _cancelHold();
+  }
+
+  void _cancelHold() {
+    _activePointerId = null;
+    if (!_isHolding) return;
+
+    if (activeZoneNotifier.value == this) {
+      activeZoneNotifier.value = null;
+    }
+
+    _holdTimer?.cancel();
+    _holdTimer = null;
+    _startPosition = null;
+
+    _holdController
+      ..stop()
+      ..reverse();
+
+    if (!mounted) return;
+
+    setState(() {
+      _isHolding = false;
+    });
+
+    HapticFeedback.selectionClick();
+  }
+
+  void _completeAction() {
+    if (!mounted) return;
+
+    _activePointerId = null;
+    _holdTimer?.cancel();
+    _holdTimer = null;
+    _startPosition = null;
+
+    _holdController
+      ..stop()
+      ..value = 1.0;
+
+    HapticFeedback.heavyImpact();
+
+    if (activeZoneNotifier.value == this) {
+      activeZoneNotifier.value = null;
+    }
+
+    widget.onFireTriggered(widget.item.zoneNumber.toString());
+  }
+
+  String _subtitle(double progress) {
+    if (_isHolding) {
+      final remainingMs =
+          _holdDuration.inMilliseconds -
+          (progress * _holdDuration.inMilliseconds);
+      final remainingSec = (remainingMs / 1000).clamp(0.1, 3.0);
+      return progress >= 0.99
+          ? 'FIRING!'
+          : 'Hold ${remainingSec.toStringAsFixed(1)}s • ${(progress * 100).toInt()}%';
+    }
     final zoneStr = widget.item.zoneNumber.toString();
+    return 'Zone $zoneStr • Hold 3s';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isAnotherZoneActive = _isAnotherZoneActive;
+    final bool isDisabled = isAnotherZoneActive;
     final paddedNum = widget.item.zoneNumber < 10
         ? '0${widget.item.zoneNumber}'
         : '${widget.item.zoneNumber}';
 
-    return Listener(
-      behavior: HitTestBehavior.opaque,
-      onPointerDown: _onPointerDown,
-      onPointerUp: _onPointerUp,
-      onPointerCancel: _onPointerCancel,
-      child: AnimatedBuilder(
-        animation: _holdController,
-        builder: (context, child) {
-          final progress = _holdController.value;
+    const Color accentColor = Colors.redAccent;
 
-          return Container(
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  Color.lerp(
-                    widget.colors.surfaceContainerHighest.commonOpacity(0.35),
-                    Colors.red.shade900,
-                    progress,
-                  )!,
-                  Color.lerp(
-                    widget.colors.surface,
-                    Colors.redAccent.shade700,
-                    progress,
-                  )!,
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: Color.lerp(
-                  widget.colors.outlineVariant.commonOpacity(0.40),
-                  Colors.redAccent,
-                  progress,
-                )!,
-                width: 1.5 + (progress * 1.5),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.redAccent.commonOpacity(
-                    0.15 + (progress * 0.35),
+    return AnimatedBuilder(
+      animation: Listenable.merge([
+        _holdController,
+        _pulseController,
+        activeZoneNotifier,
+      ]),
+      builder: (context, child) {
+        final progress = _holdController.value;
+
+        final borderColor = _isHolding
+            ? Color.lerp(
+                accentColor.commonOpacity(0.4),
+                accentColor,
+                progress,
+              )!
+            : widget.colors.outlineVariant.commonOpacity(0.35);
+
+        return Listener(
+          behavior: HitTestBehavior.opaque,
+          onPointerDown: (event) => _startHold(event, isDisabled),
+          onPointerMove: (event) => _handleMove(event),
+          onPointerUp: (event) => _handleRelease(event),
+          onPointerCancel: (event) => _handleRelease(event),
+          child: AnimatedScale(
+            scale: _isHolding ? 0.95 : 1.0,
+            duration: const Duration(milliseconds: 140),
+            curve: Curves.easeOutCubic,
+            child: Opacity(
+              opacity: isDisabled ? 0.38 : 1.0,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: widget.dark
+                      ? widget.colors.surface
+                      : widget.colors.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: borderColor,
+                    width: _isHolding ? 1.6 : 1.1,
                   ),
-                  blurRadius: 6 + (progress * 12),
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Stack(
-              children: [
-                // Animated Progress Fill Background
-                FractionallySizedBox(
-                  widthFactor: progress,
-                  heightFactor: 1.0,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          Colors.redAccent.commonOpacity(0.85),
-                          Colors.deepOrangeAccent.commonOpacity(0.95),
-                        ],
+                  boxShadow: [
+                    BoxShadow(
+                      color: accentColor.commonOpacity(
+                        _isHolding ? 0.28 : 0.04,
                       ),
+                      blurRadius: _isHolding ? 18 : 8,
+                      offset: const Offset(0, 3),
                     ),
-                  ),
+                  ],
                 ),
-
-                // Button Content
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 8,
-                  ),
-                  child: Row(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(15),
+                  child: Stack(
                     children: [
-                      Container(
-                        width: 36,
-                        height: 36,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: _isHolding
-                              ? Colors.white.commonOpacity(0.25)
-                              : Colors.redAccent.commonOpacity(0.15),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: _isHolding
-                                ? Colors.white.commonOpacity(0.50)
-                                : Colors.redAccent.commonOpacity(0.30),
-                          ),
-                        ),
-                        child: Text(
-                          paddedNum,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w900,
-                            fontSize: 13,
-                            color: _isHolding ? Colors.white : Colors.redAccent,
-                          ),
-                        ),
-                      ),
-                      10.horizontalSpace,
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              widget.item.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 13,
-                                color: _isHolding
-                                    ? Colors.white
-                                    : widget.colors.onSurface,
+                      // 1. Animated Horizontal Progress Fill Background
+                      if (_isHolding)
+                        Positioned.fill(
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: FractionallySizedBox(
+                              widthFactor: progress.clamp(0.0, 1.0),
+                              heightFactor: 1.0,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.centerLeft,
+                                    end: Alignment.centerRight,
+                                    colors: [
+                                      accentColor.commonOpacity(0.30),
+                                      accentColor.commonOpacity(0.12),
+                                    ],
+                                  ),
+                                ),
                               ),
                             ),
-                            2.verticalSpace,
-                            Text(
-                              _isHolding
-                                  ? (progress >= 0.99
-                                        ? 'FIRING!'
-                                        : 'HOLD 3s (${(3 - (progress * 3)).toStringAsFixed(1)}s)')
-                                  : 'Zone $zoneStr • Hold 3s',
-                              maxLines: 1,
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
+                          ),
+                        ),
+
+                      // 2. Radial Glow when holding
+                      if (_isHolding)
+                        Positioned.fill(
+                          child: Opacity(
+                            opacity: (progress * 0.75).clamp(0.0, 0.75),
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: RadialGradient(
+                                  center: Alignment.centerLeft,
+                                  radius: 1.1,
+                                  colors: [
+                                    accentColor.commonOpacity(0.25),
+                                    Colors.transparent,
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+
+                      // 3. Glowing Bottom Accent Progress Bar
+                      if (_isHolding)
+                        Positioned(
+                          bottom: 0,
+                          left: 0,
+                          right: 0,
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: FractionallySizedBox(
+                              widthFactor: progress.clamp(0.0, 1.0),
+                              child: Container(
+                                height: 3.5,
+                                decoration: BoxDecoration(
+                                  gradient: const LinearGradient(
+                                    colors: [
+                                      Colors.orangeAccent,
+                                      accentColor,
+                                    ],
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: accentColor.commonOpacity(0.85),
+                                      blurRadius: 4,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+
+                      // 4. Main Card Content
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          children: [
+                            // Circular Animated Ring Badge
+                            _buildAnimatedBadge(
+                              progress: progress,
+                              paddedNum: paddedNum,
+                              color: accentColor,
+                            ),
+
+                            10.horizontalSpace,
+
+                            // Zone Info & Animated Countdown
+                            Expanded(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    widget.item.label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 13,
+                                      letterSpacing: 0.1,
+                                      color: _isHolding
+                                          ? accentColor
+                                          : widget.colors.onSurface,
+                                    ),
+                                  ),
+                                  2.verticalSpace,
+                                  Text(
+                                    _subtitle(progress),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: -0.1,
+                                      color: _isHolding
+                                          ? accentColor.commonOpacity(0.95)
+                                          : widget.colors.onSurfaceVariant
+                                                .commonOpacity(0.72),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            // Flame Icon with Dynamic Scale
+                            Transform.scale(
+                              scale: _isHolding ? (1.1 + progress * 0.15) : 1.0,
+                              child: Icon(
+                                Icons.local_fire_department_rounded,
+                                size: 21,
                                 color: _isHolding
-                                    ? Colors.amber.shade200
-                                    : widget.colors.onSurfaceVariant
-                                          .commonOpacity(0.70),
+                                    ? Colors.amber.shade300
+                                    : accentColor.commonOpacity(0.55),
                               ),
                             ),
                           ],
                         ),
                       ),
-                      Icon(
-                        Icons.local_fire_department_rounded,
-                        size: 20,
-                        color: _isHolding
-                            ? Colors.amber.shade300
-                            : Colors.redAccent.commonOpacity(0.50),
-                      ),
                     ],
                   ),
                 ),
-              ],
+              ),
             ),
-          );
-        },
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildAnimatedBadge({
+    required double progress,
+    required String paddedNum,
+    required Color color,
+  }) {
+    final double badgeScale = _isHolding ? (1.0 + progress * 0.12) : 1.0;
+
+    return SizedBox(
+      width: 44,
+      height: 44,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // Ambient Pulse Ring when idle
+          if (!_isHolding)
+            ScaleTransition(
+              scale: _pulseScale,
+              child: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: color.commonOpacity(_pulseOpacity.value),
+                    width: 1.4,
+                  ),
+                ),
+              ),
+            ),
+
+          // Custom Circular Progress Ring
+          CustomPaint(
+            size: const Size(44, 44),
+            painter: _ZoneRingProgressPainter(
+              progress: _isHolding ? progress : 0.0,
+              color: color,
+              trackColor: color.commonOpacity(0.12),
+              isHolding: _isHolding,
+            ),
+          ),
+
+          // Inner Circle with Number
+          Transform.scale(
+            scale: badgeScale,
+            child: Container(
+              width: 28,
+              height: 28,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: color.commonOpacity(_isHolding ? 0.24 : 0.12),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: color.commonOpacity(_isHolding ? 0.45 : 0.25),
+                  width: 1.0,
+                ),
+                boxShadow: _isHolding
+                    ? [
+                        BoxShadow(
+                          color: color.commonOpacity(0.35),
+                          blurRadius: 8,
+                          spreadRadius: 1,
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Text(
+                paddedNum,
+                style: TextStyle(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 12,
+                  color: _isHolding ? color : color,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
+  }
+}
+
+class _ZoneRingProgressPainter extends CustomPainter {
+  final double progress;
+  final Color color;
+  final Color trackColor;
+  final bool isHolding;
+
+  _ZoneRingProgressPainter({
+    required this.progress,
+    required this.color,
+    required this.trackColor,
+    required this.isHolding,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (size.width - 3.0) / 2;
+
+    final trackPaint = Paint()
+      ..color = trackColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.6;
+
+    canvas.drawCircle(center, radius, trackPaint);
+
+    if (progress > 0.0) {
+      final sweepAngle = 2 * math.pi * progress;
+
+      if (isHolding) {
+        final glowPaint = Paint()
+          ..color = color.commonOpacity(0.35)
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = 4.8
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.5);
+
+        canvas.drawArc(
+          Rect.fromCircle(center: center, radius: radius),
+          -math.pi / 2,
+          sweepAngle,
+          false,
+          glowPaint,
+        );
+      }
+
+      final progressPaint = Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = 2.8;
+
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius),
+        -math.pi / 2,
+        sweepAngle,
+        false,
+        progressPaint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ZoneRingProgressPainter oldDelegate) {
+    return oldDelegate.progress != progress ||
+        oldDelegate.color != color ||
+        oldDelegate.trackColor != trackColor ||
+        oldDelegate.isHolding != isHolding;
   }
 }
 

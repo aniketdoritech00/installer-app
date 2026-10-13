@@ -1,8 +1,10 @@
 import 'package:di_cqur/core/services/alarm_handle.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
+import 'package:di_cqur/core/widgets/custom_image_load.dart';
 import 'package:di_cqur/data/models/alarm_model.dart';
 import 'package:di_cqur/data/models/create_site_model.dart';
 import 'package:di_cqur/screens/alarms/cubits/alarm_cubit.dart';
+import 'package:di_cqur/screens/alarms/repositories/alarm_repository.dart';
 import 'package:di_cqur/screens/alarms/widgets/alerts_card_view.dart';
 import 'package:di_cqur/screens/alarms_devices/cubit/alarm_devices_cubit.dart';
 
@@ -18,14 +20,32 @@ class AlarmDevicesScreen extends StatefulWidget {
 }
 
 class _AlarmDevicesScreenState extends State<AlarmDevicesScreen> {
+  StreamSubscription? _alarmSub;
+
   @override
   void initState() {
     super.initState();
     _loadAlertsForSite();
+    _alarmSub = AlarmEventNotifier.onAlarmEvent.listen((_) {
+      if (mounted) {
+        debugPrint("🔔 [AlarmDevicesScreen] Real-time event detected, reloading site alerts...");
+        _loadAlertsForSite();
+      }
+    });
   }
 
   void _loadAlertsForSite() {
     context.read<AlarmCubit>().loadAlerts();
+    context.read<AlarmDevicesCubit>().loadSiteSummaries(forceLoading: true);
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  @override
+  void dispose() {
+    _alarmSub?.cancel();
+    super.dispose();
   }
 
   @override
@@ -45,7 +65,6 @@ class _AlarmDevicesScreenState extends State<AlarmDevicesScreen> {
           if (state.isLoading) {
             return const Center(child: CircularProgressIndicator());
           }
-
           final siteAlerts = state.alerts.where((alert) {
             if (simNumber.isEmpty) return true;
             final alertClean = AppUtils.cleanPhoneNumber(alert.phoneNumber);
@@ -81,6 +100,7 @@ class _AlarmDevicesScreenState extends State<AlarmDevicesScreen> {
                 child: siteAlerts.isEmpty
                     ? _buildEmptySiteState(context)
                     : AppAnimatedListView(
+                        key: ValueKey('site_alerts_${siteAlerts.length}_$activeCount'),
                         padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
                         itemCount: siteAlerts.length,
                         animationType: ListAnimationType.slideUp,
@@ -151,32 +171,19 @@ class _AlarmDevicesScreenState extends State<AlarmDevicesScreen> {
       ),
       child: Row(
         children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: hasActive
-                  ? colors.error.commonOpacity(0.14)
-                  : colors.primary.commonOpacity(0.14),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Icon(
-              hasActive
-                  ? Icons.notifications_active_rounded
-                  : Icons.verified_user_rounded,
-              color: hasActive ? colors.error : colors.primary,
-              size: 24,
-            ),
+          CustomImageLoadWidget(
+            imageUrl: AppUtils.isFireGuard(site?.panelType)
+                ? AppAssets.fireNgLogo
+                : AppAssets.guardNgLogo,
+            height: 40,
           ),
           14.horizontalSpace,
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                MarqueeTextView(
                   site?.siteName ?? 'Site Name',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 16,

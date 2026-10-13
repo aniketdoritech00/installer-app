@@ -42,3 +42,99 @@ extension SnackBarExtension on BuildContext {
     CustomSnackBar.showInfo(this, message: message);
   }
 }
+
+extension NavigationExtension on BuildContext {
+  /// Standard page transition duration: 320ms, reverse: 260ms, curve: easeOutCubic
+  static const Duration defaultDuration = Duration(milliseconds: 320);
+  static const Duration defaultReverseDuration = Duration(milliseconds: 260);
+  static const Curve defaultCurve = Curves.easeOutCubic;
+
+  /// Push a screen with standard rightToLeftWithFade page transition
+  Future<T?> pushScreen<T>(
+    Widget screen, {
+    RouteSettings? settings,
+    bool rootNavigator = false,
+    Duration duration = defaultDuration,
+    Duration reverseDuration = defaultReverseDuration,
+    Curve curve = defaultCurve,
+  }) {
+    return Navigator.of(this, rootNavigator: rootNavigator).push<T>(
+      PageTransition<T>(
+        type: PageTransitionType.rightToLeftWithFade,
+        curve: curve,
+        duration: duration,
+        reverseDuration: reverseDuration,
+        settings: settings,
+        child: screen,
+      ),
+    );
+  }
+
+  /// Alias for pushScreen
+  Future<T?> pushTransition<T>(
+    Widget screen, {
+    RouteSettings? settings,
+    bool rootNavigator = false,
+    Duration duration = defaultDuration,
+    Duration reverseDuration = defaultReverseDuration,
+    Curve curve = defaultCurve,
+  }) {
+    return pushScreen<T>(
+      screen,
+      settings: settings,
+      rootNavigator: rootNavigator,
+      duration: duration,
+      reverseDuration: reverseDuration,
+      curve: curve,
+    );
+  }
+
+  /// Push replacement of a screen with standard rightToLeftWithFade page transition
+  Future<T?> pushReplacementScreen<T, TO>(
+    Widget screen, {
+    TO? result,
+    RouteSettings? settings,
+    bool rootNavigator = false,
+    Duration duration = defaultDuration,
+    Duration reverseDuration = defaultReverseDuration,
+    Curve curve = defaultCurve,
+  }) {
+    return Navigator.of(this, rootNavigator: rootNavigator)
+        .pushReplacement<T, TO>(
+      PageTransition<T>(
+        type: PageTransitionType.rightToLeftWithFade,
+        curve: curve,
+        duration: duration,
+        reverseDuration: reverseDuration,
+        settings: settings,
+        child: screen,
+      ),
+      result: result,
+    );
+  }
+
+  /// Push and remove until with standard rightToLeftWithFade page transition
+  Future<T?> pushAndRemoveUntilScreen<T>(
+    Widget screen,
+    RoutePredicate predicate, {
+    RouteSettings? settings,
+    bool rootNavigator = false,
+    Duration duration = defaultDuration,
+    Duration reverseDuration = defaultReverseDuration,
+    Curve curve = defaultCurve,
+  }) {
+    return Navigator.of(this, rootNavigator: rootNavigator)
+        .pushAndRemoveUntil<T>(
+      PageTransition<T>(
+        type: PageTransitionType.rightToLeftWithFade,
+        curve: curve,
+        duration: duration,
+        reverseDuration: reverseDuration,
+        settings: settings,
+        child: screen,
+      ),
+      predicate,
+    );
+  }
+}
+

@@ -10,11 +10,8 @@ import 'package:permission_handler/permission_handler.dart';
 class CommandLogScreen extends StatefulWidget {
   final ScreenArgs args;
 
-  CommandLogScreen({
-    super.key,
-    ScreenArgs? args,
-    String? mobileNo,
-  }) : args = args ?? ScreenArgs(simNumber: mobileNo, phoneNo: mobileNo);
+  CommandLogScreen({super.key, ScreenArgs? args, String? mobileNo})
+    : args = args ?? ScreenArgs(simNumber: mobileNo, phoneNo: mobileNo);
 
   String get mobileNo => args.effectiveSimNumber;
 
@@ -88,8 +85,22 @@ class _CommandLogScreenState extends State<CommandLogScreen> {
           isExporting = state.isExporting;
         }
 
+        final String? subtitleName = widget.args.site?.siteName ??
+            (widget.mobileNo.isNotEmpty
+                ? (state is CommandLogLoaded
+                    ? (state.deviceNameCache[widget.mobileNo.trim()] ??
+                        state.deviceNameCache[
+                            AppUtils.cleanPhoneNumber(widget.mobileNo)])
+                    : null)
+                : null);
+
+        final bool hasValidSubtitle = subtitleName != null &&
+            subtitleName.trim().isNotEmpty &&
+            subtitleName.trim().toLowerCase() != 'unknown';
+
         return CustomScaffold(
           title: 'Command Logs',
+          subtitle: hasValidSubtitle ? subtitleName.trim() : null,
           isLoading: isExporting,
           loadingWidget: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -108,8 +119,8 @@ class _CommandLogScreenState extends State<CommandLogScreen> {
           actions: [
             if (state is CommandLogLoaded)
               IconButton(
-                icon: const Icon(Icons.download_rounded),
-                tooltip: 'Export to Excel',
+                icon: const Icon(Icons.file_download_rounded),
+                tooltip: 'Export Logs',
                 onPressed: state.isExporting
                     ? null
                     : () async {
@@ -127,9 +138,15 @@ class _CommandLogScreenState extends State<CommandLogScreen> {
                         }
                       },
               ),
-            10.horizontalSpace,
+
+            5.horizontalSpace,
           ],
-          body: _buildContent(context, state, colors, cubit),
+          body: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 400),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            child: _buildContent(context, state, colors, cubit),
+          ),
         );
       },
     );
@@ -142,11 +159,18 @@ class _CommandLogScreenState extends State<CommandLogScreen> {
     CommandLogCubit cubit,
   ) {
     if (state is CommandLogLoading) {
-      return const Center(child: CircularProgressIndicator(strokeWidth: 3));
+      return const Center(
+        key: ValueKey('loading'),
+        child: CircularProgressIndicator(strokeWidth: 3),
+      );
     }
 
     if (state is CommandLogError) {
-      return CommandErrorItem(colors: colors, message: state.message);
+      return CommandErrorItem(
+        key: const ValueKey('error'),
+        colors: colors,
+        message: state.message,
+      );
     }
 
     if (state is CommandLogLoaded) {
@@ -154,6 +178,7 @@ class _CommandLogScreenState extends State<CommandLogScreen> {
 
       if (state.allLogs.isEmpty) {
         return CommandEmptyView(
+          key: const ValueKey('empty_all'),
           colors: colors,
           title: 'No Command Logs Available',
           subtitle:
@@ -162,11 +187,11 @@ class _CommandLogScreenState extends State<CommandLogScreen> {
       }
 
       return CustomScrollView(
+        key: const ValueKey('logs_list'),
         physics: const BouncingScrollPhysics(
           parent: AlwaysScrollableScrollPhysics(),
         ),
         slivers: [
-          // 1. SEARCH BOX
           SliverToBoxAdapter(
             child: Container(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
@@ -208,8 +233,6 @@ class _CommandLogScreenState extends State<CommandLogScreen> {
               ),
             ),
           ),
-
-          // 2. FILTER CHIPS: Stays PINNED on top while scrolling
           SliverPersistentHeader(
             pinned: true,
             delegate: _FilterHeaderDelegate(
@@ -276,12 +299,11 @@ class _CommandLogScreenState extends State<CommandLogScreen> {
               ),
             ),
           ),
-
-          // 3. LOG ITEMS: Scroll underneath the pinned filter header
           if (filteredLogs.isEmpty)
             SliverFillRemaining(
               hasScrollBody: false,
               child: CommandEmptyView(
+                key: const ValueKey('empty_filtered'),
                 colors: colors,
                 title: 'No Logs Found',
                 subtitle:
@@ -302,11 +324,14 @@ class _CommandLogScreenState extends State<CommandLogScreen> {
                     if (index.isOdd) {
                       return const SizedBox(height: 12);
                     }
-
                     final itemIndex = index ~/ 2;
                     final log = filteredLogs[itemIndex];
-                    final deviceName = state.deviceNameCache[log.phoneNo];
-
+                    final phone = log.phoneNo.trim();
+                    final cleaned = AppUtils.cleanPhoneNumber(phone);
+                    final deviceName = state.deviceNameCache[phone] ??
+                        state.deviceNameCache[cleaned] ??
+                        state.deviceNameCache[log.phoneNo] ??
+                        widget.args.site?.siteName;
                     return CommandLogItem(
                       index: itemIndex,
                       log: log,

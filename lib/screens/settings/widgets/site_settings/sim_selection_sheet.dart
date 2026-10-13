@@ -4,11 +4,11 @@ import 'package:di_cqur/data/models/sim_info_model.dart';
 import 'package:di_cqur/screens/settings/cubits/sim_detail_cubit.dart';
 
 Future<void> openSimSheet(
-    BuildContext context,
-    List<SimInfoModel> simList, {
-      SimDetailModel? savedSim,
-      bool isInitial = false,
-    }) async {
+  BuildContext context,
+  List<SimInfoModel> simList, {
+  SimDetailModel? savedSim,
+  bool isInitial = false,
+}) async {
   if (simList.isEmpty) {
     if (context.mounted) {
       context.showError('No SIM cards detected on this device.');
@@ -46,7 +46,7 @@ class SimSelectionContent extends StatefulWidget {
 class _SimSelectionContentState extends State<SimSelectionContent>
     with SingleTickerProviderStateMixin {
   late final AnimationController _animController;
-  int? _tappedIndex;
+  int? _selectedSubId;
 
   @override
   void initState() {
@@ -56,6 +56,16 @@ class _SimSelectionContentState extends State<SimSelectionContent>
       duration: const Duration(milliseconds: 400),
     );
     _animController.forward();
+    _loadSelectedSubId();
+  }
+
+  Future<void> _loadSelectedSubId() async {
+    final subId = await AppPreferences.getSelectedSubId();
+    if (mounted) {
+      setState(() {
+        _selectedSubId = subId ?? widget.savedSim?.subscriptionId;
+      });
+    }
   }
 
   @override
@@ -67,7 +77,7 @@ class _SimSelectionContentState extends State<SimSelectionContent>
   Future<void> _handleSimTap(SimInfoModel sim, int index) async {
     HapticFeedback.mediumImpact();
     setState(() {
-      _tappedIndex = index;
+      _selectedSubId = sim.subId;
     });
 
     final model = SimDetailModel(
@@ -78,8 +88,8 @@ class _SimSelectionContentState extends State<SimSelectionContent>
       slot: sim.slotIndex,
     );
 
-    await context.read<SimDetailCubit>().addSim(model);
     await AppPreferences.setSelectedSim(sim.subId);
+    await context.read<SimDetailCubit>().addSim(model);
 
     await Future.delayed(const Duration(milliseconds: 160));
     if (!mounted) return;
@@ -88,7 +98,7 @@ class _SimSelectionContentState extends State<SimSelectionContent>
     CustomSnackBar.show(
       context,
       message:
-      'Primary SIM set to ${sim.carrierName.isNotEmpty ? sim.carrierName : "SIM ${sim.slotIndex + 1}"}',
+          'Primary SIM set to ${sim.carrierName.isNotEmpty ? sim.carrierName : "SIM ${sim.slotIndex + 1}"}',
       status: SnackBarStatus.success,
     );
   }
@@ -101,7 +111,6 @@ class _SimSelectionContentState extends State<SimSelectionContent>
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Header Row
         Row(
           children: [
             Container(
@@ -146,18 +155,20 @@ class _SimSelectionContentState extends State<SimSelectionContent>
         ),
 
         22.verticalSpace,
-
-        // Animated Sim List
         ...List.generate(widget.simList.length, (index) {
           final sim = widget.simList[index];
-          final isSaved = widget.savedSim != null &&
-              ((widget.savedSim!.subscriptionId != null &&
-                  widget.savedSim!.subscriptionId == sim.subId) ||
-                  (widget.savedSim!.slot != null &&
-                      widget.savedSim!.slot == sim.slotIndex));
-
-          final isSelected =
-              _tappedIndex == index || (_tappedIndex == null && isSaved);
+          final bool isSelected;
+          if (_selectedSubId != null) {
+            isSelected = _selectedSubId == sim.subId;
+          } else if (widget.savedSim != null) {
+            isSelected =
+                (widget.savedSim!.subscriptionId != null &&
+                    widget.savedSim!.subscriptionId == sim.subId) ||
+                (widget.savedSim!.slot != null &&
+                    widget.savedSim!.slot == sim.slotIndex);
+          } else {
+            isSelected = index == 0;
+          }
 
           return _buildAnimatedItem(
             index: index,
@@ -200,7 +211,6 @@ class _SimSelectionContentState extends State<SimSelectionContent>
             ),
           ),
         ],
-
         10.verticalSpace,
       ],
     );
@@ -260,19 +270,19 @@ class _SimSelectionContentState extends State<SimSelectionContent>
         ),
         boxShadow: isSelected
             ? [
-          BoxShadow(
-            color: colors.primary.commonOpacity(0.18),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ]
+                BoxShadow(
+                  color: colors.primary.commonOpacity(0.18),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ]
             : [
-          BoxShadow(
-            color: colors.shadow.commonOpacity(0.04),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
+                BoxShadow(
+                  color: colors.shadow.commonOpacity(0.04),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
       ),
       child: Material(
         color: Colors.transparent,
@@ -295,21 +305,21 @@ class _SimSelectionContentState extends State<SimSelectionContent>
                       colors: isSelected
                           ? [colors.primary, colors.primary.commonOpacity(0.8)]
                           : [
-                        colors.surfaceContainerHighest,
-                        colors.surfaceContainerHighest.commonOpacity(0.7),
-                      ],
+                              colors.surfaceContainerHighest,
+                              colors.surfaceContainerHighest.commonOpacity(0.7),
+                            ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
                     borderRadius: BorderRadius.circular(15),
                     boxShadow: isSelected
                         ? [
-                      BoxShadow(
-                        color: colors.primary.commonOpacity(0.3),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
-                      ),
-                    ]
+                            BoxShadow(
+                              color: colors.primary.commonOpacity(0.3),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
+                            ),
+                          ]
                         : [],
                   ),
                   child: Center(

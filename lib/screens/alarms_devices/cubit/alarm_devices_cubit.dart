@@ -1,6 +1,4 @@
 import 'package:di_cqur/core/utils/app_exports.dart';
-import 'package:di_cqur/data/models/alarm_model.dart';
-import 'package:di_cqur/data/models/create_site_model.dart';
 import 'package:di_cqur/screens/alarms/models/site_alarm_summary.dart';
 import 'package:di_cqur/screens/alarms/repositories/alarm_repository.dart';
 import 'package:di_cqur/screens/alarms_devices/cubit/alarm_devices_state.dart';
@@ -11,8 +9,8 @@ class AlarmDevicesCubit extends Cubit<AlarmDevicesState> {
   StreamSubscription? _alarmEventSub;
 
   AlarmDevicesCubit({SiteRepository? siteRepository})
-      : _siteRepository = siteRepository ?? SiteRepository(),
-        super(const AlarmDevicesState()) {
+    : _siteRepository = siteRepository ?? SiteRepository(),
+      super(const AlarmDevicesState()) {
     _alarmEventSub = AlarmEventNotifier.onAlarmEvent.listen((_) {
       debugPrint(
         "🔄 [AlarmDevicesCubit] Real-time alarm event received! Reloading site summaries...",
@@ -37,7 +35,6 @@ class AlarmDevicesCubit extends Cubit<AlarmDevicesState> {
       final alerts = await AlarmRepository.getAlertsByPhone();
 
       final List<SiteAlarmSummary> summaries = [];
-      final Set<String> matchedAlertPhones = {};
 
       int totalActiveAlarms = 0;
       int activeSitesCount = 0;
@@ -48,8 +45,10 @@ class AlarmDevicesCubit extends Cubit<AlarmDevicesState> {
         final siteAlerts = alerts.where((alert) {
           final alertPhoneClean = AppUtils.cleanPhoneNumber(alert.phoneNumber);
           return alertPhoneClean == siteSimClean ||
-              (siteSimClean.length >= 8 && alertPhoneClean.endsWith(siteSimClean)) ||
-              (alertPhoneClean.length >= 8 && siteSimClean.endsWith(alertPhoneClean));
+              (siteSimClean.length >= 8 &&
+                  alertPhoneClean.endsWith(siteSimClean)) ||
+              (alertPhoneClean.length >= 8 &&
+                  siteSimClean.endsWith(alertPhoneClean));
         }).toList();
 
         siteAlerts.sort((a, b) => b.dateTime.compareTo(a.dateTime));

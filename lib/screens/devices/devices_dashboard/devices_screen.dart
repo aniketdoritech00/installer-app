@@ -38,6 +38,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
           showBackButton: false,
           actions: [
             IconButton(
+              icon: const Icon(Icons.settings_rounded),
               onPressed: () {
                 showDeviceSettingsBottomSheet(
                   context: context,
@@ -47,28 +48,20 @@ class _DevicesScreenState extends State<DevicesScreen> {
                   },
                 );
               },
-              icon: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: colors.primary.commonOpacity(0.12),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: colors.primary.commonOpacity(0.2),
-                    width: 1,
-                  ),
-                ),
-                child: Icon(
-                  Icons.settings_rounded,
-                  color: colors.primary,
-                  size: 20,
-                ),
-              ),
-              tooltip: 'Settings',
             ),
-            8.horizontalSpace,
+            5.horizontalSpace,
           ],
           body: _buildBody(state, colors),
-          floatingActionButton: _buildAddDeviceButton(colors),
+          floatingActionButton: Padding(
+            padding: const EdgeInsets.only(bottom: 75),
+            child: GlassFab(
+              icon: Icons.add_rounded,
+              label: 'Add panel',
+              onPressed: () {
+                _siteCubit.openAddDevice(context);
+              },
+            ),
+          ),
         );
       },
     );
@@ -151,43 +144,6 @@ class _DevicesScreenState extends State<DevicesScreen> {
             },
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildAddDeviceButton(ColorScheme colors) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 8, bottom: 78),
-      child: Material(
-        color: colors.primary,
-        borderRadius: BorderRadius.circular(18),
-        elevation: 4,
-        shadowColor: colors.primary.commonOpacity(0.28),
-        child: InkWell(
-          onTap: () => _siteCubit.openAddDevice(context),
-          borderRadius: BorderRadius.circular(18),
-          splashColor: colors.onPrimary.commonOpacity(0.12),
-          highlightColor: colors.onPrimary.commonOpacity(0.06),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 13),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.add_rounded, size: 21, color: colors.onPrimary),
-                7.horizontalSpace,
-                Text(
-                  AppSingleton.addDeviceTitle,
-                  style: TextStyle(
-                    color: colors.onPrimary,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13.5,
-                    letterSpacing: 0.1,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }

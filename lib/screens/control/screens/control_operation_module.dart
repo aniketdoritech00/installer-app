@@ -1,6 +1,5 @@
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/core/widgets/switch_row_tile.dart';
-import 'package:flutter/material.dart';
 
 class ControlOperationModule extends StatefulWidget {
   const ControlOperationModule({super.key});

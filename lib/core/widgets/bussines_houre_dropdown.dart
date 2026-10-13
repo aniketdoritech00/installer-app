@@ -24,15 +24,16 @@ Widget inputFieldRowDropdown({
         Expanded(
           child: dropdownOptions != null
               ? DropdownButtonFormField<String>(
-                  value: controller?.text.isNotEmpty == true
+                  initialValue: controller?.text.isNotEmpty == true
                       ? controller!.text
                       : null,
                   items: dropdownOptions
                       .map((tz) => DropdownMenuItem(value: tz, child: Text(tz)))
                       .toList(),
                   onChanged: (val) {
-                    if (val != null && controller != null)
+                    if (val != null && controller != null) {
                       controller.text = val;
+                    }
                   },
                   decoration:  InputDecoration(
                     border: OutlineInputBorder(
@@ -72,8 +73,9 @@ Widget inputFieldRowDropdown({
                           controller?.text =
                               '${start.format(context)} - ${end.format(context)}';
 
-                          if (onTimeSelected != null)
+                          if (onTimeSelected != null) {
                             onTimeSelected(start, end);
+                          }
                         }
                       : null,
                 ),

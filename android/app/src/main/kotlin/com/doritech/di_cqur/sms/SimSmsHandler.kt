@@ -69,18 +69,21 @@ class SimSmsHandler private constructor(private val context: Context) {
             android.util.Log.d("SimSmsHandler", "sendSmsFromSim: target=$cleanPhone, subId=$subId, messageId=$messageId")
 
             val smsManager: SmsManager = try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    val baseManager = context.getSystemService(SmsManager::class.java)
-                    if (subId > 0 && baseManager != null) {
-                        baseManager.createForSubscriptionId(subId)
+                if (subId > 0) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        val baseManager = context.getSystemService(SmsManager::class.java)
+                        baseManager?.createForSubscriptionId(subId)
+                            ?: @Suppress("DEPRECATION") SmsManager.getSmsManagerForSubscriptionId(subId)
                     } else {
-                        baseManager ?: @Suppress("DEPRECATION") SmsManager.getDefault()
+                        @Suppress("DEPRECATION")
+                        SmsManager.getSmsManagerForSubscriptionId(subId)
                     }
                 } else {
-                    @Suppress("DEPRECATION")
-                    if (subId > 0) {
-                        SmsManager.getSmsManagerForSubscriptionId(subId)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        context.getSystemService(SmsManager::class.java)
+                            ?: @Suppress("DEPRECATION") SmsManager.getDefault()
                     } else {
+                        @Suppress("DEPRECATION")
                         SmsManager.getDefault()
                     }
                 }
@@ -148,6 +151,26 @@ class SimSmsHandler private constructor(private val context: Context) {
 
                         val success = handler.sendSmsFromSim(phoneNumber, message, subId, messageId)
                         result.success(success)
+                    }
+                    "scheduleCommandTimeout" -> {
+                        val commandId = call.argument<Any>("commandId")?.toString()?.toLongOrNull() ?: -1L
+                        val panelId = call.argument<Any>("panelId")?.toString()?.toLongOrNull() ?: -1L
+                        val deadlineAt = call.argument<Any>("deadlineAt")?.toString()?.toLongOrNull() ?: -1L
+                        if (commandId != -1L && panelId != -1L && deadlineAt != -1L) {
+                            CommandRetryService.scheduleAlarm(context.applicationContext, commandId, panelId, deadlineAt)
+                            result.success(true)
+                        } else {
+                            result.success(false)
+                        }
+                    }
+                    "cancelCommandTimeout" -> {
+                        val panelId = call.argument<Any>("panelId")?.toString()?.toLongOrNull() ?: -1L
+                        if (panelId != -1L) {
+                            CommandRetryService.cancelAlarm(context.applicationContext, panelId)
+                            result.success(true)
+                        } else {
+                            result.success(false)
+                        }
                     }
                     else -> result.notImplemented()
                 }

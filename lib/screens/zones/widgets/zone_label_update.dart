@@ -1,6 +1,5 @@
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/data/models/settings_model/zone_master_model.dart';
-import 'package:di_cqur/screens/site_settings/widgets/appbar_with_subtitle.dart';
 import 'package:di_cqur/screens/zones/cubits/zone_label_cubit.dart';
 
 class UpdateZoneLabelPage extends StatefulWidget {
@@ -231,7 +230,7 @@ class _UpdateZoneLabelPageState extends State<UpdateZoneLabelPage> {
                               ),
                             ),
                           DropdownButtonFormField<ZoneMasterModel>(
-                            value: selectedZone,
+                            initialValue: selectedZone,
                             isDense: true,
                             menuMaxHeight: 300,
                             isExpanded: true,
@@ -252,11 +251,10 @@ class _UpdateZoneLabelPageState extends State<UpdateZoneLabelPage> {
                                 : (zone) {
                                     if (zone == null) return;
 
-                                    setState(() {
-                                      selectedZone = zone;
-                                      _labelController.text =
-                                          zone.zoneLabel ?? "";
-                                    });
+                                    selectedZone = zone;
+                                    _labelController.text =
+                                        zone.zoneLabel ?? "";
+                                    setState(() {});
                                   },
                           ),
                           const SizedBox(height: 16),
@@ -283,12 +281,10 @@ class _UpdateZoneLabelPageState extends State<UpdateZoneLabelPage> {
                             ),
                           ),
                           const SizedBox(height: 20),
-                          SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton(
-                              onPressed: _updateZoneLabel,
-                              child: const Text("Update Label"),
-                            ),
+                          CommandGlassButton(
+                            onPressed: _updateZoneLabel,
+                            label: "Update Label",
+                            expanded: true,
                           ),
                         ],
                       ),

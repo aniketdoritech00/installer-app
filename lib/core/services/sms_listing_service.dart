@@ -1,4 +1,5 @@
-﻿import 'package:di_cqur/core/utils/app_exports.dart';
+﻿import 'package:di_cqur/core/services/command_dispatcher.dart';
+import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/core/utils/sms_router.dart';
 import 'package:di_cqur/screens/alarms/cubits/alarm_cubit.dart';
 import 'package:di_cqur/screens/control/cubits/controls_cubit.dart';
@@ -15,8 +16,9 @@ class SmsService {
 
   SmsService._internal();
 
-  static const MethodChannel _smsReceiverChannel =
-  MethodChannel('com.doritech.di_cqur/sms_receiver');
+  static const MethodChannel _smsReceiverChannel = MethodChannel(
+    'com.doritech.di_cqur/sms_receiver',
+  );
 
   bool _isListening = false;
 
@@ -32,9 +34,19 @@ class SmsService {
     if (_isListening) return;
 
     _smsReceiverChannel.setMethodCallHandler((call) async {
-      if (call.method == 'onSmsReceived') {
+      if (call.method == 'commandsChanged') {
         final Map<dynamic, dynamic>? args =
-        call.arguments as Map<dynamic, dynamic>?;
+            call.arguments as Map<dynamic, dynamic>?;
+        final panelId = args?['panelId'] as int?;
+        if (panelId != null) {
+          debugPrint(
+            "🚨 [NativeSmsListener] Native command resolved for panel $panelId",
+          );
+          sl<CommandDispatcher>().onNativeResolved(panelId);
+        }
+      } else if (call.method == 'onSmsReceived') {
+        final Map<dynamic, dynamic>? args =
+            call.arguments as Map<dynamic, dynamic>?;
         if (args != null) {
           final sender = args['sender']?.toString() ?? '';
           final body = args['body']?.toString() ?? '';

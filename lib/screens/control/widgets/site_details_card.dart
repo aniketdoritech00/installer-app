@@ -104,17 +104,13 @@ class _SiteDetailsCardState extends State<SiteDetailsCard>
                 highlightColor: statusColor.commonOpacity(0.04),
                 onTap: () {
                   HapticFeedback.lightImpact();
-                  Navigator.push(
-                    context,
-                    PageTransition(
-                      type: PageTransitionType.rightToLeft,
-                      child: HealthDetails(
-                        device: status,
-                        noOfZones: widget.site.numberOfZone,
-                        siteName: widget.site.siteName,
-                        phoneNo: widget.site.simNumber,
-                        userId: 0,
-                      ),
+                  context.pushScreen(
+                    HealthDetails(
+                      device: status,
+                      noOfZones: widget.site.numberOfZone,
+                      siteName: widget.site.siteName,
+                      phoneNo: widget.site.simNumber,
+                      userId: 0,
                     ),
                   );
                 },
@@ -155,7 +151,7 @@ class _SiteDetailsCardState extends State<SiteDetailsCard>
                               children: [
                                 Expanded(
                                   child: MarqueeTextView(
-                                    text: widget.deviceName,
+                                    widget.deviceName,
                                     style: const TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w600,

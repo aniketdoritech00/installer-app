@@ -149,7 +149,7 @@ class CustomImageLoadWidget extends StatelessWidget {
       PageRouteBuilder(
         opaque: false,
         barrierColor: Colors.black.commonOpacity(0.9),
-        pageBuilder: (context, _, __) =>
+        pageBuilder: (context, _, _) =>
             CustomImageZoom(imageProvider: provider, heroTag: heroTag),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return FadeTransition(opacity: animation, child: child);

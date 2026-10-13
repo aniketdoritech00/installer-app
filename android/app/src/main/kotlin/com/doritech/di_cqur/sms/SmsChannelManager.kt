@@ -41,6 +41,18 @@ object SmsChannelManager {
         processNextInQueue()
     }
 
+    @JvmStatic
+    fun notifyCommandResolved(panelId: Long) {
+        mainHandler.post {
+            try {
+                methodChannel?.invokeMethod("commandsChanged", mapOf("panelId" to panelId))
+                Log.d(TAG, "Notified Flutter commandsChanged for panelId=$panelId")
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to invoke commandsChanged on Flutter MethodChannel", e)
+            }
+        }
+    }
+
     private fun processNextInQueue() {
         if (!isDispatching.compareAndSet(false, true)) {
             return // Already dispatching loop running

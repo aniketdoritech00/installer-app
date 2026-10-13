@@ -13,7 +13,6 @@ Future<void> showBiometricSettings({
 
   final theme = Theme.of(context);
   final colors = theme.colorScheme;
-
   bool biometricEnabled = isBiometricEnabled;
 
   showModalBottomSheet(
@@ -93,9 +92,7 @@ Future<void> showBiometricSettings({
                             );
                           },
                         ),
-
                         24.verticalSpace,
-
                         Text(
                           'Secure Access',
                           style: theme.textTheme.headlineSmall?.copyWith(
@@ -103,9 +100,7 @@ Future<void> showBiometricSettings({
                             letterSpacing: -0.5,
                           ),
                         ),
-
                         10.verticalSpace,
-
                         Text(
                           'Use biometric authentication to verify your identity for sensitive operations.',
                           textAlign: TextAlign.center,
@@ -157,9 +152,7 @@ Future<void> showBiometricSettings({
                                   size: 24,
                                 ),
                               ),
-
                               16.horizontalSpace,
-
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -186,18 +179,12 @@ Future<void> showBiometricSettings({
                                   ],
                                 ),
                               ),
-
-                              Switch.adaptive(
+                              AppToggleSwitch(
                                 value: biometricEnabled,
-                                activeThumbColor: colors.primary,
                                 onChanged: (value) async {
                                   if (status == BiometricStatus.noHardware) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                          'Biometric hardware not available',
-                                        ),
-                                      ),
+                                    context.showInfo(
+                                      'Biometric hardware not available',
                                     );
                                     return;
                                   }
@@ -206,12 +193,9 @@ Future<void> showBiometricSettings({
                                     context.showError(
                                       'No biometrics enrolled on this device',
                                     );
-
                                     return;
                                   }
-
                                   HapticFeedback.mediumImpact();
-
                                   await AuthDbService.updateBiometric(value);
 
                                   setModalState(() {

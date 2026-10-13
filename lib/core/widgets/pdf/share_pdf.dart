@@ -9,8 +9,7 @@ Future<void> sharePdf(Uint8List bytes) async {
 
   await file.writeAsBytes(bytes);
 
-  await Share.shareXFiles(
-    [XFile(file.path)],
-    text: 'Alert Report',
+  await SharePlus.instance.share(
+    ShareParams(files: [XFile(file.path)], text: 'Alert Report'),
   );
 }

@@ -3,8 +3,16 @@ import 'package:di_cqur/core/helper/alarm_save_helper.dart';
 import 'package:di_cqur/core/helper/device_control.dart';
 import 'package:di_cqur/core/helper/status_save_helper.dart';
 import 'package:di_cqur/core/preferences/app_preferences.dart';
+import 'package:di_cqur/core/services/command_dispatcher.dart';
 import 'package:di_cqur/core/services/panel_command_service.dart';
 import 'package:di_cqur/core/services/send_command_service.dart';
+import 'package:di_cqur/data/data_sources/local/command_local_data_source.dart';
+import 'package:di_cqur/data/repositories/command_repository_impl.dart';
+import 'package:di_cqur/domain/repositories/command_repository.dart';
+import 'package:di_cqur/domain/use_cases/command/cancel_panel_commands_use_case.dart';
+import 'package:di_cqur/domain/use_cases/command/enqueue_command_use_case.dart';
+import 'package:di_cqur/domain/use_cases/command/watch_command_use_case.dart';
+import 'package:di_cqur/screens/command_execution/cubits/command_cubit.dart';
 import 'package:di_cqur/data/data_sources/local/alarm_local_datasource.dart';
 import 'package:di_cqur/data/data_sources/local/control_local_datasource.dart';
 import 'package:di_cqur/data/data_sources/local/db/db_helper/helper.dart';
@@ -29,8 +37,8 @@ import 'package:di_cqur/domain/repositories/site_repository.dart';
 import 'package:di_cqur/domain/repositories/user_repository.dart'
     as domain_user;
 import 'package:di_cqur/domain/repositories/zone_repository.dart';
-import 'package:di_cqur/domain/use_cases/alarm/acknowledge_alarm_usecase.dart';
-import 'package:di_cqur/domain/use_cases/alarm/get_alarms_usecase.dart';
+import 'package:di_cqur/domain/use_cases/alarm/acknowledge_alarm_use_case.dart';
+import 'package:di_cqur/domain/use_cases/alarm/get_alarms_use_case.dart';
 import 'package:di_cqur/domain/use_cases/control/get_device_status_usecase.dart';
 import 'package:di_cqur/domain/use_cases/control/send_arm_command_usecase.dart';
 import 'package:di_cqur/domain/use_cases/control/send_disarm_command_usecase.dart';
@@ -47,8 +55,8 @@ import 'package:di_cqur/domain/use_cases/site/toggle_device_status_usecase.dart'
 import 'package:di_cqur/domain/use_cases/user/get_user_usecase.dart';
 import 'package:di_cqur/domain/use_cases/user/save_user_usecase.dart';
 import 'package:di_cqur/domain/use_cases/user/verify_passcode_usecase.dart';
-import 'package:di_cqur/domain/use_cases/zone/get_zones_usecase.dart';
-import 'package:di_cqur/domain/use_cases/zone/update_zone_usecase.dart';
+import 'package:di_cqur/domain/use_cases/zone/get_zones_use_case.dart';
+import 'package:di_cqur/domain/use_cases/zone/update_zone_use_case.dart';
 import 'package:di_cqur/screens/alarms/cubits/alarm_cubit.dart';
 import 'package:di_cqur/screens/alarms/repositories/alarm_repository.dart';
 import 'package:di_cqur/screens/alarms/repositories/alarm_repository_impl.dart';
@@ -65,10 +73,8 @@ import 'package:di_cqur/screens/control/cubits/controls_cubit.dart';
 import 'package:di_cqur/screens/control/repositories/control_repository_impl.dart';
 import 'package:di_cqur/screens/devices/devices_presentation.dart';
 import 'package:di_cqur/screens/health/health_presentation.dart';
-import 'package:di_cqur/screens/logs/repositories/audit_log_repository_impl.dart';
-import 'package:di_cqur/screens/logs/repositories/command_log_repository_impl.dart';
-import 'package:di_cqur/screens/logs/repositories/create_audit_log.dart';
-import 'package:di_cqur/screens/logs/repositories/create_command_log.dart';
+import 'package:di_cqur/screens/audit_logs/repositories/audit_log_repository.dart';
+import 'package:di_cqur/screens/command_logs/repositories/command_log_repository.dart';
 import 'package:di_cqur/screens/panel_users/cubits/panel_user_setting_cubit.dart';
 import 'package:di_cqur/screens/panel_users/repositories/panel_code_window_repo.dart';
 import 'package:di_cqur/screens/panel_users/repositories/panel_user_repository.dart';
@@ -287,9 +293,44 @@ Future<void> initDependencies() async {
     ),
   );
 
+  // Command Engine Data Source, Repo, UseCases & Dispatcher
+  sl.registerLazySingleton<CommandLocalDataSource>(() => CommandLocalDataSource());
+  sl.registerLazySingleton<ICommandRepository>(
+    () => CommandRepositoryImpl(sl<CommandLocalDataSource>()),
+  );
+  sl.registerLazySingleton<EnqueueCommandUseCase>(
+    () => EnqueueCommandUseCase(sl<ICommandRepository>()),
+  );
+  sl.registerLazySingleton<WatchCommandUseCase>(
+    () => WatchCommandUseCase(sl<ICommandRepository>()),
+  );
+  sl.registerLazySingleton<CancelPanelCommandsUseCase>(
+    () => CancelPanelCommandsUseCase(sl<ICommandRepository>()),
+  );
+
+  sl.registerLazySingleton<CommandDispatcher>(
+    () => CommandDispatcher(
+      repository: sl<ICommandRepository>(),
+      enqueueCommandUseCase: sl<EnqueueCommandUseCase>(),
+      watchCommandUseCase: sl<WatchCommandUseCase>(),
+      sendCommandService: sl<SendCommandService>(),
+    )..initialize(),
+  );
+
+  sl.registerLazySingleton<CommandCubit>(
+    () => CommandCubit(
+      dispatcher: sl<CommandDispatcher>(),
+      enqueueCommandUseCase: sl<EnqueueCommandUseCase>(),
+      commandRepository: sl<ICommandRepository>(),
+    ),
+  );
+
   // PanelCommandService — named command methods used across all screens
   sl.registerLazySingleton<PanelCommandService>(
-    () => PanelCommandService(commandService: sl<SendCommandService>()),
+    () => PanelCommandService(
+      commandService: sl<SendCommandService>(),
+      dispatcher: sl<CommandDispatcher>(),
+    ),
   );
 
   sl.registerLazySingleton<ControlCubit>(

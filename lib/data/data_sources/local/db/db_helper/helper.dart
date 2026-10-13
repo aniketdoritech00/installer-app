@@ -7,6 +7,7 @@ import 'package:di_cqur/data/data_sources/local/db/tables/create_alarm_trigger.d
 import 'package:di_cqur/data/data_sources/local/db/tables/create_audit_log_table.dart';
 import 'package:di_cqur/data/data_sources/local/db/tables/create_command_log_table.dart';
 import 'package:di_cqur/data/data_sources/local/db/tables/create_device_status_table.dart';
+import 'package:di_cqur/data/data_sources/local/db/tables/create_pending_commands_table.dart';
 import 'package:di_cqur/data/data_sources/local/db/tables/create_site_table.dart';
 import 'package:di_cqur/data/data_sources/local/db/tables/create_user_table.dart';
 import 'package:di_cqur/data/data_sources/local/db/tables/settings/createZoneMaster.dart';
@@ -23,7 +24,7 @@ import 'package:sqflite/sqflite.dart';
 class AppDatabase {
   static final AppDatabase instance = AppDatabase._internal();
   static Database? _database;
-  static const int _dbVersion = 18;
+  static const int _dbVersion = 19;
 
   AppDatabase._internal();
 
@@ -51,9 +52,16 @@ class AppDatabase {
     return await openDatabase(
       path,
       version: _dbVersion,
+      onConfigure: _onConfigure,
       onCreate: _createDB,
       onUpgrade: _onUpgrade,
     );
+  }
+
+  Future<void> _onConfigure(Database db) async {
+    await db.rawQuery('PRAGMA journal_mode=WAL');
+    await db.rawQuery('PRAGMA busy_timeout = 5000');
+    await db.execute('PRAGMA foreign_keys = ON');
   }
 
   Future<void> _createDB(Database db, int version) async {
@@ -78,6 +86,7 @@ class AppDatabase {
     await createAuditLogTable(db);
 
     await createSimDetailTable(db);
+    await createPendingCommandsTable(db);
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -195,10 +204,35 @@ class AppDatabase {
         );
       } catch (_) {}
       try {
-        await db.execute(
-          "ALTER TABLE device_status ADD COLUMN rf_zone TEXT",
-        );
+        await db.execute("ALTER TABLE device_status ADD COLUMN rf_zone TEXT");
       } catch (_) {}
+    }
+
+    if (oldVersion < 19) {
+      await db.transaction((txn) async {
+        await createPendingCommandsTable(txn);
+
+        try {
+          await txn.execute(
+            "ALTER TABLE command_logs ADD COLUMN panel_id INTEGER",
+          );
+        } catch (_) {}
+        try {
+          await txn.execute(
+            "ALTER TABLE command_logs ADD COLUMN attempt INTEGER DEFAULT 1",
+          );
+        } catch (_) {}
+        try {
+          await txn.execute(
+            "ALTER TABLE action_logs ADD COLUMN panel_id INTEGER",
+          );
+        } catch (_) {}
+        try {
+          await txn.execute(
+            "ALTER TABLE action_logs ADD COLUMN attempt INTEGER DEFAULT 1",
+          );
+        } catch (_) {}
+      });
     }
   }
 

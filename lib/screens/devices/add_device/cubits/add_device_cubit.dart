@@ -21,33 +21,38 @@ class AddDeviceCubit extends Cubit<AddDeviceState> {
   final TextEditingController timeZoneController = TextEditingController(
     text: 'GMT+05:30',
   );
-  final TextEditingController businessHoursController =
-      TextEditingController();
-  final TextEditingController contactPersonController =
-      TextEditingController();
+  final TextEditingController businessHoursController = TextEditingController();
+  final TextEditingController contactPersonController = TextEditingController();
   final TextEditingController panelUserId = TextEditingController();
 
   AddDeviceCubit({SiteRepository? repository})
-      : _repository = repository ?? SiteRepository(),
-        super(const AddDeviceState());
+    : _repository = repository ?? SiteRepository(),
+      super(const AddDeviceState());
+
+  static bool isGsmPanel(String? panelType) {
+    final type = (panelType ?? '').toLowerCase().trim();
+    if (type.contains('ip')) return false;
+    if (type.contains('fire')) return false;
+    return type.contains('gsm') || type.contains('guard');
+  }
+
+  static String formatUserId(String rawUserId, String? panelType) {
+    final clean = rawUserId.trim();
+    if (clean.isEmpty) return '';
+    if (isGsmPanel(panelType)) {
+      return clean.length > 1 ? clean.substring(clean.length - 1) : clean;
+    }
+    return clean.padLeft(2, '0');
+  }
 
   PanelTypeInfo? _resolvePanelTypeInfo(String panelType) {
     final cleanType = panelType.trim();
     if (cleanType.isEmpty || cleanType == "Select Device Type") return null;
 
     final List<PanelTypeInfo> allOptions = [
-      const PanelTypeInfo(
-        label: "Fire Guard",
-        icon: AppAssets.fireNgLogo,
-      ),
-      const PanelTypeInfo(
-        label: "Guard NG (GSM)",
-        icon: AppAssets.guardNgLogo,
-      ),
-      const PanelTypeInfo(
-        label: "Guard NG (IP)",
-        icon: AppAssets.guardNgLogo,
-      ),
+      const PanelTypeInfo(label: "Fire Guard", icon: AppAssets.fireNgLogo),
+      const PanelTypeInfo(label: "Guard NG (GSM)", icon: AppAssets.guardNgLogo),
+      const PanelTypeInfo(label: "Guard NG (IP)", icon: AppAssets.guardNgLogo),
     ];
 
     return allOptions.firstWhere(
@@ -126,7 +131,7 @@ class AddDeviceCubit extends Cubit<AddDeviceState> {
     timeZoneController.text = site.timeZone;
     businessHoursController.text = site.businessHours;
     contactPersonController.text = site.contactPersonDetails;
-    panelUserId.text = site.panelUserID;
+    panelUserId.text = formatUserId(site.panelUserID, site.panelType);
 
     final selectedPanel = _resolvePanelTypeInfo(site.panelType);
 
@@ -147,6 +152,10 @@ class AddDeviceCubit extends Cubit<AddDeviceState> {
   }
 
   void setSelectedPanelType(PanelTypeInfo panelType) {
+    if (isGsmPanel(panelType.label) && panelUserId.text.length > 1) {
+      panelUserId.text =
+          panelUserId.text.substring(panelUserId.text.length - 1);
+    }
     emit(state.copyWith(selectedPanelType: panelType));
   }
 
@@ -171,7 +180,10 @@ class AddDeviceCubit extends Cubit<AddDeviceState> {
       timeZone: timeZoneController.text.trim(),
       businessHours: businessHoursController.text.trim(),
       contactPersonDetails: contactPersonController.text.trim(),
-      panelUserID: panelUserId.text.trim(),
+      panelUserID: formatUserId(
+        panelUserId.text,
+        state.selectedPanelType?.label ?? existingSite?.panelType,
+      ),
       numberOfZone: state.numberOfZones ?? '',
       createdAt: existingSite?.createdAt ?? DateTime.now().toIso8601String(),
       latitude: double.tryParse(latCtrl.text.trim()) ?? 0.0,
@@ -272,8 +284,13 @@ class AddDeviceCubit extends Cubit<AddDeviceState> {
           simNumber,
           modeValue,
           overridePin: panelPinController.text.trim(),
-          overrideUserId: panelUserId.text.trim(),
-          overrideProtocol: isEdit ? currentProtocol : state.selectedSmsProtocol,
+          overrideUserId: formatUserId(
+            panelUserId.text,
+            state.selectedPanelType?.label ?? currentSite?.panelType,
+          ),
+          overrideProtocol: isEdit
+              ? currentProtocol
+              : state.selectedSmsProtocol,
         );
 
         emit(state.copyWith(pendingUpdateModel: model));
@@ -439,7 +456,8 @@ class AddDeviceCubit extends Cubit<AddDeviceState> {
     );
 
     final category =
-        (state.initialPanelType ?? state.selectedPanelType?.label ?? '').toLowerCase();
+        (state.initialPanelType ?? state.selectedPanelType?.label ?? '')
+            .toLowerCase();
 
     final List<PanelTypeInfo> options = [];
 

@@ -72,8 +72,6 @@ class _HealthOverviewWidgetState extends State<HealthOverviewWidget> {
         .join(' ');
   }
 
-  // --- Strict Fire Guard Status Resolvers (Normal, Fire, Isolate, Short ONLY) ---
-
   MetricUIConfig _getMainPowerUI(String val) {
     final clean = val.trim().toUpperCase();
     if (clean == 'YES' || clean == 'NORMAL' || clean == 'OK') {

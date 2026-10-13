@@ -59,6 +59,9 @@ class ZoneMasterModel {
   }
 
   ZoneMasterModel copyWith({
+    int? id,
+    int? siteId,
+    int? zoneIndex,
     bool? isActive,
     bool? isRfActive,
     String? zoneName,
@@ -67,9 +70,9 @@ class ZoneMasterModel {
     String? zoneMessage,
   }) {
     return ZoneMasterModel(
-      id: id,
-      siteId: siteId,
-      zoneIndex: zoneIndex,
+      id: id ?? this.id,
+      siteId: siteId ?? this.siteId,
+      zoneIndex: zoneIndex ?? this.zoneIndex,
       zoneName: zoneName ?? this.zoneName,
       zoneMessage: zoneMessage ?? this.zoneMessage,
       zoneLabel: zoneLabel ?? this.zoneLabel,

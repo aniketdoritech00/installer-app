@@ -52,8 +52,14 @@ class SyncTimeCubit extends Cubit<SyncTimeState> {
     if (startTime == null) return;
 
     final diff = DateTime.now().difference(startTime);
-    if (diff.inSeconds < 90) {
-      final remaining = 90 - diff.inSeconds;
+    final bool isPasscodeType =
+        type == ConfigType.passcode || type == ConfigType.changePasscode;
+    final int totalTimeout = AppConstants.getTotalTimeoutSeconds(
+      maxAttempts: isPasscodeType ? 1 : AppConstants.defaultMaxAttempts,
+    );
+
+    if (diff.inSeconds < totalTimeout) {
+      final remaining = totalTimeout - diff.inSeconds;
       _startTimer(normalized, type, remaining);
 
       final newStatuses = Map<String, SyncStatus>.from(state.statuses);
@@ -85,7 +91,12 @@ class SyncTimeCubit extends Cubit<SyncTimeState> {
     final now = DateTime.now().toIso8601String();
     AppPreferences.setSyncStartTime(key, now);
 
-    _startTimer(normalized, type, 90);
+    final bool isPasscodeType =
+        type == ConfigType.passcode || type == ConfigType.changePasscode;
+    final int totalTimeout = AppConstants.getTotalTimeoutSeconds(
+      maxAttempts: isPasscodeType ? 1 : AppConstants.defaultMaxAttempts,
+    );
+    _startTimer(normalized, type, totalTimeout);
   }
 
   void syncSuccess(String phone, ConfigType type) {

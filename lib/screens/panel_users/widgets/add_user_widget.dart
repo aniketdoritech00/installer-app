@@ -130,7 +130,7 @@ class _AddUserWidgetState extends State<AddUserWidget> {
       padding: const EdgeInsets.only(top: 4),
       child: ValueListenableBuilder<TextEditingValue>(
         valueListenable: widget.user.name,
-        builder: (_, value, __) {
+        builder: (_, value, _) {
           final name = value.text.trim();
 
           return Text(

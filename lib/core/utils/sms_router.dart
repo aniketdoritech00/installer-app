@@ -1,21 +1,22 @@
-﻿import 'package:di_cqur/core/di/injection_container.dart';
-import 'package:di_cqur/screens/alarms/cubits/alarm_cubit.dart';
+import 'package:di_cqur/core/di/injection_container.dart';
+import 'package:di_cqur/core/helper/alarm_save_helper.dart';
 import 'package:di_cqur/core/helper/device_control.dart';
 import 'package:di_cqur/core/helper/panel_user_data.dart';
+import 'package:di_cqur/core/helper/status_save_helper.dart';
 import 'package:di_cqur/core/helper/system_log_save_helper.dart';
-import 'package:di_cqur/data/models/command_log_model.dart' as model;
+import 'package:di_cqur/core/services/command_dispatcher.dart';
 import 'package:di_cqur/core/services/site_lookup.dart';
-import 'package:di_cqur/core/utils/sms_detectore.dart';
-import 'package:di_cqur/screens/logs/repositories/create_command_log.dart' as repo;
+import 'package:di_cqur/core/utils/sms_detector.dart';
+import 'package:di_cqur/data/models/command_log_model.dart' as model;
+import 'package:di_cqur/screens/alarms/cubits/alarm_cubit.dart';
+import 'package:di_cqur/screens/control/cubits/controls_cubit.dart';
+import 'package:di_cqur/screens/health/cubits/device_status_cubit.dart';
+import 'package:di_cqur/screens/command_logs/repositories/command_log_repository.dart'
+    as repo;
 import 'package:di_cqur/screens/panel_users/cubits/panel_user_setting_cubit.dart';
 import 'package:di_cqur/screens/timing_and_protection/cubits/sync_time_cubit.dart';
 import 'package:di_cqur/screens/zones/cubits/zone_label_cubit.dart';
 import 'package:flutter/material.dart';
-
-import 'package:di_cqur/screens/control/cubits/controls_cubit.dart';
-import 'package:di_cqur/screens/health/cubits/device_status_cubit.dart';
-import 'package:di_cqur/core/helper/alarm_save_helper.dart';
-import 'package:di_cqur/core/helper/status_save_helper.dart';
 
 Future<void> processIncomingSms(
   String body,
@@ -28,13 +29,31 @@ Future<void> processIncomingSms(
   SyncTimeCubit? syncTimeCubit,
   bool isBackground = false,
 }) async {
-  if (!body.toUpperCase().contains("DIGITALS ALERT")) return;
+  final upper = body.toUpperCase();
+  final isReset = upper.contains("SYSTEM RESET") ||
+      (upper.contains("RESET") &&
+          (upper.contains("SYSTEM") ||
+              upper.contains("PANEL") ||
+              upper.contains("CQUR")));
+
+  if (!upper.contains("DIGITALS ALERT") && !isReset) return;
 
   final clean = body
       .replaceAll(RegExp(r'DIGITALS\s+ALERT:?', caseSensitive: false), '')
       .trim();
   final type = detectSmsCategory(clean);
   debugPrint("Type of message detected: $type from $sender");
+
+  // Hook into CommandDispatcher for 90s auto-retry command matching
+  try {
+    await sl<CommandDispatcher>().handleIncomingSms(
+      senderPhone: sender,
+      rawSms: body,
+      category: type,
+    );
+  } catch (e) {
+    debugPrint("[SmsRouter] CommandDispatcher error: $e");
+  }
 
   final bool isActionResponse =
       (type == SmsCategory.systemStatus ||
@@ -107,6 +126,7 @@ Future<void> processIncomingSms(
         alarmCubit: alarmCubit,
         zoneCubit: zoneCubit,
         syncTimeCubit: syncTimeCubit,
+        panelUserCubit: panelUserCubit,
       );
       break;
     case SmsCategory.panelUserData:

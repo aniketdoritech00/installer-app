@@ -1,5 +1,4 @@
 import 'package:di_cqur/core/utils/app_exports.dart';
-import 'package:di_cqur/screens/site_settings/widgets/appbar_with_subtitle.dart';
 import 'package:di_cqur/screens/zones/widgets/zone_property_setting.dart';
 import 'package:di_cqur/screens/site_settings/widgets/card_tile.dart';
 import 'package:di_cqur/screens/site_settings/widgets/system_message.dart';
@@ -48,14 +47,11 @@ class ZoneSettingsMenu extends StatelessWidget {
             subtitle: "Manage Zone Property",
             isFirst: true,
             onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => ZonePropertySettingPage(
-                    phoneNo: phoneNo,
-                    siteId: siteId,
-                    siteName: siteName,
-                  ),
+              context.pushScreen(
+                ZonePropertySettingPage(
+                  phoneNo: phoneNo,
+                  siteId: siteId,
+                  siteName: siteName,
                 ),
               );
             },
@@ -66,14 +62,11 @@ class ZoneSettingsMenu extends StatelessWidget {
             title: "Update Zone Label",
             subtitle: "Rename your zone",
             onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => UpdateZoneLabelPage(
-                    siteName: siteName,
-                    siteId: siteId,
-                    phoneNo: phoneNo,
-                  ),
+              context.pushScreen(
+                UpdateZoneLabelPage(
+                  siteName: siteName,
+                  siteId: siteId,
+                  phoneNo: phoneNo,
                 ),
               );
             },
@@ -84,14 +77,11 @@ class ZoneSettingsMenu extends StatelessWidget {
             title: "Update zone Message",
             subtitle: "Send message to this SIM",
             onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => SendSystemMessagePage(
-                    siteName: siteName,
-                    siteId: siteId,
-                    simNumber: phoneNo,
-                  ),
+              context.pushScreen(
+                SendSystemMessagePage(
+                  siteName: siteName,
+                  siteId: siteId,
+                  simNumber: phoneNo,
                 ),
               );
             },

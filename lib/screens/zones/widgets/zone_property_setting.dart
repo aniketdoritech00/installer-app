@@ -1,8 +1,6 @@
-
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/data/models/settings_model/zone_master_model.dart';
 import 'package:di_cqur/data/models/settings_model/zone_property_config_model.dart';
-import 'package:di_cqur/screens/site_settings/widgets/appbar_with_subtitle.dart';
 import 'package:di_cqur/screens/zones/cubits/zone_label_cubit.dart';
 import 'package:di_cqur/screens/zones/repositories/zone_property_config_repo.dart';
 
@@ -188,7 +186,7 @@ class _ZonePropertySettingPageState extends State<ZonePropertySettingPage> {
               if (state is! ZoneLoaded) {
                 return const SizedBox();
               }
-              
+
               if (state.siteId != widget.siteId) {
                 context.read<ZoneCubit>().loadZones(widget.siteId);
                 return const Center(child: CircularProgressIndicator());
@@ -373,13 +371,10 @@ class _ZonePropertySettingPageState extends State<ZonePropertySettingPage> {
                     ),
                     Padding(
                       padding: const EdgeInsets.all(12),
-                      child: SizedBox(
-                        height: 56,
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: () => _saveAllConfigs(commandPreview),
-                          child: const Text('Save Zone Configuration'),
-                        ),
+                      child: CommandGlassButton(
+                        onPressed: () => _saveAllConfigs(commandPreview),
+                        label: 'Save Zone Configuration',
+                        expanded: true,
                       ),
                     ),
                   ],

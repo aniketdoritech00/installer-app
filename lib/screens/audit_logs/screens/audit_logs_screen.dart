@@ -147,7 +147,7 @@ class _AuditLogsPageState extends State<AuditLogsPage> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 16, vertical: 8),
                           itemCount: filteredLogs.length,
-                          separatorBuilder: (_, __) => 8.verticalSpace,
+                          separatorBuilder: (_, _) => 8.verticalSpace,
                           itemBuilder: (context, index) {
                             final log = filteredLogs[index];
                             final isExpanded = _expandedCards.contains(index);

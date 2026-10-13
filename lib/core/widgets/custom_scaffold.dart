@@ -1,4 +1,6 @@
 import 'package:di_cqur/core/widgets/common_appbar.dart';
+import 'package:di_cqur/core/widgets/global_command_overlay.dart'
+    as di_cqur_overlay;
 import 'package:flutter/material.dart';
 
 class CustomScaffold extends StatelessWidget {
@@ -73,7 +75,7 @@ class CustomScaffold extends StatelessWidget {
     this.safeAreaBottom = true,
     this.safeAreaLeft = true,
     this.safeAreaRight = true,
-    this.titleSpacing = 0, // 👈 Default 0 spacing to reduce gap
+    this.titleSpacing = 0,
     this.leadingWidth,
   });
 
@@ -119,7 +121,7 @@ class CustomScaffold extends StatelessWidget {
       );
     }
 
-    return Stack(
+    final stack = Stack(
       children: [
         content,
         if (isLoading)
@@ -131,6 +133,13 @@ class CustomScaffold extends StatelessWidget {
               ),
             ),
           ),
+      ],
+    );
+
+    return Column(
+      children: [
+        const di_cqur_overlay.GlobalCommandOverlay(),
+        Expanded(child: stack),
       ],
     );
   }

@@ -1,3 +1,5 @@
+// ignore_for_file: file_names
+
 import 'package:sqflite/sqflite.dart';
 
 Future<void> createZoneMaster(Database db) async {
@@ -17,31 +19,3 @@ Future<void> createZoneMaster(Database db) async {
     )
   ''');
 }
-//ON DELETE CASCADE
-
-// Future<void> createZoneStatus(Database db) async {
-//   await db.execute('''
-//    CREATE TABLE zone_status (
-// id INTEGER PRIMARY KEY AUTOINCREMENT,
-// sim_number TEXT NOT NULL,
-// zone_index INTEGER NOT NULL,
-// zone_name TEXT NOT NULL,
-// enabled INTEGER NOT NULL DEFAULT 0
-//
-// )
-//   ''');
-//}
-//
-// Future<void> createZoneLabel(Database db) async {
-//   await db.execute('''
-//     CREATE TABLE zone_labels (
-//      id INTEGER PRIMARY KEY AUTOINCREMENT,
-//       user_id TEXT NOT NULL,
-//       panel_sim_number TEXT,
-//       zone_name TEXT NOT NULL,
-//       zone_label TEXT,
-//       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-//     )
-//   ''');
-// }
-//PRIMARY KEY (user_id, zone_name),

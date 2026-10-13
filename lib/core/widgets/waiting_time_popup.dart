@@ -24,7 +24,7 @@ Future<void> showWaitingTimeDialog(BuildContext context) async {
             ),
             title: const Text("Set Waiting Time"),
             content: DropdownButtonFormField<String>(
-              value: options.contains(selectedValue)
+              initialValue: options.contains(selectedValue)
                   ? selectedValue
                   : options.first,
               decoration: const InputDecoration(labelText: "Select Time"),

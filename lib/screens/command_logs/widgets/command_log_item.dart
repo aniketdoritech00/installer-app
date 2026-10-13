@@ -54,12 +54,6 @@ class _LogTileState extends State<LogTile> {
     setState(() => _expanded = !_expanded);
   }
 
-  void _copyToClipboard(BuildContext context, String text, String label) {
-    HapticFeedback.lightImpact();
-    Clipboard.setData(ClipboardData(text: text));
-    context.showSuccess('$label copied to clipboard');
-  }
-
   Color _getStatusColor(String status) {
     final s = status.toLowerCase();
     if (s.contains('success') ||
@@ -78,20 +72,6 @@ class _LogTileState extends State<LogTile> {
       return const Color(0xFFF59E0B);
     }
     return Colors.grey;
-  }
-
-  IconData _getStatusIcon(String status) {
-    final s = status.toLowerCase();
-    if (s.contains('received') || s.contains('incoming')) {
-      return Icons.arrow_downward_rounded;
-    }
-    if (s.contains('failed') || s.contains('error')) {
-      return Icons.error_outline_rounded;
-    }
-    if (s.contains('pending') || s.contains('skipped')) {
-      return Icons.schedule_rounded;
-    }
-    return Icons.arrow_upward_rounded;
   }
 
   String _formatFullDate(String raw) {
@@ -125,138 +105,220 @@ class _LogTileState extends State<LogTile> {
     }
   }
 
+  bool get _isIncoming {
+    final s = widget.log.status.toLowerCase();
+    return s.contains('received') || s.contains('incoming');
+  }
+
+  bool get _isFailed {
+    final s = widget.log.status.toLowerCase();
+    return s.contains('failed') || s.contains('error') || s.contains('fail');
+  }
+
+  String get _directionTitle {
+    if (_isFailed) return 'Failed Command';
+    if (_isIncoming) return 'Incoming';
+    return 'Outgoing';
+  }
+
+  IconData get _directionIcon {
+    if (_isFailed) return Icons.error_outline_rounded;
+    if (_isIncoming) return Icons.south_west_rounded;
+    return Icons.north_east_rounded;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
     final statusColor = _getStatusColor(widget.log.status);
-    final statusIcon = _getStatusIcon(widget.log.status);
+    final iconData = _directionIcon;
+    final directionLabel = _directionTitle;
 
     final shortTime = _formatShortDate(widget.log.sentAt);
     final fullTime = _formatFullDate(widget.log.sentAt);
 
-    final displayName = widget.resolvedDeviceName ?? widget.log.phoneNo;
-
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 4),
       decoration: BoxDecoration(
-        color: colors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(16),
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: colors.outlineVariant.commonOpacity(0.4),
-          width: 1,
+          color: _expanded
+              ? statusColor.commonOpacity(0.35)
+              : colors.outlineVariant.commonOpacity(0.28),
+          width: 1.1,
         ),
+        boxShadow: [
+          if (_expanded)
+            BoxShadow(
+              color: statusColor.commonOpacity(0.08),
+              blurRadius: 18,
+              offset: const Offset(0, 4),
+            )
+          else
+            BoxShadow(
+              color: Colors.black.commonOpacity(isDark ? 0.2 : 0.03),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+        ],
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           onTap: _toggle,
           child: Padding(
-            padding: const EdgeInsets.all(16.0),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 16.0,
+              vertical: 14.0,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(8),
+                      width: 40,
+                      height: 40,
                       decoration: BoxDecoration(
                         color: statusColor.commonOpacity(0.12),
-                        shape: BoxShape.circle,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: statusColor.commonOpacity(0.24),
+                          width: 1,
+                        ),
                       ),
-                      child: Icon(statusIcon, size: 16, color: statusColor),
+                      child: Icon(iconData, size: 20, color: statusColor),
                     ),
                     12.horizontalSpace,
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            displayName,
+                            directionLabel,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.1,
                               color: colors.onSurface,
                             ),
                           ),
+                          3.verticalSpace,
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.access_time_rounded,
+                                size: 12,
+                                color: colors.onSurfaceVariant.commonOpacity(
+                                  0.7,
+                                ),
+                              ),
+                              4.horizontalSpace,
+                              Text(
+                                shortTime,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: colors.onSurfaceVariant.commonOpacity(
+                                    0.85,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    8.horizontalSpace,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: statusColor.commonOpacity(0.12),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: statusColor.commonOpacity(0.32),
+                          width: 0.9,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              color: statusColor,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          5.horizontalSpace,
                           Text(
-                            widget.log.phoneNo,
+                            widget.log.status.toUpperCase(),
                             style: TextStyle(
-                              fontSize: 12,
-                              color: colors.onSurfaceVariant,
+                              fontSize: 8,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.5,
+                              color: statusColor,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    Text(
-                      shortTime,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                    4.horizontalSpace,
+                    6.horizontalSpace,
                     AnimatedRotation(
                       turns: _expanded ? 0.5 : 0,
                       duration: const Duration(milliseconds: 200),
                       child: Icon(
                         Icons.expand_more_rounded,
                         size: 20,
-                        color: colors.onSurfaceVariant,
+                        color: colors.onSurfaceVariant.commonOpacity(0.7),
                       ),
                     ),
                   ],
                 ),
+
                 12.verticalSpace,
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
+                    horizontal: 14,
+                    vertical: 11,
                   ),
                   decoration: BoxDecoration(
-                    color: colors.surfaceContainerHighest.commonOpacity(0.5),
-                    borderRadius: BorderRadius.circular(10),
+                    color: colors.surfaceContainerHighest.commonOpacity(0.35),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: colors.outlineVariant.commonOpacity(0.2),
+                      width: 1,
+                    ),
                   ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          widget.log.command,
-                          maxLines: _expanded ? null : 1,
-                          overflow: _expanded
-                              ? TextOverflow.visible
-                              : TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: 'monospace',
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                            color: colors.onSurface,
-                          ),
-                        ),
-                      ),
-                      if (_expanded) ...[
-                        8.horizontalSpace,
-                        GestureDetector(
-                          onTap: () => _copyToClipboard(
-                            context,
-                            widget.log.command,
-                            'Command',
-                          ),
-                          child: Icon(
-                            Icons.copy_rounded,
-                            size: 16,
-                            color: colors.primary,
-                          ),
-                        ),
-                      ],
-                    ],
+                  child: Text(
+                    widget.log.command,
+                    maxLines: _expanded ? null : 2,
+                    overflow: _expanded
+                        ? TextOverflow.visible
+                        : TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'monospace',
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: colors.onSurface,
+                      letterSpacing: 0.2,
+                      height: 1.35,
+                    ),
                   ),
                 ),
                 AnimatedCrossFade(
@@ -267,25 +329,26 @@ class _LogTileState extends State<LogTile> {
                       children: [
                         Divider(
                           height: 1,
-                          color: colors.outlineVariant.commonOpacity(0.3),
+                          color: colors.outlineVariant.commonOpacity(0.2),
                         ),
                         12.verticalSpace,
-                        DetailRow(
-                          label: 'Status',
-                          value: widget.log.status.toUpperCase(),
-                          valueColor: statusColor,
-                          onCopy: () => _copyToClipboard(
-                            context,
-                            widget.log.status,
-                            'Status',
-                          ),
-                        ),
-                        8.verticalSpace,
-                        DetailRow(
-                          label: 'Sent At',
-                          value: fullTime,
-                          onCopy: () =>
-                              _copyToClipboard(context, fullTime, 'Timestamp'),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.calendar_today_rounded,
+                              size: 13,
+                              color: colors.onSurfaceVariant.commonOpacity(0.7),
+                            ),
+                            6.horizontalSpace,
+                            Text(
+                              fullTime,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -308,13 +371,11 @@ class DetailRow extends StatelessWidget {
   final String label;
   final String value;
   final Color? valueColor;
-  final VoidCallback onCopy;
 
   const DetailRow({
     super.key,
     required this.label,
     required this.value,
-    required this.onCopy,
     this.valueColor,
   });
 
@@ -327,9 +388,9 @@ class DetailRow extends StatelessWidget {
         Text(
           label,
           style: TextStyle(
-            color: colors.onSurfaceVariant,
-            fontWeight: FontWeight.w500,
-            fontSize: 12,
+            color: colors.onSurfaceVariant.commonOpacity(0.8),
+            fontWeight: FontWeight.w600,
+            fontSize: 13,
           ),
         ),
         const Spacer(),
@@ -337,22 +398,10 @@ class DetailRow extends StatelessWidget {
           value,
           style: TextStyle(
             fontFamily: 'monospace',
-            fontWeight: FontWeight.w600,
-            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            fontSize: 13,
             color: valueColor ?? colors.onSurface,
-          ),
-        ),
-        const SizedBox(width: 8),
-        InkWell(
-          onTap: onCopy,
-          borderRadius: BorderRadius.circular(4),
-          child: Padding(
-            padding: const EdgeInsets.all(2.0),
-            child: Icon(
-              Icons.copy_rounded,
-              size: 14,
-              color: colors.onSurfaceVariant.commonOpacity(0.7),
-            ),
+            letterSpacing: 0.5,
           ),
         ),
       ],

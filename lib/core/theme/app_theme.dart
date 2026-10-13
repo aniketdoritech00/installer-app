@@ -51,6 +51,16 @@ class AppTheme {
       backgroundColor: _seedBlue,
       foregroundColor: Colors.white,
     ),
+
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: _RightToLeftWithFadeTransitionsBuilder(),
+        TargetPlatform.iOS: _RightToLeftWithFadeTransitionsBuilder(),
+        TargetPlatform.windows: _RightToLeftWithFadeTransitionsBuilder(),
+        TargetPlatform.macOS: _RightToLeftWithFadeTransitionsBuilder(),
+        TargetPlatform.linux: _RightToLeftWithFadeTransitionsBuilder(),
+      },
+    ),
   );
 
   /// 🌙 DARK THEME (same design, dark-safe)
@@ -100,5 +110,44 @@ class AppTheme {
       backgroundColor: _seedBlue,
       foregroundColor: Colors.white,
     ),
+
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: _RightToLeftWithFadeTransitionsBuilder(),
+        TargetPlatform.iOS: _RightToLeftWithFadeTransitionsBuilder(),
+        TargetPlatform.windows: _RightToLeftWithFadeTransitionsBuilder(),
+        TargetPlatform.macOS: _RightToLeftWithFadeTransitionsBuilder(),
+        TargetPlatform.linux: _RightToLeftWithFadeTransitionsBuilder(),
+      },
+    ),
   );
 }
+
+class _RightToLeftWithFadeTransitionsBuilder extends PageTransitionsBuilder {
+  const _RightToLeftWithFadeTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final curvedAnimation = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutCubic,
+    );
+    return SlideTransition(
+      position: Tween<Offset>(
+        begin: const Offset(1.0, 0.0),
+        end: Offset.zero,
+      ).animate(curvedAnimation),
+      child: FadeTransition(
+        opacity: curvedAnimation,
+        child: child,
+      ),
+    );
+  }
+}
+

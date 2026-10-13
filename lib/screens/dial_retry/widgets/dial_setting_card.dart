@@ -10,6 +10,8 @@ class DialSettingCard extends StatelessWidget {
   final VoidCallback onDecrement;
   final VoidCallback onIncrement;
   final ValueChanged<int> onSelectPreset;
+  final bool isEditEnabled;
+  final String unitText;
 
   const DialSettingCard({
     super.key,
@@ -22,6 +24,8 @@ class DialSettingCard extends StatelessWidget {
     required this.onDecrement,
     required this.onIncrement,
     required this.onSelectPreset,
+    this.isEditEnabled = true,
+    this.unitText = "attempts",
   });
 
   @override
@@ -101,7 +105,8 @@ class DialSettingCard extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                _buildStepperButton(
+                if (isEditEnabled)
+                  _buildStepperButton(
                   icon: Icons.remove_rounded,
                   color: accentColor,
                   enabled: currentValue > 0,
@@ -122,7 +127,7 @@ class DialSettingCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      currentValue == 1 ? "attempt" : "attempts",
+                      currentValue == 1 ? (unitText == "attempts" ? "attempt" : unitText) : unitText,
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -131,7 +136,8 @@ class DialSettingCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                _buildStepperButton(
+                if (isEditEnabled)
+                  _buildStepperButton(
                   icon: Icons.add_rounded,
                   color: accentColor,
                   enabled: currentValue < 9,
@@ -144,10 +150,11 @@ class DialSettingCard extends StatelessWidget {
             ),
           ),
 
-          16.verticalSpace,
+          if (isEditEnabled) ...[
+            16.verticalSpace,
 
-          // Quick Selection Chips
-          Row(
+            // Quick Selection Chips
+            Row(
             children: [
               Text(
                 "Quick Select:",
@@ -202,6 +209,7 @@ class DialSettingCard extends StatelessWidget {
               ),
             ],
           ),
+          ]
         ],
       ),
     );

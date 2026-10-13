@@ -1,14 +1,12 @@
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/screens/timing_and_protection/cubits/sync_time_cubit.dart';
+import 'package:di_cqur/core/widgets/bottom_nav_action_container.dart';
 
 class SyncTimeScreen extends StatefulWidget {
   final ScreenArgs args;
 
-  SyncTimeScreen({
-    super.key,
-    ScreenArgs? args,
-    String? simNumber,
-  }) : args = args ?? ScreenArgs(simNumber: simNumber);
+  SyncTimeScreen({super.key, ScreenArgs? args, String? simNumber})
+    : args = args ?? ScreenArgs(simNumber: simNumber);
 
   String get simNumber => args.effectiveSimNumber;
 
@@ -187,6 +185,14 @@ class _SyncTimeScreenState extends State<SyncTimeScreen>
 
     return CustomScaffold(
       title: 'Sync Time',
+      bottomNavigationBar: BlocBuilder<SyncTimeCubit, SyncTimeState>(
+        builder: (context, state) {
+          final status = state.getStatus(widget.simNumber, ConfigType.time);
+          return BottomNavActionContainer(
+            child: _SyncButton(status: status, onPressed: _syncTime),
+          );
+        },
+      ),
       body: BlocConsumer<SyncTimeCubit, SyncTimeState>(
         listener: (context, state) {
           final status = state.getStatus(widget.simNumber, ConfigType.time);
@@ -230,8 +236,6 @@ class _SyncTimeScreenState extends State<SyncTimeScreen>
                         _SyncIllustration(color: colors.primary),
                         24.verticalSpace,
                         _InfoCard(colorScheme: colors),
-                        20.verticalSpace,
-                        _SyncButton(status: status, onPressed: _syncTime),
                         if (_lastSync != null) ...[
                           24.verticalSpace,
                           _LastSyncCard(syncData: _lastSync!, status: status),
@@ -563,15 +567,13 @@ class _SyncButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final isSyncing = status == SyncStatus.syncing;
 
-    return AppButton(
-      text: isSyncing ? 'Synchronizing...' : 'Sync Current Time',
+    return CommandGlassButton(
+      label: isSyncing ? 'Synchronizing...' : 'Sync Current Time',
       icon: isSyncing ? null : Icons.sync_rounded,
-      isLoading: isSyncing,
-      height: 56,
-      borderRadius: 16,
-      fontSize: 15,
-      fontWeight: FontWeight.w700,
+      loading: isSyncing,
       onPressed: isSyncing ? null : onPressed,
+      expanded: true,
+      size: GlassButtonSize.medium,
     );
   }
 }

@@ -1,5 +1,4 @@
 import 'package:di_cqur/core/helper/biometric_helper.dart';
-import 'package:di_cqur/core/router/route_names.dart';
 import 'package:di_cqur/core/services/sim_sms_service.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/core/utils/theme_mapper.dart';
@@ -9,7 +8,6 @@ import 'package:di_cqur/screens/auth/repositories/user_repo.dart';
 import 'package:di_cqur/screens/settings/cubits/sim_detail_cubit.dart';
 import 'package:di_cqur/screens/settings/cubits/theme_cubit.dart';
 import 'package:di_cqur/screens/settings/widgets/site_settings/sim_selection_sheet.dart';
-import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shimmer/shimmer.dart';
 
@@ -270,9 +268,9 @@ class _SettingsState extends State<Settings> {
       iconColor: Colors.deepPurple,
       title: 'Biometric Authentication',
       subtitle: 'Use fingerprint to unlock',
-      trailing: Switch.adaptive(
+      trailing: AppToggleSwitch(
         value: _isBiometricEnable,
-        activeTrackColor: Colors.deepPurple,
+        activeColor: Colors.deepPurple,
         onChanged: (val) async {
           HapticFeedback.lightImpact();
           if (val) {

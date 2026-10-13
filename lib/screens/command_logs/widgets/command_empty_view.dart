@@ -39,7 +39,7 @@ class CommandEmptyView extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 24),
+            24.verticalSpace,
             Text(
               title,
               style: TextStyle(
@@ -49,7 +49,7 @@ class CommandEmptyView extends StatelessWidget {
               ),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 8),
+            8.verticalSpace,
             Text(
               subtitle,
               style: TextStyle(

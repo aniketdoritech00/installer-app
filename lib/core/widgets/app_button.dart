@@ -13,6 +13,8 @@ class AppButton extends StatelessWidget {
   final double fontSize;
   final FontWeight fontWeight;
   final bool isLoading;
+  final int? totalSeconds;
+  final int? remainingSeconds;
   final IconData? icon;
   final AppButtonStyle style;
 
@@ -28,6 +30,8 @@ class AppButton extends StatelessWidget {
     this.fontSize = 16,
     this.fontWeight = FontWeight.w900,
     this.isLoading = false,
+    this.totalSeconds,
+    this.remainingSeconds,
     this.icon,
     this.style = AppButtonStyle.filled,
   });
@@ -35,36 +39,37 @@ class AppButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final activeColor = style == AppButtonStyle.filled
+        ? (foregroundColor ?? colors.onPrimary)
+        : (backgroundColor ?? colors.primary);
 
-    final content = isLoading
-        ? SizedBox(
-            height: 24,
-            width: 24,
-            child: CircularProgressIndicator(
-              strokeWidth: 2.5,
-              color: style == AppButtonStyle.filled
-                  ? (foregroundColor ?? colors.onPrimary)
-                  : (backgroundColor ?? colors.primary),
+    Widget content;
+    if (isLoading) {
+      content = AppCircularProgressIndicator(
+        size: 24,
+        strokeWidth: 2.5,
+        color: activeColor,
+      );
+    } else {
+      content = Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: fontSize + 2),
+            8.horizontalSpace,
+          ],
+          Text(
+            text,
+            style: TextStyle(
+              fontWeight: fontWeight,
+              fontSize: fontSize,
+              letterSpacing: 0.5,
             ),
-          )
-        : Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (icon != null) ...[
-                Icon(icon, size: fontSize + 2),
-                const SizedBox(width: 8),
-              ],
-              Text(
-                text,
-                style: TextStyle(
-                  fontWeight: fontWeight,
-                  fontSize: fontSize,
-                  letterSpacing: 0.5,
-                ),
-              ),
-            ],
-          );
+          ),
+        ],
+      );
+    }
 
     return SizedBox(
       width: width,
@@ -86,7 +91,8 @@ class AppButton extends StatelessWidget {
           : OutlinedButton(
               onPressed: isLoading ? null : onPressed,
               style: OutlinedButton.styleFrom(
-                foregroundColor: foregroundColor ?? (backgroundColor ?? colors.primary),
+                foregroundColor:
+                    foregroundColor ?? (backgroundColor ?? colors.primary),
                 side: BorderSide(
                   color: foregroundColor ?? (backgroundColor ?? colors.primary),
                 ),

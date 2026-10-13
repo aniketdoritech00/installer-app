@@ -47,7 +47,7 @@ class AddDeviceSectionCard extends StatelessWidget {
                 ),
                 child: Icon(icon, size: 20, color: badgeColor),
               ),
-              const SizedBox(width: 12),
+              12.horizontalSpace,
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -71,12 +71,12 @@ class AddDeviceSectionCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          14.verticalSpace,
           Divider(
             height: 1,
             color: scheme.outlineVariant.withValues(alpha: 0.25),
           ),
-          const SizedBox(height: 16),
+          16.verticalSpace,
           ...children,
         ],
       ),

@@ -1,4 +1,3 @@
-import 'package:di_cqur/screens/site_settings/widgets/appbar_with_subtitle.dart';
 import 'package:di_cqur/screens/zones/cubits/zone_label_cubit.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/screens/zones/screens/zone_setting.dart';
@@ -76,15 +75,11 @@ class _ZonesListState extends State<ZonesList> {
                         ),
                         onTap: isEnabled
                             ? () {
-                                Navigator.push(
-                                  context,
-                                  PageTransition(
-                                    type: PageTransitionType.rightToLeft,
-                                    child: ZoneSettings(
-                                      siteName: widget.siteName,
-                                      phoneNo: widget.phoneNo,
-                                      zoneNumber: zone.zoneIndex ?? index,
-                                    ),
+                                context.pushScreen(
+                                  ZoneSettings(
+                                    siteName: widget.siteName,
+                                    phoneNo: widget.phoneNo,
+                                    zoneNumber: zone.zoneIndex ?? index,
                                   ),
                                 );
                               }

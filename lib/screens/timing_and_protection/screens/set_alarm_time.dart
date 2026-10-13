@@ -4,11 +4,8 @@ import 'package:di_cqur/screens/timing_and_protection/cubits/sync_time_cubit.dar
 class SetAlarmTimePage extends StatefulWidget {
   final ScreenArgs args;
 
-  SetAlarmTimePage({
-    super.key,
-    ScreenArgs? args,
-    String? simNumber,
-  }) : args = args ?? ScreenArgs(simNumber: simNumber);
+  SetAlarmTimePage({super.key, ScreenArgs? args, String? simNumber})
+    : args = args ?? ScreenArgs(simNumber: simNumber);
 
   String get simNumber => args.effectiveSimNumber;
 
@@ -77,8 +74,9 @@ class _SetAlarmTimePageState extends State<SetAlarmTimePage>
   Future<void> _saveAlarmTime() async {
     final syncCubit = context.read<SyncTimeCubit>();
     if (syncCubit.state.getStatus(widget.simNumber, ConfigType.alarmTime) ==
-        SyncStatus.syncing)
+        SyncStatus.syncing) {
       return;
+    }
 
     syncCubit.startSync(widget.simNumber, ConfigType.alarmTime);
     await sl<PanelCommandService>().alarmTime(
@@ -133,8 +131,9 @@ class _SetAlarmTimePageState extends State<SetAlarmTimePage>
           );
           final isSyncing = status == SyncStatus.syncing;
 
-          if (_isLoading)
+          if (_isLoading) {
             return const Center(child: CircularProgressIndicator());
+          }
 
           return Padding(
             padding: const EdgeInsets.all(20),
@@ -178,27 +177,14 @@ class _SetAlarmTimePageState extends State<SetAlarmTimePage>
                   ],
                 ),
                 const Spacer(),
-                SizedBox(
-                  width: double.infinity,
-                  height: 56,
-                  child: ElevatedButton(
-                    onPressed: isSyncing ? null : _saveAlarmTime,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: status == SyncStatus.updated
-                          ? Colors.green
-                          : null,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                    child: isSyncing
-                        ? const CircularProgressIndicator(color: Colors.white)
-                        : Text(
-                            status == SyncStatus.updated
-                                ? 'Updated'
-                                : 'Save Alarm Time',
-                          ),
-                  ),
+                CommandGlassButton(
+                  onPressed: isSyncing ? null : _saveAlarmTime,
+                  color: status == SyncStatus.updated ? Colors.green : null,
+                  loading: isSyncing,
+                  label: status == SyncStatus.updated
+                      ? 'Updated'
+                      : 'Save Alarm Time',
+                  expanded: true,
                 ),
               ],
             ),

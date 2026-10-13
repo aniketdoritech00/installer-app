@@ -1,66 +1,63 @@
+import 'package:di_cqur/core/di/injection_container.dart';
+import 'package:di_cqur/core/preferences/app_preferences.dart';
 import 'package:di_cqur/core/services/alarm_handle.dart';
 import 'package:di_cqur/core/services/alarm_vibration_ring.dart';
+import 'package:di_cqur/core/services/command_dispatcher.dart';
 import 'package:di_cqur/core/services/send_command_service.dart';
-import 'package:di_cqur/core/utils/app_exports.dart';
+import 'package:di_cqur/data/data_sources/local/db/db_helper/helper.dart';
+import 'package:di_cqur/domain/entities/command_key.dart';
+import 'package:di_cqur/domain/entities/pending_command.dart';
+import 'package:flutter/foundation.dart';
 
-/// A stateless, globally-injectable service that sends SMS commands to a
-/// security panel on behalf of any caller in the app.
-///
-/// ─── Responsibilities ────────────────────────────────────────────────────────
-///   • Provides a named method for every panel command (ZONE x, LABEL …).
-///   • Internally delegates to [SendCommandService] for protocol resolution,
-///     permission check, SMS dispatch, and command logging.
-///   • Has **no Bloc / UI state** — callers manage their own loading flags.
-///
-/// ─── Registration ────────────────────────────────────────────────────────────
-/// ```dart
-/// sl.registerLazySingleton<PanelCommandService>(
-///   () => PanelCommandService(commandService: sl<SendCommandService>()),
-/// );
-/// ```
-///
-/// ─── Usage (from any layer) ──────────────────────────────────────────────────
-/// ```dart
-/// await sl<PanelCommandService>().syncTime(phoneNo, payload);
-/// await sl<PanelCommandService>().alarmTime(phoneNo, '010');
-/// await sl<PanelCommandService>().healthCheck(phoneNo, userId);
-/// ```
+/// A globally-injectable service that delegates panel SMS commands
+/// to [CommandDispatcher] for 90s auto-retry handling.
 class PanelCommandService {
-  final SendCommandService _commandService;
+  final SendCommandService commandService;
+  final CommandDispatcher? dispatcher;
 
-  const PanelCommandService({required SendCommandService commandService})
-    : _commandService = commandService;
+  PanelCommandService({SendCommandService? commandService, this.dispatcher})
+    : commandService = commandService ?? sl<SendCommandService>();
 
-  // ─── Settings / Timing Commands ──────────────────────────────────────────
+  // ─── Settings / Timing / Arm Commands ─────────────────────────────────────
 
-  Future<void> alertMessage(String phoneNo, String val) =>
-      _send(phoneNo, 'MSG $val');
+  Future<PendingCommand?> arm(String phoneNo) =>
+      _enqueue(phoneNo, 'ARM', CommandKey.arm);
 
-  Future<void> alarmTime(String phoneNo, String val) =>
-      _send(phoneNo, 'ALARM $val');
+  Future<PendingCommand?> disarm(String phoneNo) =>
+      _enqueue(phoneNo, 'DISARM', CommandKey.disarm);
 
-  Future<void> autoSwitch(String phoneNo, String val) =>
-      _send(phoneNo, 'AUTO $val');
+  Future<PendingCommand?> silentMode(String phoneNo, bool enable) => _enqueue(
+    phoneNo,
+    enable ? 'SILENT 1' : 'SILENT 0',
+    CommandKey.silentMode,
+  );
 
-  Future<void> delayTime(String phoneNo, String val) =>
-      _send(phoneNo, 'DELAY $val');
+  Future<PendingCommand?> alertMessage(String phoneNo, String val) =>
+      _enqueue(phoneNo, 'MSG $val', CommandKey.custom);
 
-  Future<void> dialCount(String phoneNo, String val) =>
-      _send(phoneNo, 'RETRY $val');
+  Future<PendingCommand?> alarmTime(String phoneNo, String val) =>
+      _enqueue(phoneNo, 'ALARM $val', CommandKey.alarmTime);
 
-  Future<void> syncTime(String phoneNo, String val) =>
-      _send(phoneNo, 'Time $val', isAction: false);
+  Future<PendingCommand?> autoSwitch(String phoneNo, String val) =>
+      _enqueue(phoneNo, 'AUTO $val', CommandKey.autoSwitch);
+
+  Future<PendingCommand?> delayTime(String phoneNo, String val) =>
+      _enqueue(phoneNo, 'DELAY $val', CommandKey.delayTime);
+
+  Future<PendingCommand?> dialCount(String phoneNo, String val) =>
+      _enqueue(phoneNo, 'RETRY $val', CommandKey.dialCount);
+
+  Future<PendingCommand?> testRetry(String phoneNo) =>
+      _enqueue(phoneNo, 'Test retry', CommandKey.dialCount);
+
+  Future<PendingCommand?> syncTime(String phoneNo, String val) =>
+      _enqueue(phoneNo, 'Time $val', CommandKey.syncTime);
 
   // ─── Passcode / Mode Commands ─────────────────────────────────────────────
 
-  Future<void> changePasscode(String phoneNo, String val) =>
-      _send(phoneNo, 'PASS $val');
+  Future<PendingCommand?> changePasscode(String phoneNo, String val) =>
+      _enqueue(phoneNo, 'PASS $val', CommandKey.changePasscode);
 
-  /// Sends a MODE command to the panel.
-  ///
-  /// When [overrideProtocol] is provided, the command is pre-formatted with the
-  /// given [overridePin] and [overrideUserId] (used for new-site creation before
-  /// the site is persisted to the DB).
   Future<void> changeProtectionMode(
     String phoneNo,
     String modeValue, {
@@ -70,7 +67,7 @@ class PanelCommandService {
   }) async {
     final rawCommand = 'MODE $modeValue';
     if (overrideProtocol != null) {
-      await _commandService.send(
+      await commandService.send(
         phoneNo: phoneNo,
         rawCommand: rawCommand,
         overrideProtocol: overrideProtocol,
@@ -78,94 +75,164 @@ class PanelCommandService {
         overrideUserId: overrideUserId,
       );
     } else {
-      await _send(phoneNo, rawCommand);
+      await _enqueue(phoneNo, rawCommand, CommandKey.changeProtectionMode);
     }
   }
 
   // ─── Zone Commands ────────────────────────────────────────────────────────
 
-  Future<void> fetchZonesAll(String phoneNo, String command) =>
-      _send(phoneNo, command, isAction: false);
+  Future<PendingCommand?> fetchZonesAll(String phoneNo, String command) =>
+      _enqueue(phoneNo, command, CommandKey.zoneUpdate);
 
-  Future<void> zoneLabelUpdate(
+  Future<PendingCommand?> zoneLabelUpdate(
     String zoneLabel,
     String zoneNumber,
     String phoneNo,
-  ) => _send(phoneNo, 'LABEL $zoneNumber,$zoneLabel');
+  ) => _enqueue(phoneNo, 'LABEL $zoneNumber,$zoneLabel', CommandKey.zoneUpdate);
 
-  Future<void> zonePropertyUpdate(String phoneNo, String command) =>
-      _send(phoneNo, 'ZONE $command');
+  Future<PendingCommand?> zonePropertyUpdate(String phoneNo, String command) =>
+      _enqueue(phoneNo, 'ZONE $command', CommandKey.zoneUpdate);
 
-  Future<void> zoneDisable(String phoneNo, int zoneNumber) =>
-      _send(phoneNo, 'ZONE 0');
+  Future<PendingCommand?> zoneDisable(String phoneNo, int zoneNumber) =>
+      _enqueue(phoneNo, 'ZONE 0', CommandKey.zoneUpdate);
 
-  Future<void> zoneInstant(String phoneNo, int zoneNumber) =>
-      _send(phoneNo, 'ZONE 1');
+  Future<PendingCommand?> zoneInstant(String phoneNo, int zoneNumber) =>
+      _enqueue(phoneNo, 'ZONE 1', CommandKey.zoneUpdate);
 
-  Future<void> zoneDelayed(String phoneNo, int zoneNumber) =>
-      _send(phoneNo, 'ZONE 2');
+  Future<PendingCommand?> zoneDelayed(String phoneNo, int zoneNumber) =>
+      _enqueue(phoneNo, 'ZONE 2', CommandKey.zoneUpdate);
 
-  Future<void> fireMode(String phoneNo, int zoneNumber) =>
-      _send(phoneNo, 'ZONE 3');
+  Future<PendingCommand?> fireMode(String phoneNo, int zoneNumber) =>
+      _enqueue(phoneNo, 'ZONE 3', CommandKey.zoneUpdate);
 
-  Future<void> autoConfig(String phoneNo, int zoneNumber) =>
-      _send(phoneNo, 'ZONE 4');
+  Future<PendingCommand?> autoConfig(String phoneNo, int zoneNumber) =>
+      _enqueue(phoneNo, 'ZONE 4', CommandKey.zoneUpdate);
 
-  Future<void> tiltSensor(String phoneNo, int zoneNumber) =>
-      _send(phoneNo, 'ZONE 5');
+  Future<PendingCommand?> tiltSensor(String phoneNo, int zoneNumber) =>
+      _enqueue(phoneNo, 'ZONE 5', CommandKey.zoneUpdate);
 
-  Future<void> vibrationSensor(String phoneNo, int zoneNumber) =>
-      _send(phoneNo, 'ZONE 6');
+  Future<PendingCommand?> vibrationSensor(String phoneNo, int zoneNumber) =>
+      _enqueue(phoneNo, 'ZONE 6', CommandKey.zoneUpdate);
 
-  Future<void> tiltVibration(String phoneNo, int zoneNumber) =>
-      _send(phoneNo, 'ZONE 7');
+  Future<PendingCommand?> tiltVibration(String phoneNo, int zoneNumber) =>
+      _enqueue(phoneNo, 'ZONE 7', CommandKey.zoneUpdate);
 
-  Future<void> switchMode(String phoneNo, int zoneNumber) =>
-      _send(phoneNo, 'ZONE 8');
+  Future<PendingCommand?> switchMode(String phoneNo, int zoneNumber) =>
+      _enqueue(phoneNo, 'ZONE 8', CommandKey.zoneUpdate);
 
-  Future<void> hooterZone(String phoneNo, int zoneNumber) =>
-      _send(phoneNo, 'ZONE 9');
+  Future<PendingCommand?> hooterZone(String phoneNo, int zoneNumber) =>
+      _enqueue(phoneNo, 'ZONE 9', CommandKey.hooterZone);
 
   // ─── Alarm / Control Commands ─────────────────────────────────────────────
 
-  /// Sends a STATUS command (health-check) to the panel.
-  Future<void> healthCheck(String phoneNo, int userId) =>
-      _send(phoneNo, 'STATUS', isAction: false);
+  Future<PendingCommand?> healthCheck(String phoneNo, int userId) =>
+      _enqueue(phoneNo, 'STATUS', CommandKey.healthCheck);
 
-  /// Sends a PANIC command to the panel.
-  Future<void> panic(String phoneNo) => _send(phoneNo, 'PANIC');
+  Future<PendingCommand?> panic(String phoneNo) =>
+      _enqueue(phoneNo, 'PANIC', CommandKey.panic, priority: 1, maxAttempts: 1);
 
-  Future<void> alarmEmcp(String phoneNo, String zoneNumber) =>
-      _send(phoneNo, 'Fire $zoneNumber');
+  Future<PendingCommand?> alarmEmcp(String phoneNo, String zoneNumber) =>
+      _enqueue(
+        phoneNo,
+        'Fire $zoneNumber',
+        CommandKey.panic,
+        priority: 1,
+        maxAttempts: 1,
+      );
 
-  /// Stops any locally active alarm, then sends a RESET command.
-  Future<void> reset(String phoneNo) async {
+  Future<PendingCommand?> reset(String phoneNo) async {
     try {
       await NativeAlarmService.stopActiveAlarm();
       await AlarmSoundService.stopAlarm();
     } catch (e) {
       debugPrint('[PanelCommandService] stopActiveAlarm error: $e');
     }
-    await _send(phoneNo, 'RESET');
+    return await _enqueue(
+      phoneNo,
+      'RESET',
+      CommandKey.reset,
+      priority: 1,
+      maxAttempts: 1,
+    );
+  }
+
+  Future<PendingCommand?> testUsp(
+    String phoneNo,
+    String userCode, {
+    int maxAttempts = 3,
+    int? panelId,
+  }) => _enqueue(
+    phoneNo,
+    'TEST USP $userCode',
+    CommandKey.testUsp,
+    maxAttempts: maxAttempts,
+    panelId: panelId,
+  );
+
+  Future<PendingCommand?> setAdminUser(
+    String phoneNo, {
+    required String name,
+    required String mobileNumber,
+    required bool enable,
+    int maxAttempts = 3,
+    int? panelId,
+  }) {
+    final role = enable ? 1 : 0;
+    final rawCommand = 'USP 09,$name,$mobileNumber,$role,1';
+    return _enqueue(
+      phoneNo,
+      rawCommand,
+      CommandKey.testUsp,
+      maxAttempts: maxAttempts,
+      panelId: panelId,
+    );
   }
 
   // ─── Internal ─────────────────────────────────────────────────────────────
 
-  Future<void> _send(
+  Future<PendingCommand?> _enqueue(
     String phoneNo,
-    String rawCommand, {
-    bool isAction = true,
+    String rawCommand,
+    CommandKey key, {
+    int priority = 0,
+    int? maxAttempts,
+    int? panelId,
   }) async {
-    final result = await _commandService.send(
-      phoneNo: phoneNo,
-      rawCommand: rawCommand,
-      isAction: isAction,
-    );
-    if (!result.success) {
-      debugPrint(
-        '[PanelCommandService] Command failed: ${result.error} '
-        '(phone=$phoneNo, cmd=$rawCommand)',
+    try {
+      final targetPanelId = panelId ?? await _findPanelIdByPhone(phoneNo);
+      if (targetPanelId == null) {
+        debugPrint('[PanelCommandService] Site not found for phoneNo=$phoneNo');
+        return null;
+      }
+
+      final activeDispatcher = dispatcher ?? sl<CommandDispatcher>();
+      return await activeDispatcher.enqueueAndPump(
+        panelId: targetPanelId,
+        command: rawCommand,
+        commandKey: key,
+        priority: priority,
+        maxAttempts: maxAttempts,
       );
+    } catch (e) {
+      debugPrint('[PanelCommandService] Error enqueueing command: $e');
+      return null;
     }
+  }
+
+  Future<int?> _findPanelIdByPhone(String phoneNo) async {
+    final normalized = AppPreferences.normalizePhone(phoneNo);
+    final db = await AppDatabase.instance.database;
+    final res = await db.query('site_master', columns: ['id', 'sim_number']);
+
+    for (final row in res) {
+      final sim = AppPreferences.normalizePhone(
+        row['sim_number'] as String? ?? '',
+      );
+
+      if (sim == normalized) {
+        return row['id'] as int;
+      }
+    }
+    return null;
   }
 }

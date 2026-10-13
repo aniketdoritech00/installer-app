@@ -69,8 +69,7 @@ class SimSmsService {
         final sims = await getSimList();
         if (sims.isNotEmpty) {
           resolvedSubId = sims.first.subId;
-          await AppPreferences.setSelectedSim(resolvedSubId);
-          debugPrint('[SimSmsService] auto-selected first active SIM subId: $resolvedSubId');
+          debugPrint('[SimSmsService] Fallback to first active SIM subId: $resolvedSubId');
         } else {
           resolvedSubId = -1;
         }
@@ -95,5 +94,35 @@ class SimSmsService {
       'messageId': messageId,
     });
     return result;
+  }
+
+  static Future<bool> scheduleCommandTimeout({
+    required int commandId,
+    required int panelId,
+    required int deadlineAt,
+  }) async {
+    try {
+      final dynamic result = await _channel.invokeMethod('scheduleCommandTimeout', {
+        'commandId': commandId,
+        'panelId': panelId,
+        'deadlineAt': deadlineAt,
+      });
+      return result == true;
+    } catch (e) {
+      debugPrint('[SimSmsService] scheduleCommandTimeout error: $e');
+      return false;
+    }
+  }
+
+  static Future<bool> cancelCommandTimeout(int panelId) async {
+    try {
+      final dynamic result = await _channel.invokeMethod('cancelCommandTimeout', {
+        'panelId': panelId,
+      });
+      return result == true;
+    } catch (e) {
+      debugPrint('[SimSmsService] cancelCommandTimeout error: $e');
+      return false;
+    }
   }
 }

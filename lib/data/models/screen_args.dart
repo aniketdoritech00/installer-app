@@ -229,7 +229,7 @@ class ScreenArgs extends Equatable {
       if (onSuccess != null) 'onSuccess': onSuccess,
       if (onAuthSuccess != null) 'onAuthSuccess': onAuthSuccess,
       if (onRegistered != null) 'onRegistered': onRegistered,
-      if (extraData != null) ...extraData!,
+      ...?extraData,
     };
   }
 

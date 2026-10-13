@@ -1,4 +1,3 @@
-
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/core/utils/input_formater.dart';
 import 'package:di_cqur/data/models/user_model.dart';
@@ -201,7 +200,7 @@ class _UserFormPageState extends State<UserFormPage> {
                     title: 'Personal Information',
                     subtitle: 'Basic user details',
                     children: [
-                      _buildFormField(
+                      AppFormField(
                         controller: nameCtrl,
                         label: 'Full Name',
                         icon: Icons.person_outline_rounded,
@@ -211,7 +210,7 @@ class _UserFormPageState extends State<UserFormPage> {
                         inputFormatters: FormValidators.textOnlyFormatter,
                       ),
                       10.verticalSpace,
-                      _buildFormField(
+                      AppFormField(
                         controller: emailCtrl,
                         label: 'Email Address',
                         icon: Icons.email_outlined,
@@ -222,7 +221,7 @@ class _UserFormPageState extends State<UserFormPage> {
                         inputFormatters: AppInputFormatters.emailFormatter,
                       ),
                       10.verticalSpace,
-                      _buildFormField(
+                      AppFormField(
                         controller: phoneCtrl,
                         label: 'Phone Number',
                         icon: Icons.phone_outlined,
@@ -243,7 +242,7 @@ class _UserFormPageState extends State<UserFormPage> {
                     title: 'Company & Address',
                     subtitle: 'Organization and location details',
                     children: [
-                      _buildFormField(
+                      AppFormField(
                         controller: companyCtrl,
                         label: 'Company',
                         icon: Icons.business_outlined,
@@ -251,7 +250,7 @@ class _UserFormPageState extends State<UserFormPage> {
                         isRequired: false,
                       ),
                       10.verticalSpace,
-                      _buildFormField(
+                      AppFormField(
                         controller: addressCtrl,
                         label: 'Address',
                         icon: Icons.location_on_outlined,
@@ -275,7 +274,7 @@ class _UserFormPageState extends State<UserFormPage> {
 
                       12.verticalSpace,
 
-                      _buildFormField(
+                      AppFormField(
                         controller: passwordCtrl,
                         label: 'Password',
                         icon: Icons.lock_outline_rounded,
@@ -294,7 +293,7 @@ class _UserFormPageState extends State<UserFormPage> {
 
                       10.verticalSpace,
 
-                      _buildFormField(
+                      AppFormField(
                         controller: confirmPasswordCtrl,
                         label: 'Confirm Password',
                         icon: Icons.verified_user_outlined,
@@ -592,132 +591,4 @@ class _UserFormPageState extends State<UserFormPage> {
     );
   }
 
-  Widget _buildFormField({
-    required TextEditingController controller,
-    required String label,
-    required IconData icon,
-    required String hintText,
-    required bool isRequired,
-    bool obscureText = false,
-    VoidCallback? onToggleVisibility,
-    TextEditingController? matchController,
-    int maxLines = 1,
-    TextInputType keyboardType = TextInputType.text,
-    List<TextInputFormatter>? inputFormatters,
-    String? Function(String?)? validator,
-  }) {
-    final scheme = Theme.of(context).colorScheme;
-
-    return TextFormField(
-      controller: controller,
-      obscureText: obscureText,
-      minLines: 1,
-      maxLines: maxLines,
-      keyboardType: keyboardType,
-      inputFormatters: inputFormatters,
-      textInputAction: maxLines > 1
-          ? TextInputAction.newline
-          : TextInputAction.next,
-      style: TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w600,
-        color: scheme.onSurface,
-      ),
-      decoration: InputDecoration(
-        labelText: isRequired ? '$label *' : label,
-        hintText: hintText,
-        prefixIcon: Padding(
-          padding: const EdgeInsets.only(left: 4, right: 4),
-          child: Icon(
-            icon,
-            size: 19,
-            color: scheme.primary.withValues(alpha: 0.70),
-          ),
-        ),
-        prefixIconConstraints: const BoxConstraints(
-          minWidth: 46,
-          minHeight: 46,
-        ),
-        suffixIcon: onToggleVisibility == null
-            ? null
-            : IconButton(
-                splashRadius: 20,
-                icon: Icon(
-                  obscureText
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined,
-                  size: 19,
-                  color: scheme.onSurfaceVariant.withValues(alpha: 0.65),
-                ),
-                onPressed: onToggleVisibility,
-              ),
-        filled: true,
-        fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.22),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 13,
-          vertical: 13,
-        ),
-        labelStyle: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          color: scheme.onSurfaceVariant.withValues(alpha: 0.65),
-        ),
-        hintStyle: TextStyle(
-          fontSize: 11,
-          color: scheme.onSurfaceVariant.withValues(alpha: 0.40),
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: scheme.outlineVariant.withValues(alpha: 0.30),
-          ),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: scheme.outlineVariant.withValues(alpha: 0.30),
-          ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: scheme.primary.withValues(alpha: 0.70),
-            width: 1.2,
-          ),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: scheme.error.withValues(alpha: 0.55)),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: scheme.error, width: 1.2),
-        ),
-        errorStyle: TextStyle(
-          fontSize: 9.5,
-          color: scheme.error,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-      validator: (value) {
-        if (isRequired && (value == null || value.trim().isEmpty)) {
-          return 'Required field';
-        }
-
-        if (validator != null) {
-          final result = validator(value);
-
-          if (result != null) {
-            return result;
-          }
-        }
-
-        if (matchController != null && value != matchController.text) {
-          return 'Passwords do not match';
-        }
-
-        return null;
-      },
-    );
-  }
 }

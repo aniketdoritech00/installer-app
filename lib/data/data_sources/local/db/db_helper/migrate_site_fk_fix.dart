@@ -1,21 +1,5 @@
 import 'package:sqflite/sqflite.dart';
 
-/// Migration: fix FK constraints referencing site_master(id) so that
-/// deleting a site no longer fails with SQLITE_CONSTRAINT_FOREIGNKEY.
-///
-/// - zone_master, zone_property_config -> ON DELETE CASCADE
-///     (these are config rows that belong to the site; no site = no zone)
-/// - logs_audits -> ON DELETE SET NULL
-///     (audit history should survive site deletion; site_name TEXT
-///      is already denormalized in this table, so the row stays readable)
-///
-/// Call this once from your onUpgrade, bumping your DB version, e.g.:
-///
-///   onUpgrade: (db, oldVersion, newVersion) async {
-///     if (oldVersion < <newVersionNumber>) {
-///       await migrateSiteForeignKeys(db);
-///     }
-///   }
 Future<void> migrateSiteForeignKeys(Database db) async {
   // FK enforcement must be OFF while we drop/rename tables that are
   // referenced by other tables, or SQLite will block the rename too.
@@ -46,7 +30,8 @@ Future<void> migrateSiteForeignKeys(Database db) async {
 
     // ---------- zone_property_config ----------
     await txn.execute(
-        'ALTER TABLE zone_property_config RENAME TO zone_property_config_old');
+      'ALTER TABLE zone_property_config RENAME TO zone_property_config_old',
+    );
     await txn.execute('''
       CREATE TABLE zone_property_config (
         id INTEGER PRIMARY KEY AUTOINCREMENT,

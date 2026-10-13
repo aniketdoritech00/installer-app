@@ -155,17 +155,13 @@ class _HealthScreenState extends State<HealthScreen> {
                       child: GestureDetector(
                         onTap: () {
                           HapticFeedback.selectionClick();
-                          Navigator.push(
-                            context,
-                            PageTransition(
-                              type: PageTransitionType.rightToLeft,
-                              child: HealthDetails(
-                                device: deviceStatus,
-                                noOfZones: site.numberOfZone,
-                                siteName: site.siteName,
-                                phoneNo: site.simNumber,
-                                userId: userId,
-                              ),
+                          context.pushScreen(
+                            HealthDetails(
+                              device: deviceStatus,
+                              noOfZones: site.numberOfZone,
+                              siteName: site.siteName,
+                              phoneNo: site.simNumber,
+                              userId: userId,
                             ),
                           );
                         },

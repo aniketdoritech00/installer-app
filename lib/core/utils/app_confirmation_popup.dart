@@ -113,7 +113,7 @@ class _ConfirmationDialogState extends State<_ConfirmationDialog> {
       },
       child: Center(
         child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 32),
+          margin: const EdgeInsets.symmetric(horizontal: 40),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(28),
             child: BackdropFilter(
@@ -314,9 +314,7 @@ Future<List<ZoneSetting>?> showZoneSettingBottomSheet({
                               color: colors.onSurface,
                             ),
                           ),
-
                           3.verticalSpace,
-
                           Text(
                             'Configure your device zones',
                             style: TextStyle(
@@ -327,7 +325,6 @@ Future<List<ZoneSetting>?> showZoneSettingBottomSheet({
                         ],
                       ),
                     ),
-
                     IconButton(
                       onPressed: () {
                         Navigator.pop(context);
@@ -336,7 +333,6 @@ Future<List<ZoneSetting>?> showZoneSettingBottomSheet({
                     ),
                   ],
                 ),
-
                 12.verticalSpace,
                 if (localZones.isEmpty)
                   Padding(
@@ -348,9 +344,7 @@ Future<List<ZoneSetting>?> showZoneSettingBottomSheet({
                           size: 42,
                           color: colors.onSurfaceVariant.commonOpacity(0.5),
                         ),
-
                         12.verticalSpace,
-
                         Text(
                           'No zones available',
                           style: TextStyle(
@@ -358,9 +352,7 @@ Future<List<ZoneSetting>?> showZoneSettingBottomSheet({
                             color: colors.onSurface,
                           ),
                         ),
-
                         4.verticalSpace,
-
                         Text(
                           'There are no zones configured for this device.',
                           textAlign: TextAlign.center,
@@ -378,7 +370,7 @@ Future<List<ZoneSetting>?> showZoneSettingBottomSheet({
                       shrinkWrap: true,
                       physics: const BouncingScrollPhysics(),
                       itemCount: localZones.length,
-                      separatorBuilder: (_, __) =>
+                      separatorBuilder: (_, _) =>
                           context.divider(indent: 56, opacity: 0.3),
                       itemBuilder: (context, index) {
                         final zone = localZones[index];
@@ -418,9 +410,8 @@ Future<List<ZoneSetting>?> showZoneSettingBottomSheet({
                               color: colors.onSurfaceVariant,
                             ),
                           ),
-                          trailing: Switch.adaptive(
+                          trailing: AppToggleSwitch(
                             value: zone.enabled,
-                            activeThumbColor: colors.primary,
                             onChanged: (value) {
                               setModalState(() {
                                 zone.enabled = value;

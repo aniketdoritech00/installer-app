@@ -40,8 +40,14 @@ class SiteRepository {
   }
 
   Future<String?> getSiteNameBySim(String sim) async {
-    final db = await AppDatabase.instance.database;
+    // 1. Try matching using normalized phone logic
+    final site = await getSiteByPhone(sim);
+    if (site != null && site.siteName.trim().isNotEmpty) {
+      return site.siteName.trim();
+    }
 
+    // 2. Exact match fallback
+    final db = await AppDatabase.instance.database;
     final maps = await db.query(
       'site_master',
       where: 'sim_number = ?',
@@ -50,8 +56,20 @@ class SiteRepository {
     );
 
     if (maps.isNotEmpty) {
-      return maps.first['site_name'] as String?;
+      final name = maps.first['site_name'] as String?;
+      if (name != null && name.trim().isNotEmpty) {
+        return name.trim();
+      }
     }
+
+    // 3. Fallback: if only 1 site exists in the database, return its name
+    try {
+      final allSites = await getAll();
+      if (allSites.length == 1 && allSites.first.siteName.trim().isNotEmpty) {
+        return allSites.first.siteName.trim();
+      }
+    } catch (_) {}
+
     return null;
   }
 
@@ -62,12 +80,24 @@ class SiteRepository {
   Future<SiteMasterModel?> getSiteByPhone(String phone) async {
     final db = await AppDatabase.instance.database;
     final normalized = AppUtils.cleanPhoneNumber(phone);
+    if (normalized.isEmpty) return null;
 
     final maps = await db.query('site_master');
 
     for (final map in maps) {
       final sim = AppUtils.cleanPhoneNumber(map['sim_number']?.toString());
-      if (sim == normalized) {
+      if (sim.isEmpty) continue;
+
+      final normLast10 = normalized.length >= 10
+          ? normalized.substring(normalized.length - 10)
+          : normalized;
+      final simLast10 =
+          sim.length >= 10 ? sim.substring(sim.length - 10) : sim;
+
+      if (sim == normalized ||
+          normLast10 == simLast10 ||
+          (normalized.length >= 10 && sim.endsWith(normalized)) ||
+          (sim.length >= 10 && normalized.endsWith(sim))) {
         return SiteMasterModel.fromMap(map);
       }
     }

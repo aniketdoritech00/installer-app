@@ -51,8 +51,6 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
       surfaceTintColor: Colors.transparent,
       toolbarHeight: kToolbarHeight,
       titleSpacing: 0,
-
-      // Remove default AppBar title/leading/actions layout.
       title: null,
       leading: null,
       actions: null,
@@ -70,9 +68,6 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
         child: Stack(
           alignment: Alignment.center,
           children: [
-            // ----------------------------------------------------------
-            // CENTER TITLE + SUBTITLE
-            // ----------------------------------------------------------
             if (centerTitle)
               Positioned.fill(
                 child: IgnorePointer(
@@ -86,10 +81,6 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
                   ),
                 ),
               ),
-
-            // ----------------------------------------------------------
-            // LEFT SIDE - BACK BUTTON + LOGO
-            // ----------------------------------------------------------
             if (showBackButton || showLogo)
               Positioned(
                 left: 0,
@@ -97,20 +88,12 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
                 bottom: 0,
                 child: _buildLeading(context, color),
               ),
-
-            // ----------------------------------------------------------
-            // RIGHT SIDE - ACTIONS
-            // ----------------------------------------------------------
             Positioned(
               right: 0,
               top: 0,
               bottom: 0,
               child: _buildActions(color),
             ),
-
-            // ----------------------------------------------------------
-            // NON CENTER TITLE
-            // ----------------------------------------------------------
             if (!centerTitle)
               Positioned(
                 left: _getLeadingWidth(),
@@ -127,10 +110,6 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
       ),
     );
   }
-
-  // ---------------------------------------------------------------------------
-  // LEADING
-  // ---------------------------------------------------------------------------
 
   Widget _buildLeading(BuildContext context, Color color) {
     return SizedBox(
@@ -161,8 +140,6 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
                 },
               ),
             ),
-
-          // Logo
           if (showLogo)
             Padding(
               padding: EdgeInsets.only(left: showBackButton ? 4 : 12, right: 8),
@@ -172,10 +149,6 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
       ),
     );
   }
-
-  // ---------------------------------------------------------------------------
-  // LOGO
-  // ---------------------------------------------------------------------------
 
   Widget _buildLogo(Color color) {
     return SizedBox(
@@ -204,10 +177,6 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // TITLE + SUBTITLE
-  // ---------------------------------------------------------------------------
-
   Widget _buildTitleContent(Color color) {
     final hasSubtitle = subtitle != null && subtitle!.trim().isNotEmpty;
 
@@ -223,7 +192,7 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
       height: kToolbarHeight,
       child: Center(
         child: MarqueeTextView(
-          text: title,
+          title,
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w700,
@@ -243,10 +212,9 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Title
           Flexible(
             child: MarqueeTextView(
-              text: title,
+              title,
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
@@ -256,12 +224,10 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
             ),
           ),
 
-          const SizedBox(height: 1),
-
-          // Subtitle
+          1.verticalSpace,
           Flexible(
             child: MarqueeTextView(
-              text: '($subtitle)',
+              '($subtitle)',
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
@@ -273,10 +239,6 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
       ),
     );
   }
-
-  // ---------------------------------------------------------------------------
-  // WIDTH HELPERS
-  // ---------------------------------------------------------------------------
 
   double _getLeadingWidth() {
     double width = 0;
@@ -297,16 +259,12 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
       return 8;
     }
 
-    // Approximate minimum space reserved for actions.
     return (actions!.length * 48) + 8;
   }
 
   double _getTitleHorizontalPadding() {
     final leftWidth = _getLeadingWidth();
     final rightWidth = _getActionsWidth();
-
-    // Keep title away from both sides while allowing
-    // Stack Center to remain exactly centered.
     return leftWidth > rightWidth ? leftWidth : rightWidth;
   }
 }

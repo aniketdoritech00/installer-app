@@ -1,4 +1,5 @@
 import 'package:di_cqur/core/utils/app_exports.dart';
+import 'package:di_cqur/core/widgets/bottom_nav_action_container.dart';
 import 'package:di_cqur/screens/change_passcode/change_passcode_presentation.dart';
 
 class ChangePasscodePage extends StatelessWidget {
@@ -81,6 +82,17 @@ class _ChangePasscodeViewState extends State<_ChangePasscodeView>
     return CustomScaffold(
       title: 'Change Passcode',
       subtitle: widget.siteName,
+      bottomNavigationBar:
+          BlocBuilder<ChangePasscodeCubit, ChangePasscodeState>(
+            builder: (context, state) {
+              final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+              if (keyboardOpen) return const SizedBox.shrink();
+
+              return BottomNavActionContainer(
+                child: _actionButton(context, state),
+              );
+            },
+          ),
       body: BlocConsumer<ChangePasscodeCubit, ChangePasscodeState>(
         listenWhen: (previous, current) => previous.status != current.status,
         listener: (context, state) async {
@@ -213,24 +225,6 @@ class _ChangePasscodeViewState extends State<_ChangePasscodeView>
                   ),
                 ),
               ),
-              if (!keyboardOpen)
-                SafeArea(
-                  top: false,
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(16, 9, 16, 12),
-                    decoration: BoxDecoration(
-                      color: theme.scaffoldBackgroundColor,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.commonOpacity(.06),
-                          blurRadius: 12,
-                          offset: const Offset(0, -3),
-                        ),
-                      ],
-                    ),
-                    child: _actionButton(context, state),
-                  ),
-                ),
             ],
           );
         },
@@ -272,8 +266,8 @@ class _ChangePasscodeViewState extends State<_ChangePasscodeView>
         ? theme.colorScheme.error
         : theme.colorScheme.primary;
 
-    return AppButton(
-      text: text,
+    return CommandGlassButton(
+      label: text,
       onPressed: enabled
           ? () {
               FocusManager.instance.primaryFocus?.unfocus();
@@ -283,11 +277,11 @@ class _ChangePasscodeViewState extends State<_ChangePasscodeView>
               );
             }
           : null,
-      isLoading: busy,
-      backgroundColor: bg,
-      height: 54,
-      borderRadius: 16,
+      loading: busy,
+      color: bg,
       icon: busy ? null : icon,
+      expanded: true,
+      size: GlassButtonSize.medium,
     );
   }
 }

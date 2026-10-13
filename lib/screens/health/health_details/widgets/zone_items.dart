@@ -174,7 +174,7 @@ class ZoneItems extends StatelessWidget {
             overallColor: overallColor,
             isFireOrShort: isFireOrShortOrAlarm,
           ),
-          12.horizontalSpace,
+          10.horizontalSpace,
           Expanded(
             child: _buildZoneInfo(
               context,
@@ -254,13 +254,6 @@ class ZoneItems extends StatelessWidget {
   }) {
     final textTheme = Theme.of(context).textTheme;
 
-    final String customZoneName =
-        (zoneModel?.zoneName != null &&
-            zoneModel!.zoneName!.trim().isNotEmpty &&
-            zoneModel!.zoneName!.trim().toLowerCase() != 'zone $zoneNumber')
-        ? zoneModel!.zoneName!.trim()
-        : '';
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -272,7 +265,7 @@ class ZoneItems extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: textTheme.titleSmall?.copyWith(
-                  fontSize: 14,
+                  fontSize: 12,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.1,
                   color: scheme.onSurface,
@@ -280,7 +273,7 @@ class ZoneItems extends StatelessWidget {
               ),
             ),
             if (overallColor != Colors.green) ...[
-              8.horizontalSpace,
+              6.horizontalSpace,
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                 decoration: BoxDecoration(
@@ -293,7 +286,7 @@ class ZoneItems extends StatelessWidget {
                       ? wiredUI.title.toUpperCase()
                       : rfUI.title.toUpperCase(),
                   style: TextStyle(
-                    fontSize: 9,
+                    fontSize: 6,
                     fontWeight: FontWeight.w900,
                     letterSpacing: 0.5,
                     color: overallColor,
@@ -303,7 +296,7 @@ class ZoneItems extends StatelessWidget {
             ],
           ],
         ),
-        6.verticalSpace,
+        4.verticalSpace,
         Row(
           children: [
             Expanded(
@@ -313,7 +306,7 @@ class ZoneItems extends StatelessWidget {
                 ui: wiredUI,
               ),
             ),
-            8.horizontalSpace,
+            5.horizontalSpace,
             Expanded(
               child: _buildZoneTypeTile(
                 typeName: 'RF',
@@ -339,7 +332,7 @@ class ZoneItems extends StatelessWidget {
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 220),
-      padding: const EdgeInsets.fromLTRB(8, 6, 10, 6),
+      padding: const EdgeInsets.fromLTRB(5, 5, 10, 5),
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(12),
@@ -348,8 +341,8 @@ class ZoneItems extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            height: 28,
-            width: 28,
+            height: 24,
+            width: 24,
             decoration: BoxDecoration(
               color: ui.color.commonOpacity(0.12),
               borderRadius: BorderRadius.circular(8),
@@ -366,7 +359,7 @@ class ZoneItems extends StatelessWidget {
                     Text(
                       typeName,
                       style: TextStyle(
-                        fontSize: 9,
+                        fontSize: 8,
                         fontWeight: FontWeight.w700,
                         color: scheme.onSurfaceVariant.commonOpacity(0.70),
                       ),
@@ -384,7 +377,7 @@ class ZoneItems extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 9,
+                            fontSize: 8,
                             fontWeight: FontWeight.w600,
                             color: scheme.onSurfaceVariant,
                           ),
@@ -393,13 +386,10 @@ class ZoneItems extends StatelessWidget {
                     ],
                   ],
                 ),
-                2.verticalSpace,
-                Text(
+                MarqueeTextView(
                   _formatTitleCase(ui.title),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 9,
                     fontWeight: FontWeight.w800,
                     color: ui.color,
                   ),
@@ -410,8 +400,8 @@ class ZoneItems extends StatelessWidget {
           5.horizontalSpace,
           AnimatedContainer(
             duration: const Duration(milliseconds: 220),
-            height: 7,
-            width: 7,
+            height: 3,
+            width: 3,
             decoration: BoxDecoration(
               color: ui.color,
               shape: BoxShape.circle,

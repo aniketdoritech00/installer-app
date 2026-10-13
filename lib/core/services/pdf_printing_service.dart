@@ -56,30 +56,25 @@ Future<void> generatePdf(
       build: (context) => [
         pw.TableHelper.fromTextArray(
           border: pw.TableBorder.all(),
-
           columnWidths: {
-            0: const pw.FixedColumnWidth(35), // Sr.No
-            1: const pw.FlexColumnWidth(2), // Site
-            2: const pw.FixedColumnWidth(85), // Site Contact No.
-            3: const pw.FlexColumnWidth(2), // Product
-            4: const pw.FixedColumnWidth(60), // Alert Time
-            5: const pw.FixedColumnWidth(70), // Resolve Time
-            6: const pw.FlexColumnWidth(3), // Resolution
-            7: const pw.FixedColumnWidth(50), // Status
-            8: const pw.FlexColumnWidth(2), // Device Details
+            0: const pw.FixedColumnWidth(35),
+            1: const pw.FlexColumnWidth(2),
+            2: const pw.FixedColumnWidth(85),
+            3: const pw.FlexColumnWidth(2),
+            4: const pw.FixedColumnWidth(60),
+            5: const pw.FixedColumnWidth(70),
+            6: const pw.FlexColumnWidth(3),
+            7: const pw.FixedColumnWidth(50),
+            8: const pw.FlexColumnWidth(2),
           },
 
           headerStyle: pw.TextStyle(
             fontWeight: pw.FontWeight.bold,
             fontSize: 9,
           ),
-
           cellStyle: const pw.TextStyle(fontSize: 8),
-
           cellAlignment: pw.Alignment.center,
-
           headerDecoration: pw.BoxDecoration(color: PdfColors.grey300),
-
           headers: [
             'Sr.No',
             'Site',
@@ -94,7 +89,6 @@ Future<void> generatePdf(
 
           data: List.generate(reports.length, (index) {
             final item = reports[index];
-
             return [
               '${index + 1}',
               item.site,

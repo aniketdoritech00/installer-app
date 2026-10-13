@@ -3,7 +3,7 @@ import 'package:di_cqur/core/router/route_names.dart';
 import 'package:di_cqur/core/utils/app_confirmation_popup.dart';
 import 'package:di_cqur/core/widgets/custome_bottom_navigation_bar.dart';
 import 'package:di_cqur/data/models/screen_args.dart';
-import 'package:di_cqur/screens/alarms/screens/alarms_screen.dart';
+import 'package:di_cqur/screens/alarms/alarms_screen.dart';
 import 'package:di_cqur/screens/alarms_devices/alarms_devices_screen.dart';
 import 'package:di_cqur/screens/audit_logs/screens/audit_logs_screen.dart';
 import 'package:di_cqur/screens/auth/screens/auth_gateway.dart';
@@ -29,6 +29,7 @@ import 'package:di_cqur/screens/timing_and_protection/screens/set_alarm_time.dar
 import 'package:di_cqur/screens/timing_and_protection/screens/set_delay_time.dart';
 import 'package:di_cqur/screens/timing_and_protection/screens/sync_time_screen.dart';
 import 'package:di_cqur/screens/zones/screens/zone_setting_menu.dart';
+import 'package:di_cqur/core/router/app_page_transition.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -51,16 +52,24 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutePaths.splash,
       name: AppRouteNames.splash,
-      builder: (context, state) => const SplashScreen(),
+      pageBuilder: (context, state) => buildAppTransitionPage(
+        context: context,
+        state: state,
+        child: const SplashScreen(),
+      ),
     ),
 
     // 2. Passcode Screen
     GoRoute(
       path: AppRoutePaths.passcode,
       name: AppRouteNames.passcode,
-      builder: (context, state) {
+      pageBuilder: (context, state) {
         final args = ScreenArgs.fromExtra(state.extra);
-        return PasscodeScreen(args: args);
+        return buildAppTransitionPage(
+          context: context,
+          state: state,
+          child: PasscodeScreen(args: args),
+        );
       },
     ),
 
@@ -68,9 +77,13 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutePaths.authGateway,
       name: AppRouteNames.authGateway,
-      builder: (context, state) {
+      pageBuilder: (context, state) {
         final args = ScreenArgs.fromExtra(state.extra);
-        return AuthGatewayScreen(args: args);
+        return buildAppTransitionPage(
+          context: context,
+          state: state,
+          child: AuthGatewayScreen(args: args),
+        );
       },
     ),
 
@@ -78,12 +91,16 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutePaths.biometricAuth,
       name: AppRouteNames.biometricAuth,
-      builder: (context, state) {
+      pageBuilder: (context, state) {
         final args = ScreenArgs.fromExtra(state.extra);
-        return Scaffold(
-          body: Center(
-            child: BiometricAuthCard(
-              onSuccess: args.onSuccess ?? () => context.pop(),
+        return buildAppTransitionPage(
+          context: context,
+          state: state,
+          child: Scaffold(
+            body: Center(
+              child: BiometricAuthCard(
+                onSuccess: args.onSuccess ?? () => context.pop(),
+              ),
             ),
           ),
         );
@@ -148,114 +165,166 @@ final GoRouter appRouter = GoRouter(
             GoRoute(
               path: AppRoutePaths.devices,
               name: AppRouteNames.devices,
-              builder: (context, state) => const DevicesScreen(),
+              pageBuilder: (context, state) => buildAppTransitionPage(
+                context: context,
+                state: state,
+                child: const DevicesScreen(),
+              ),
               routes: [
                 GoRoute(
                   path: AppRoutePaths.addDevice,
                   name: AppRouteNames.addDevice,
                   parentNavigatorKey: navigatorKey,
-                  builder: (context, state) {
+                  pageBuilder: (context, state) {
                     final args = ScreenArgs.fromExtra(state.extra);
-                    return AddDeviceForm(args: args);
+                    return buildAppTransitionPage(
+                      context: context,
+                      state: state,
+                      child: AddDeviceForm(args: args),
+                    );
                   },
                 ),
                 GoRoute(
                   path: AppRoutePaths.control,
                   name: AppRouteNames.control,
                   parentNavigatorKey: navigatorKey,
-                  builder: (context, state) {
+                  pageBuilder: (context, state) {
                     final args = ScreenArgs.fromExtra(state.extra);
-                    return ControlScreen(args: args);
+                    return buildAppTransitionPage(
+                      context: context,
+                      state: state,
+                      child: ControlScreen(args: args),
+                    );
                   },
                 ),
                 GoRoute(
                   path: AppRoutePaths.siteSettings,
                   name: AppRouteNames.siteSettings,
                   parentNavigatorKey: navigatorKey,
-                  builder: (context, state) {
+                  pageBuilder: (context, state) {
                     final args = ScreenArgs.fromExtra(state.extra);
-                    return SiteSettingsDetails(args: args);
+                    return buildAppTransitionPage(
+                      context: context,
+                      state: state,
+                      child: SiteSettingsDetails(args: args),
+                    );
                   },
                 ),
                 GoRoute(
                   path: AppRoutePaths.panelUsers,
                   name: AppRouteNames.panelUsers,
                   parentNavigatorKey: navigatorKey,
-                  builder: (context, state) {
+                  pageBuilder: (context, state) {
                     final args = ScreenArgs.fromExtra(state.extra);
-                    return ShowPanelUserList(args: args);
+                    return buildAppTransitionPage(
+                      context: context,
+                      state: state,
+                      child: ShowPanelUserList(args: args),
+                    );
                   },
                 ),
                 GoRoute(
                   path: AppRoutePaths.zoneSettings,
                   name: AppRouteNames.zoneSettings,
                   parentNavigatorKey: navigatorKey,
-                  builder: (context, state) {
+                  pageBuilder: (context, state) {
                     final args = ScreenArgs.fromExtra(state.extra);
-                    return ZoneSettingsMenu(args: args);
+                    return buildAppTransitionPage(
+                      context: context,
+                      state: state,
+                      child: ZoneSettingsMenu(args: args),
+                    );
                   },
                 ),
                 GoRoute(
                   path: AppRoutePaths.dialSettings,
                   name: AppRouteNames.dialSettings,
                   parentNavigatorKey: navigatorKey,
-                  builder: (context, state) {
+                  pageBuilder: (context, state) {
                     final args = ScreenArgs.fromExtra(state.extra);
-                    return DialSettingsPage(args: args);
+                    return buildAppTransitionPage(
+                      context: context,
+                      state: state,
+                      child: DialSettingsPage(args: args),
+                    );
                   },
                 ),
                 GoRoute(
                   path: AppRoutePaths.protectionMode,
                   name: AppRouteNames.protectionMode,
                   parentNavigatorKey: navigatorKey,
-                  builder: (context, state) {
+                  pageBuilder: (context, state) {
                     final args = ScreenArgs.fromExtra(state.extra);
-                    return ProtectionModePage(args: args);
+                    return buildAppTransitionPage(
+                      context: context,
+                      state: state,
+                      child: ProtectionModePage(args: args),
+                    );
                   },
                 ),
                 GoRoute(
                   path: AppRoutePaths.changePasscode,
                   name: AppRouteNames.changePasscode,
                   parentNavigatorKey: navigatorKey,
-                  builder: (context, state) {
+                  pageBuilder: (context, state) {
                     final args = ScreenArgs.fromExtra(state.extra);
-                    return ChangePasscodePage(args: args);
+                    return buildAppTransitionPage(
+                      context: context,
+                      state: state,
+                      child: ChangePasscodePage(args: args),
+                    );
                   },
                 ),
                 GoRoute(
                   path: AppRoutePaths.switchControl,
                   name: AppRouteNames.switchControl,
                   parentNavigatorKey: navigatorKey,
-                  builder: (context, state) {
+                  pageBuilder: (context, state) {
                     final args = ScreenArgs.fromExtra(state.extra);
-                    return AutoSwitchControlPage(args: args);
+                    return buildAppTransitionPage(
+                      context: context,
+                      state: state,
+                      child: AutoSwitchControlPage(args: args),
+                    );
                   },
                 ),
                 GoRoute(
                   path: AppRoutePaths.alarmTime,
                   name: AppRouteNames.alarmTime,
                   parentNavigatorKey: navigatorKey,
-                  builder: (context, state) {
+                  pageBuilder: (context, state) {
                     final args = ScreenArgs.fromExtra(state.extra);
-                    return SetAlarmTimePage(args: args);
+                    return buildAppTransitionPage(
+                      context: context,
+                      state: state,
+                      child: SetAlarmTimePage(args: args),
+                    );
                   },
                 ),
                 GoRoute(
                   path: AppRoutePaths.delayTime,
                   name: AppRouteNames.delayTime,
                   parentNavigatorKey: navigatorKey,
-                  builder: (context, state) {
+                  pageBuilder: (context, state) {
                     final args = ScreenArgs.fromExtra(state.extra);
-                    return SetDelayPage(args: args);
+                    return buildAppTransitionPage(
+                      context: context,
+                      state: state,
+                      child: SetDelayPage(args: args),
+                    );
                   },
                 ),
                 GoRoute(
                   path: AppRoutePaths.commandLogs,
                   name: AppRouteNames.commandLogs,
                   parentNavigatorKey: navigatorKey,
-                  builder: (context, state) {
+                  pageBuilder: (context, state) {
                     final args = ScreenArgs.fromExtra(state.extra);
-                    return CommandLogScreen(args: args);
+                    return buildAppTransitionPage(
+                      context: context,
+                      state: state,
+                      child: CommandLogScreen(args: args),
+                    );
                   },
                 ),
               ],
@@ -270,7 +339,11 @@ final GoRouter appRouter = GoRouter(
             GoRoute(
               path: AppRoutePaths.alarms,
               name: AppRouteNames.alarms,
-              builder: (context, state) => const AlarmsScreen(),
+              pageBuilder: (context, state) => buildAppTransitionPage(
+                context: context,
+                state: state,
+                child: const AlarmsScreen(),
+              ),
             ),
           ],
         ),
@@ -282,7 +355,11 @@ final GoRouter appRouter = GoRouter(
             GoRoute(
               path: AppRoutePaths.health,
               name: AppRouteNames.health,
-              builder: (context, state) => const HealthScreen(),
+              pageBuilder: (context, state) => buildAppTransitionPage(
+                context: context,
+                state: state,
+                child: const HealthScreen(),
+              ),
             ),
           ],
         ),
@@ -294,51 +371,79 @@ final GoRouter appRouter = GoRouter(
             GoRoute(
               path: AppRoutePaths.settings,
               name: AppRouteNames.settings,
-              builder: (context, state) => const Settings(),
+              pageBuilder: (context, state) => buildAppTransitionPage(
+                context: context,
+                state: state,
+                child: const Settings(),
+              ),
               routes: [
                 GoRoute(
                   path: AppRoutePaths.auditLogs,
                   name: AppRouteNames.auditLogs,
                   parentNavigatorKey: navigatorKey,
-                  builder: (context, state) => const AuditLogsPage(),
+                  pageBuilder: (context, state) => buildAppTransitionPage(
+                    context: context,
+                    state: state,
+                    child: const AuditLogsPage(),
+                  ),
                 ),
                 GoRoute(
                   path: AppRoutePaths.syncTime,
                   name: AppRouteNames.syncTime,
                   parentNavigatorKey: navigatorKey,
-                  builder: (context, state) {
+                  pageBuilder: (context, state) {
                     final args = ScreenArgs.fromExtra(state.extra);
-                    return SyncTimeScreen(args: args);
+                    return buildAppTransitionPage(
+                      context: context,
+                      state: state,
+                      child: SyncTimeScreen(args: args),
+                    );
                   },
                 ),
                 GoRoute(
                   path: AppRoutePaths.deviceSettings,
                   name: AppRouteNames.deviceSettings,
                   parentNavigatorKey: navigatorKey,
-                  builder: (context, state) => const DeviceSettings(),
+                  pageBuilder: (context, state) => buildAppTransitionPage(
+                    context: context,
+                    state: state,
+                    child: const DeviceSettings(),
+                  ),
                 ),
                 GoRoute(
                   path: AppRoutePaths.disabledDevices,
                   name: AppRouteNames.disabledDevices,
                   parentNavigatorKey: navigatorKey,
-                  builder: (context, state) => const DisabledDevices(),
+                  pageBuilder: (context, state) => buildAppTransitionPage(
+                    context: context,
+                    state: state,
+                    child: const DisabledDevices(),
+                  ),
                 ),
                 GoRoute(
                   path: AppRoutePaths.userForm,
                   name: AppRouteNames.userForm,
                   parentNavigatorKey: navigatorKey,
-                  builder: (context, state) {
+                  pageBuilder: (context, state) {
                     final args = ScreenArgs.fromExtra(state.extra);
-                    return UserFormPage(args: args);
+                    return buildAppTransitionPage(
+                      context: context,
+                      state: state,
+                      child: UserFormPage(args: args),
+                    );
                   },
                 ),
                 GoRoute(
                   path: AppRoutePaths.siteAlarmsDetail,
                   name: AppRouteNames.siteAlarmsDetail,
                   parentNavigatorKey: navigatorKey,
-                  builder: (context, state) {
+                  pageBuilder: (context, state) {
                     final args = ScreenArgs.fromExtra(state.extra);
-                    return AlarmDevicesScreen(args: args);
+                    return buildAppTransitionPage(
+                      context: context,
+                      state: state,
+                      child: AlarmDevicesScreen(args: args),
+                    );
                   },
                 ),
               ],

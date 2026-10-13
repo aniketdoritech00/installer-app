@@ -1,10 +1,9 @@
-
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/screens/devices/devices_dashboard/devices_screen.dart';
 import 'package:di_cqur/screens/health/screens/health.dart';
 import 'package:di_cqur/screens/settings/screens/settings.dart';
 import 'package:di_cqur/core/widgets/custome_bottom_navigation_bar.dart';
-import 'package:di_cqur/screens/alarms/screens/alarms_screen.dart';
+import 'package:di_cqur/screens/alarms/alarms_screen.dart';
 
 class MainScreen extends StatefulWidget {
   final int initialIndex;

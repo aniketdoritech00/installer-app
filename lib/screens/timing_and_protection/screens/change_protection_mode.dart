@@ -1,14 +1,7 @@
-import 'package:di_cqur/core/preferences/app_preferences.dart';
-import 'package:di_cqur/core/preferences/save_protection_mode.dart';
-import 'package:di_cqur/screens/site_settings/widgets/appbar_with_subtitle.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:di_cqur/core/constants/dropdowns_list.dart';
-import 'package:di_cqur/core/services/panel_command_service.dart';
-import 'package:di_cqur/core/di/injection_container.dart';
-import 'package:di_cqur/screens/devices/devices_presentation.dart';
-
+import 'package:di_cqur/core/preferences/save_protection_mode.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
+import 'package:di_cqur/screens/devices/devices_presentation.dart';
 
 class ProtectionModePage extends StatefulWidget {
   final ScreenArgs args;
@@ -21,6 +14,7 @@ class ProtectionModePage extends StatefulWidget {
   }) : args = args ?? ScreenArgs(simNumber: simNumber, siteName: siteName);
 
   String get simNumber => args.effectiveSimNumber;
+
   String get siteName => args.effectiveSiteName;
 
   @override
@@ -161,20 +155,14 @@ class _ProtectionModePageState extends State<ProtectionModePage>
                 },
               ),
               const Spacer(),
-              SizedBox(
-                width: double.infinity,
-                height: 55,
-                child: ElevatedButton(
-                  onPressed: _selectedMode == DropdownsList.securityOptions[0]
-                      ? null
-                      : () {
-                          _updateProtectionMode();
-                        },
-                  child: const Text(
-                    "Update Mode",
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
-                ),
+              CommandGlassButton(
+                onPressed: _selectedMode == DropdownsList.securityOptions[0]
+                    ? null
+                    : () {
+                        _updateProtectionMode();
+                      },
+                label: "Update Mode",
+                expanded: true,
               ),
             ],
           ),

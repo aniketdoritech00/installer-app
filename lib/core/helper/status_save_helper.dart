@@ -1,7 +1,8 @@
-﻿import 'package:di_cqur/core/utils/app_exports.dart';
+import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/data/models/settings_model/zone_master_model.dart';
-import 'package:di_cqur/data/models/device_status_model.dart';
 import 'package:di_cqur/core/helper/device_control.dart';
+import 'package:di_cqur/screens/alarms/cubits/alarm_cubit.dart';
+import 'package:di_cqur/screens/alarms_devices/cubit/alarm_devices_cubit.dart';
 import 'package:di_cqur/screens/control/cubits/controls_cubit.dart';
 import 'package:di_cqur/screens/devices/repositories/devices_repo.dart';
 import 'package:di_cqur/screens/health/cubits/device_status_cubit.dart';
@@ -40,9 +41,14 @@ class StatusSaveHelper {
 
       final normalized = AppPreferences.normalizePhone(phone);
 
-      if (body.toUpperCase().contains('SYSTEM RESET')) {
+      if (body.toUpperCase().contains('SYSTEM RESET') ||
+          body.toUpperCase().contains('RESET')) {
         await AlarmRepository.updateAlertAknowledgedByPhone(phone);
         await AppPreferences.setSystemStatus(normalized, 'Normal');
+        try {
+          sl<AlarmCubit>().loadAlerts();
+          sl<AlarmDevicesCubit>().loadSiteSummaries(forceLoading: true);
+        } catch (_) {}
 
         // Fetch existing status and preserve solar, battery, signal, silence, hooter
         final existing = await _repo.getLatestByPhone(phone);
@@ -62,6 +68,10 @@ class StatusSaveHelper {
             : deviceStatus;
 
         await _repo.insert(resetStatus);
+        try {
+          sl<DeviceStatusCubit>().loadAll(updatedPhone: phone, silent: true);
+          cubit?.loadAll(updatedPhone: phone, silent: true);
+        } catch (_) {}
 
         // Reset all zones to active/normal for this site
         final site = await _siteRepo.getByPhone(phone);
@@ -76,11 +86,16 @@ class StatusSaveHelper {
                     ))
                 .toList();
             await _zoneService.upsertZones(resetZones);
-            if (zoneCubit != null) {
-              zoneCubit.loadZones(site.id!);
-            }
+            try {
+              sl<ZoneCubit>().loadZones(site.id!, silent: true);
+              if (zoneCubit != null) {
+                zoneCubit.loadZones(site.id!, silent: true);
+              }
+            } catch (_) {}
           }
         }
+
+        AlarmEventNotifier.notifyAlarmEvent();
 
         debugPrint(
             "System Reset processed: Main Power, System, Wired Zone & RF Zone reset to Normal. Other metrics preserved for $phone");
@@ -114,11 +129,17 @@ class StatusSaveHelper {
               siteId: site.id!,
               zoneCount: rxZoneCount,
             );
+            await _zoneService.deleteZonesBeyondIndex(site.id!, rxZoneCount);
             await _siteRepo.updateNumberOfZone(
-                site.id!, rxZoneCount.toString());
+              site.id!,
+              rxZoneCount.toString(),
+            );
           }
 
-          final zones = await _zoneService.getAllZonesBySiteId(site.id!);
+          final allZones = await _zoneService.getAllZonesBySiteId(site.id!);
+          final zones = (rxZoneCount > 0)
+              ? allZones.where((z) => (z.zoneIndex ?? 0) <= rxZoneCount).toList()
+              : allZones;
 
           if (zones.isEmpty) {
             final siteCount = int.tryParse(site.numberOfZone);

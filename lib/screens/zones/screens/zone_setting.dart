@@ -1,7 +1,7 @@
 import 'dart:ui';
+
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/screens/control/cubits/controls_cubit.dart';
-import 'package:di_cqur/screens/site_settings/widgets/appbar_with_subtitle.dart';
 
 class ZoneButtonConfig {
   final String label;
@@ -34,8 +34,6 @@ class ZoneSettings extends StatefulWidget {
 }
 
 class _ZoneSettingsState extends State<ZoneSettings> {
-  String _selectedButton = '';
-
   @override
   void initState() {
     final cubit = context.read<ControlCubit>();
@@ -43,100 +41,6 @@ class _ZoneSettingsState extends State<ZoneSettings> {
     cubit.loadPropertyTypeChange();
 
     super.initState();
-  }
-
-  Widget _glassButton(
-    BuildContext context,
-    String label,
-    IconData icon,
-    Color color,
-    VoidCallback onTap,
-    bool isDark,
-    bool isSelected,
-  ) {
-    bool isPressed = _selectedButton == label;
-
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _selectedButton = label),
-      onTapUp: (_) => Future.delayed(
-        const Duration(milliseconds: 400),
-        () => setState(() => _selectedButton = ''),
-      ),
-      onTapCancel: () => setState(() => _selectedButton = ''),
-      onTap: onTap,
-      child: AnimatedScale(
-        duration: const Duration(milliseconds: 150),
-        scale: isPressed ? 0.95 : 1.0,
-        child: AnimatedOpacity(
-          duration: const Duration(milliseconds: 200),
-          opacity: isPressed ? 0.85 : 1.0,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(20),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? color.commonOpacity(0.9)
-                      : isDark
-                      ? Colors.white.commonOpacity(0.08)
-                      : Colors.white.commonOpacity(0.9),
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.commonOpacity(0.35),
-                      blurRadius: 18,
-                      offset: const Offset(4, 8),
-                    ),
-                    BoxShadow(
-                      color: Colors.white.commonOpacity(0.15),
-                      blurRadius: 6,
-                      spreadRadius: 2,
-                      offset: const Offset(2, 4),
-                    ),
-                    isDark
-                        ? const BoxShadow(
-                            color: Colors.black26,
-                            blurRadius: 25,
-                            offset: Offset(0, 10),
-                          )
-                        : BoxShadow(
-                            color: Colors.white.commonOpacity(0.6),
-                            blurRadius: 10,
-                            offset: const Offset(-4, -4),
-                          ),
-                  ],
-                ),
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        icon,
-                        size: 38,
-                        color: isSelected ? Colors.white : color,
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        label,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: isSelected
-                              ? Colors.white
-                              : (isDark ? Colors.white : Colors.black87),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
   }
 
   Widget _statusCard(ControlState state, bool isDark, ColorScheme colors) {
@@ -215,7 +119,10 @@ class _ZoneSettingsState extends State<ZoneSettings> {
             color: Colors.green,
             icon: Icons.block,
             action: () {
-              sl<PanelCommandService>().zoneDisable(widget.phoneNo, widget.zoneNumber);
+              sl<PanelCommandService>().zoneDisable(
+                widget.phoneNo,
+                widget.zoneNumber,
+              );
               cubit.savePropertyTypeChange('Disable');
             },
           ),
@@ -223,64 +130,89 @@ class _ZoneSettingsState extends State<ZoneSettings> {
             label: 'Instant',
             color: Colors.blue,
             icon: Icons.flash_on,
-            action: () => sl<PanelCommandService>().zoneInstant(widget.phoneNo, widget.zoneNumber),
+            action: () => sl<PanelCommandService>().zoneInstant(
+              widget.phoneNo,
+              widget.zoneNumber,
+            ),
           ),
           ZoneButtonConfig(
             label: 'Delayed',
             color: Colors.red,
             icon: Icons.timer,
-            action: () => sl<PanelCommandService>().zoneDelayed(widget.phoneNo, widget.zoneNumber),
+            action: () => sl<PanelCommandService>().zoneDelayed(
+              widget.phoneNo,
+              widget.zoneNumber,
+            ),
           ),
           ZoneButtonConfig(
             label: 'Fire',
             color: colors.primary,
             icon: Icons.local_fire_department,
-            action: () => sl<PanelCommandService>().fireMode(widget.phoneNo, widget.zoneNumber),
+            action: () => sl<PanelCommandService>().fireMode(
+              widget.phoneNo,
+              widget.zoneNumber,
+            ),
           ),
           ZoneButtonConfig(
             label: 'Auto Config',
             color: Colors.green,
             icon: Icons.settings_backup_restore,
-            action: () => sl<PanelCommandService>().autoConfig(widget.phoneNo, widget.zoneNumber),
+            action: () => sl<PanelCommandService>().autoConfig(
+              widget.phoneNo,
+              widget.zoneNumber,
+            ),
           ),
           ZoneButtonConfig(
             label: 'Tilt Sensor',
             color: Colors.blue,
             icon: Icons.screen_rotation,
-            action: () => sl<PanelCommandService>().tiltSensor(widget.phoneNo, widget.zoneNumber),
+            action: () => sl<PanelCommandService>().tiltSensor(
+              widget.phoneNo,
+              widget.zoneNumber,
+            ),
           ),
           ZoneButtonConfig(
             label: 'Vibration Sensor',
             color: Colors.red,
             icon: Icons.vibration,
-            action: () =>
-                sl<PanelCommandService>().vibrationSensor(widget.phoneNo, widget.zoneNumber),
+            action: () => sl<PanelCommandService>().vibrationSensor(
+              widget.phoneNo,
+              widget.zoneNumber,
+            ),
           ),
           ZoneButtonConfig(
             label: 'Tilt + Vibration',
             color: colors.primary,
             icon: Icons.motion_photos_on,
-            action: () =>
-                sl<PanelCommandService>().tiltVibration(widget.phoneNo, widget.zoneNumber),
+            action: () => sl<PanelCommandService>().tiltVibration(
+              widget.phoneNo,
+              widget.zoneNumber,
+            ),
           ),
           ZoneButtonConfig(
             label: 'Switch Mode',
             color: Colors.green,
             icon: Icons.swap_horiz,
-            action: () => sl<PanelCommandService>().switchMode(widget.phoneNo, widget.zoneNumber),
+            action: () => sl<PanelCommandService>().switchMode(
+              widget.phoneNo,
+              widget.zoneNumber,
+            ),
           ),
           ZoneButtonConfig(
             label: 'Hooter',
             color: Colors.blue,
             icon: Icons.volume_up,
-            action: () => sl<PanelCommandService>().hooterZone(widget.phoneNo, widget.zoneNumber),
+            action: () => sl<PanelCommandService>().hooterZone(
+              widget.phoneNo,
+              widget.zoneNumber,
+            ),
           ),
         ];
 
         return Scaffold(
           extendBodyBehindAppBar: true,
           appBar: AppBar(
-            title: AppBarWithSubtitle(
+            title: AppBarTitleWithSubtitle(
               title: 'Zone Settings',
               subtitle: widget.siteName,
             ),
@@ -312,14 +244,12 @@ class _ZoneSettingsState extends State<ZoneSettings> {
                     SliverGrid(
                       delegate: SliverChildBuilderDelegate((context, index) {
                         final btn = buttons[index];
-                        return _glassButton(
-                          context,
-                          btn.label,
-                          btn.icon,
-                          btn.color,
-                          btn.action,
-                          isDark,
-                          _selectedButton == btn.label,
+                        return CommandGlassButton(
+                          label: btn.label,
+                          icon: btn.icon,
+                          color: btn.color,
+                          onPressed: btn.action,
+                          expanded: true,
                         );
                       }, childCount: buttons.length),
                       gridDelegate:

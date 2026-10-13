@@ -13,6 +13,7 @@ import 'package:di_cqur/screens/settings/cubits/sim_detail_cubit.dart';
 import 'package:di_cqur/screens/settings/cubits/theme_cubit.dart';
 import 'package:di_cqur/screens/timing_and_protection/cubits/sync_time_cubit.dart';
 import 'package:di_cqur/screens/zones/cubits/zone_label_cubit.dart';
+import 'package:di_cqur/screens/command_execution/cubits/command_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:di_cqur/core/theme/app_theme.dart';
@@ -51,13 +52,18 @@ void main() async {
           value: sl<DevicesDashboardCubit>()..loadSites(),
         ),
         BlocProvider<AddDeviceCubit>(create: (_) => sl<AddDeviceCubit>()),
-        BlocProvider<DeviceSettingsCubit>(create: (_) => sl<DeviceSettingsCubit>()),
-        BlocProvider<DisabledDevicesCubit>(create: (_) => sl<DisabledDevicesCubit>()),
+        BlocProvider<DeviceSettingsCubit>(
+          create: (_) => sl<DeviceSettingsCubit>(),
+        ),
+        BlocProvider<DisabledDevicesCubit>(
+          create: (_) => sl<DisabledDevicesCubit>(),
+        ),
         BlocProvider<ControlCubit>.value(value: sl<ControlCubit>()),
         BlocProvider<ZoneCubit>.value(value: sl<ZoneCubit>()),
         BlocProvider<SyncTimeCubit>.value(value: sl<SyncTimeCubit>()),
         BlocProvider<AuditLogCubit>.value(value: sl<AuditLogCubit>()),
         BlocProvider<CommandLogCubit>.value(value: sl<CommandLogCubit>()),
+        BlocProvider<CommandCubit>.value(value: sl<CommandCubit>()),
         BlocProvider<SimDetailCubit>.value(value: sl<SimDetailCubit>()),
         BlocProvider<PanelUserCubit>.value(value: sl<PanelUserCubit>()),
         BlocProvider<ThemeCubit>.value(value: sl<ThemeCubit>()),

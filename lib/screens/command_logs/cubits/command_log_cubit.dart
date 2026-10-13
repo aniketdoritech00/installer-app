@@ -2,10 +2,9 @@ import 'dart:io';
 
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/screens/devices/repositories/devices_repo.dart';
-import 'package:di_cqur/screens/logs/repositories/create_command_log.dart';
+import 'package:di_cqur/screens/command_logs/repositories/command_log_repository.dart';
 import 'command_log_state.dart';
 import 'package:excel/excel.dart';
-import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:open_file/open_file.dart';
 import 'package:path_provider/path_provider.dart';
@@ -176,10 +175,13 @@ class CommandLogCubit extends Cubit<CommandLogState> {
         missingPhones.map((phone) async {
           try {
             final name = await SiteRepository.getDeviceNameByPhone(phone);
-            return MapEntry(phone, name ?? _unknownDevice);
+            if (name != null && name.trim().isNotEmpty) {
+              return MapEntry(phone, name.trim());
+            }
+            return MapEntry(phone, phone);
           } catch (e) {
             debugPrint('Failed to get device name for $phone: $e');
-            return MapEntry(phone, _unknownDevice);
+            return MapEntry(phone, phone);
           }
         }),
       );
@@ -188,6 +190,10 @@ class CommandLogCubit extends Cubit<CommandLogState> {
 
       for (final entry in results) {
         newCache[entry.key] = entry.value;
+        final cleaned = AppUtils.cleanPhoneNumber(entry.key);
+        if (cleaned.isNotEmpty) {
+          newCache[cleaned] = entry.value;
+        }
       }
 
       if (isClosed) return;
@@ -248,7 +254,12 @@ class CommandLogCubit extends Cubit<CommandLogState> {
       }
 
       if (query.isNotEmpty) {
-        final deviceName = deviceCache[log.phoneNo] ?? '';
+        final phone = log.phoneNo.trim();
+        final cleanedPhone = AppUtils.cleanPhoneNumber(phone);
+        final deviceName = deviceCache[phone] ??
+            deviceCache[cleanedPhone] ??
+            deviceCache[log.phoneNo] ??
+            '';
 
         final searchableText = [
           log.command,
@@ -361,9 +372,16 @@ class CommandLogCubit extends Cubit<CommandLogState> {
 
     try {
       final exportRows = logs.map((log) {
+        final phone = log.phoneNo.trim();
+        final cleanedPhone = AppUtils.cleanPhoneNumber(phone);
+        final deviceName = current.deviceNameCache[phone] ??
+            current.deviceNameCache[cleanedPhone] ??
+            current.deviceNameCache[log.phoneNo] ??
+            (log.phoneNo.isNotEmpty ? log.phoneNo : 'Panel');
+
         return <String, String>{
           'dateTime': log.sentAt,
-          'deviceName': current.deviceNameCache[log.phoneNo] ?? _unknownDevice,
+          'deviceName': deviceName,
           'phoneNumber': AppUtils.formatMobileNumber(log.phoneNo),
           'command': log.command,
           'status': log.status,

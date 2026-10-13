@@ -1,4 +1,3 @@
-
 import 'package:di_cqur/core/utils/app_exports.dart';
 
 class UpdatePasscodePage extends StatefulWidget {
@@ -11,7 +10,8 @@ class UpdatePasscodePage extends StatefulWidget {
 class _UpdatePasscodePageState extends State<UpdatePasscodePage> {
   final TextEditingController _oldPasscodeController = TextEditingController();
   final TextEditingController _newPasscodeController = TextEditingController();
-  final TextEditingController _confirmPasscodeController = TextEditingController();
+  final TextEditingController _confirmPasscodeController =
+      TextEditingController();
 
   bool _obscureOldPasscode = true;
   bool _obscureNewPasscode = true;
@@ -95,20 +95,18 @@ class _UpdatePasscodePageState extends State<UpdatePasscodePage> {
                   : Icons.visibility_outlined,
               onSuffixTap: () {
                 setState(
-                    () => _obscureConfirmPasscode = !_obscureConfirmPasscode);
+                  () => _obscureConfirmPasscode = !_obscureConfirmPasscode,
+                );
               },
               keyboardType: TextInputType.number,
             ),
             const SizedBox(height: 32),
-            SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: ElevatedButton(
-                onPressed: _isUpdating ? null : _updatePasscode,
-                child: _isUpdating
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : const Text('Save Passcode'),
-              ),
+            CommandGlassButton(
+              label: 'Save Passcode',
+              onPressed: _isUpdating ? null : _updatePasscode,
+              loading: _isUpdating,
+              expanded: true,
+              size: GlassButtonSize.medium,
             ),
           ],
         ),

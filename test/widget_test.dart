@@ -17,10 +17,10 @@ import 'package:di_cqur/domain/repositories/zone_repository.dart';
 import 'package:di_cqur/domain/repositories/panel_user_repository.dart';
 
 import 'package:di_cqur/domain/use_cases/site/get_sites_usecase.dart';
-import 'package:di_cqur/domain/use_cases/alarm/get_alarms_usecase.dart';
+import 'package:di_cqur/domain/use_cases/alarm/get_alarms_use_case.dart';
 import 'package:di_cqur/domain/use_cases/control/send_arm_command_usecase.dart';
 import 'package:di_cqur/domain/use_cases/user/get_user_usecase.dart';
-import 'package:di_cqur/domain/use_cases/zone/get_zones_usecase.dart';
+import 'package:di_cqur/domain/use_cases/zone/get_zones_use_case.dart';
 import 'package:di_cqur/domain/use_cases/panel_user/get_panel_users_usecase.dart';
 
 class FakeSiteRepository implements ISiteRepository {
@@ -126,6 +126,7 @@ class FakeControlRepository implements IControlRepository {
   @override
   Future<DeviceStatusEntity?> getDeviceStatus(String phoneNo) async => null;
 
+  @override
   Future<int> logCommand(CommandLogEntity command) async => 1;
 
   @override

@@ -1,19 +1,16 @@
-
-import 'package:di_cqur/core/services/sim_sms_service.dart';
 import 'package:di_cqur/core/preferences/control_status_prefs.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
+import 'package:di_cqur/data/models/command_log_model.dart';
+import 'package:di_cqur/data/models/device_status_model.dart';
 import 'package:di_cqur/screens/auth/repositories/user_repo.dart';
 import 'package:di_cqur/screens/command_logs/cubits/command_log_cubit.dart';
+import 'package:di_cqur/screens/control/cubits/control_command_formatter.dart';
+import 'package:di_cqur/screens/control/cubits/control_status_resolver.dart';
+import 'package:di_cqur/screens/control/cubits/control_timer_manager.dart';
 import 'package:di_cqur/screens/devices/repositories/devices_repo.dart';
 import 'package:di_cqur/screens/health/repositories/device_status_log.dart';
 import 'package:di_cqur/screens/settings/repositories/sim_details_repo.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:di_cqur/data/models/command_log_model.dart';
-import 'package:di_cqur/data/models/device_status_model.dart';
-
-import 'package:di_cqur/screens/control/cubits/control_command_formatter.dart';
-import 'package:di_cqur/screens/control/cubits/control_timer_manager.dart';
-import 'package:di_cqur/screens/control/cubits/control_status_resolver.dart';
 
 part 'controls_state.dart';
 
@@ -23,11 +20,6 @@ part 'controls_state.dart';
 ///   - ARM / DISARM flow with pending timers and failure tracking.
 ///   - Silent (hooter) toggle flow with pending timers.
 ///   - Loading status from DB / prefs and emitting [ControlState].
-///
-/// For sending **any panel SMS command**, use [PanelCommandService] instead:
-///   `dart
-///   sl<PanelCommandService>().syncTime(phoneNo, payload);
-///   `
 ///
 /// Delegates internally:
 ///   - SMS command formatting  -> [ControlCommandFormatter]
@@ -55,11 +47,11 @@ class ControlCubit extends Cubit<ControlState> {
     SiteRepository? repository,
     SimDetailRepository? simDetailRepository,
     DeviceStatusRepository? repo,
-  })  : userRepository = userRepository ?? UserRepository(),
-        repository = repository ?? SiteRepository(),
-        simDetailRepository = simDetailRepository ?? SimDetailRepository(),
-        repo = repo ?? DeviceStatusRepository(),
-        super(ControlState.initial()) {
+  }) : userRepository = userRepository ?? UserRepository(),
+       repository = repository ?? SiteRepository(),
+       simDetailRepository = simDetailRepository ?? SimDetailRepository(),
+       repo = repo ?? DeviceStatusRepository(),
+       super(ControlState.initial()) {
     _commandFormatter = ControlCommandFormatter(
       siteRepository: this.repository,
       simDetailRepository: this.simDetailRepository,
@@ -86,9 +78,9 @@ class ControlCubit extends Cubit<ControlState> {
     return sms.isGranted && phone.isGranted;
   }
 
-  /* -----------------------------------------------------------
+  /* ---------------------------------------------------------------------
       COMMAND LOGGING (kept for backward-compatibility with SMS router)
-  ------------------------------------------------------------*/
+  -----------------------------------------------------------------------*/
 
   Future<void> addCommandLogs(
     String phoneNo,
@@ -383,18 +375,19 @@ class ControlCubit extends Cubit<ControlState> {
 
     try {
       phoneNumber = phoneNo;
-      final String? sendCmd = await _commandFormatter.format(command, phoneNo);
-      debugPrint('[ControlCubit] _performArmDisarm to=$phoneNo finalCmd=$sendCmd');
-
-      if (sendCmd != null && sendCmd.trim().isNotEmpty) {
-        await SimSmsService.sendSms(
-          phoneNumber: phoneNo,
-          message: sendCmd,
-          statusListener: (status) =>
-              debugPrint('[ControlCubit] sms status => $status'),
+      if (command == 'ARM') {
+        await sl<PanelCommandService>().arm(phoneNo);
+      } else if (command == 'DISARM') {
+        await sl<PanelCommandService>().disarm(phoneNo);
+      } else if (command.startsWith('SILENT')) {
+        await sl<PanelCommandService>().silentMode(
+          phoneNo,
+          command.contains('1'),
         );
-        await addCommandLogs(phoneNo, command, 'Send', 1);
+      } else {
+        await sl<PanelCommandService>().alertMessage(phoneNo, command);
       }
+      await addCommandLogs(phoneNo, command, 'Send', 1);
 
       emit(state.copyWith(isLoading: false, status: 'Pending'));
     } catch (e) {

@@ -1,11 +1,17 @@
 import 'package:di_cqur/core/preferences/passcode_prefs.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
+import 'package:di_cqur/data/models/settings_model/panel_user_model.dart';
 import 'package:di_cqur/data/models/settings_model/zone_master_model.dart';
 import 'package:di_cqur/screens/control/cubits/controls_cubit.dart';
 import 'package:di_cqur/screens/devices/repositories/devices_repo.dart';
+import 'package:di_cqur/screens/panel_users/cubits/panel_user_setting_cubit.dart';
+import 'package:di_cqur/screens/panel_users/repositories/panel_user_repository.dart';
+import 'package:di_cqur/screens/panel_users/services/panel_user_update_service.dart';
 import 'package:di_cqur/screens/timing_and_protection/cubits/sync_time_cubit.dart';
 import 'package:di_cqur/screens/zones/cubits/zone_label_cubit.dart';
 import 'package:di_cqur/screens/zones/repositories/zone_label_repo.dart';
+import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class PasscodeUpdate {
   Future<void> updatePasscode(String body, String phone) async {
@@ -192,30 +198,65 @@ class ConfigurationUpdate {
         return;
       }
 
+      final msgIndices = <int>{
+        ...wiredIndexMap.keys,
+        ...rfIndexMap.keys,
+      }.toList()..sort();
+
+      final upperBody = body.toUpperCase();
+      final bool isFullSync =
+          upperBody.contains("WIRED:") ||
+          upperBody.contains("RF:") ||
+          msgIndices.length > 1;
+
       final existingZones = await ZoneService().getZonesBySiteId(site.id!);
       final Map<int, ZoneMasterModel> existingMap = {
         for (final z in existingZones)
           if (z.zoneIndex != null) z.zoneIndex!: z,
       };
 
-      final allIndices = <int>{
-        ...existingMap.keys,
-        ...wiredIndexMap.keys,
-        ...rfIndexMap.keys,
-      }.toList()..sort();
+      // When message contains zones, strictly restrict to message count!
+      // "jitne msg me mile utne hi count me rahenge"
+      final List<int> targetIndices;
+      if (isFullSync) {
+        targetIndices = msgIndices;
+      } else {
+        targetIndices = <int>{...existingMap.keys, ...msgIndices}.toList()
+          ..sort();
+      }
 
       final List<ZoneMasterModel> zonesToUpdate = [];
 
-      for (final zoneIndex in allIndices) {
-        final existing = existingMap[zoneIndex];
-        final wiredLabel = wiredIndexMap[zoneIndex] ?? existing?.zoneLabel;
-        final rfLabel = rfIndexMap[zoneIndex] ?? existing?.zoneRfLabel;
+      for (final zoneIndex in targetIndices) {
+        final wiredLabel = wiredIndexMap[zoneIndex];
+        final rfLabel = rfIndexMap[zoneIndex];
+
+        // 1. Check if existing zone at this index exists
+        ZoneMasterModel? matchedExisting = existingMap[zoneIndex];
+
+        // 2. If not matched by index, check if an existing zone has a matching label
+        if (matchedExisting == null &&
+            wiredLabel != null &&
+            wiredLabel.trim().isNotEmpty) {
+          final target = wiredLabel.trim().toLowerCase();
+          for (final ez in existingMap.values) {
+            final elabel = (ez.zoneLabel ?? '').trim().toLowerCase();
+            final ename = (ez.zoneName ?? '').trim().toLowerCase();
+            if ((elabel.isNotEmpty && elabel == target) ||
+                (ename.isNotEmpty && ename == target)) {
+              matchedExisting = ez;
+              break;
+            }
+          }
+        }
 
         final displayName = (wiredLabel != null && wiredLabel.isNotEmpty)
             ? wiredLabel
-            : (existing?.zoneName ?? "Zone $zoneIndex");
+            : (matchedExisting?.zoneLabel?.isNotEmpty == true
+                  ? matchedExisting!.zoneLabel!
+                  : (matchedExisting?.zoneName ?? "Zone $zoneIndex"));
 
-        if (existing == null) {
+        if (matchedExisting == null) {
           zonesToUpdate.add(
             ZoneMasterModel(
               siteId: site.id!,
@@ -230,10 +271,11 @@ class ConfigurationUpdate {
           );
         } else {
           zonesToUpdate.add(
-            existing.copyWith(
+            matchedExisting.copyWith(
+              zoneIndex: zoneIndex,
               zoneName: displayName,
-              zoneLabel: wiredLabel ?? existing.zoneLabel,
-              zoneRfLabel: rfLabel ?? existing.zoneRfLabel,
+              zoneLabel: wiredLabel ?? matchedExisting.zoneLabel,
+              zoneRfLabel: rfLabel ?? matchedExisting.zoneRfLabel,
             ),
           );
         }
@@ -246,10 +288,19 @@ class ConfigurationUpdate {
         );
 
         if (site.id != null) {
-          await SiteRepository().updateZoneCount(
-            site.id!,
-            zonesToUpdate.length.toString(),
-          );
+          if (isFullSync) {
+            // Delete any extra zones in DB that were NOT in the message!
+            await ZoneService().deleteZonesNotInIndices(
+              site.id!,
+              targetIndices,
+            );
+
+            await SiteRepository().updateZoneCount(
+              site.id!,
+              zonesToUpdate.length.toString(),
+            );
+          }
+
           await AppPreferences.put(
             "lastZoneSyncTime_${site.id}",
             DateTime.now().toIso8601String(),
@@ -257,7 +308,7 @@ class ConfigurationUpdate {
         }
 
         if (zoneCubit != null && site.id != null) {
-          await zoneCubit.loadZones(site.id!);
+          await zoneCubit.loadZones(site.id!, isFromSms: true);
         }
 
         await _handleSyncSuccess(phone, ConfigType.dialSettings, syncTimeCubit);
@@ -290,7 +341,34 @@ class ConfigurationUpdate {
     SyncTimeCubit? syncTimeCubit,
   }) async {
     try {
-      debugPrint("Called inside updateRetryTime by $phone");
+      debugPrint("Called inside updateRetryTime by $phone. Body: $body");
+      final lines = body.split(RegExp(r'[\n\r]+'));
+      int? parsedDialCount;
+      int? parsedRetryCount;
+
+      for (var line in lines) {
+        final upperLine = line.trim().toUpperCase();
+        if (upperLine.startsWith("DIAL COUNT:")) {
+          final valStr = line.substring("DIAL COUNT:".length).trim();
+          parsedDialCount = int.tryParse(valStr);
+        } else if (upperLine.startsWith("RETRY COUNT:")) {
+          final valStr = line.substring("RETRY COUNT:".length).trim();
+          parsedRetryCount = int.tryParse(valStr);
+        }
+      }
+
+      final sender = AppPreferences.normalizePhone(phone);
+      final prefs = await SharedPreferences.getInstance();
+
+      if (parsedDialCount != null) {
+        await prefs.setInt('dial_count_$sender', parsedDialCount);
+        debugPrint("Saved dial count: $parsedDialCount for $sender");
+      }
+      if (parsedRetryCount != null) {
+        await prefs.setInt('retry_count_$sender', parsedRetryCount);
+        debugPrint("Saved retry count: $parsedRetryCount for $sender");
+      }
+
       await _handleSyncSuccess(phone, ConfigType.dialSettings, syncTimeCubit);
     } catch (e) {
       debugPrint("updateRetryTime Error => $e");
@@ -401,6 +479,58 @@ class ConfigurationUpdate {
       await _handleSyncSuccess(phone, ConfigType.protectionMode, syncTimeCubit);
     } catch (e) {
       debugPrint("updateProtectionMode Error => $e");
+    }
+  }
+
+  Future<void> updateUsp(
+    String body,
+    String phone, {
+    PanelUserCubit? panelUserCubit,
+  }) async {
+    try {
+      debugPrint(
+        "🔄 [ConfigurationUpdate] Called inside updateUsp by $phone with body: $body",
+      );
+      final sender = AppUtils.cleanPhoneNumber(phone);
+      final rawPending = await AppPreferences.getPendingAdminUser(sender);
+      if (rawPending != null && rawPending.isNotEmpty) {
+        final Map<String, dynamic> data = jsonDecode(rawPending);
+        final String name = data['name'] ?? '';
+        final String mobileNumber = data['phone'] ?? '';
+        final bool enable = data['enable'] == true;
+
+        final repo = PanelUserRepository();
+        final adminUser = PanelUserModel(
+          panelCode: 9,
+          panelSimNumber: sender,
+          name: name,
+          phoneNo: mobileNumber,
+          userType: enable ? 'ADMIN' : 'DISABLE',
+          userTypeIndex: enable ? 1 : 0,
+          receiverGroup: '6',
+          createdAt: DateTime.now().toIso8601String(),
+        );
+
+        await repo.insertUser(adminUser);
+        await AppPreferences.clearPendingAdminUser(sender);
+
+        debugPrint("✅ Admin user persisted to DB for $sender (enable=$enable)");
+
+        if (panelUserCubit != null) {
+          await panelUserCubit.loadUsers(sender);
+        }
+        PanelUserUpdateService().notifyUserUpdated(
+          userIndex: 9,
+          updatedTime: DateFormat('hh:mm:ss a').format(DateTime.now()),
+          simNumber: sender,
+        );
+      } else {
+        debugPrint(
+          "ℹ️ [ConfigurationUpdate] No pending admin user found for $sender",
+        );
+      }
+    } catch (e, stackTrace) {
+      debugPrint("updateUsp Error => $e\n$stackTrace");
     }
   }
 }

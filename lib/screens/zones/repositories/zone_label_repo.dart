@@ -15,6 +15,9 @@ class ZoneService {
     debugPrint("insertAllZones START");
     debugPrint("siteId: $siteId, zoneCount: $zoneCount");
 
+    // Clean up any zones beyond the new zone count
+    await deleteZonesBeyondIndex(siteId, zoneCount);
+
     final batch = db.batch();
 
     try {
@@ -47,6 +50,44 @@ class ZoneService {
       debugPrint("ERROR in insertAllZones");
       debugPrint("Error: $e");
       debugPrint("Stack: $stack");
+    }
+  }
+
+  Future<int> deleteZonesBeyondIndex(int siteId, int maxIndex) async {
+    try {
+      final db = await AppDatabase.instance.database;
+      final count = await db.delete(
+        tableName,
+        where: 'site_id = ? AND zone_index > ?',
+        whereArgs: [siteId, maxIndex],
+      );
+      if (count > 0) {
+        debugPrint("🗑️ [ZoneService] Deleted $count excess zones beyond index $maxIndex for site $siteId");
+      }
+      return count;
+    } catch (e) {
+      debugPrint("❌ [ZoneService] Error deleting zones beyond index $maxIndex: $e");
+      return 0;
+    }
+  }
+
+  Future<int> deleteZonesNotInIndices(int siteId, List<int> validIndices) async {
+    if (validIndices.isEmpty) return 0;
+    try {
+      final db = await AppDatabase.instance.database;
+      final placeholders = List.filled(validIndices.length, '?').join(',');
+      final count = await db.delete(
+        tableName,
+        where: 'site_id = ? AND zone_index NOT IN ($placeholders)',
+        whereArgs: [siteId, ...validIndices],
+      );
+      if (count > 0) {
+        debugPrint("🗑️ [ZoneService] Deleted $count excess zones not in $validIndices for site $siteId");
+      }
+      return count;
+    } catch (e) {
+      debugPrint("❌ [ZoneService] Error deleting zones not in indices: $e");
+      return 0;
     }
   }
 

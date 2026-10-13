@@ -47,7 +47,7 @@ class _SmsProtocolUpdatePageState extends State<SmsProtocolUpdatePage> {
         child: Column(
           children: [
             DropdownButtonFormField<String>(
-              value: selectedSmsCode,
+              initialValue: selectedSmsCode,
               hint: const Text('Select Protocol Event'),
               decoration: const InputDecoration(border: OutlineInputBorder()),
               items: smsData.keys.map((code) {

@@ -16,14 +16,20 @@ class DialCountCubit extends Cubit<DialCountState> {
     try {
       await AppPreferences.reload();
       final prefs = await SharedPreferences.getInstance();
-      final savedDialCount = prefs.getInt('dial_count_$simNumber') ?? 2;
-      final savedRetryCount = prefs.getInt('retry_count_$simNumber') ?? 5;
+      final normSim = AppPreferences.normalizePhone(simNumber);
+      final hasDial = prefs.containsKey('dial_count_$normSim');
+      final hasRetry = prefs.containsKey('retry_count_$normSim');
+      final hasData = hasDial && hasRetry;
+      
+      final savedDialCount = prefs.getInt('dial_count_$normSim') ?? 2;
+      final savedRetryCount = prefs.getInt('retry_count_$normSim') ?? 5;
 
       emit(
         state.copyWith(
           dialCount: savedDialCount.clamp(0, 9),
           retryCount: savedRetryCount.clamp(0, 9),
           isLoading: false,
+          hasData: hasData,
         ),
       );
     } catch (e) {
@@ -86,9 +92,10 @@ class DialCountCubit extends Cubit<DialCountState> {
         '${state.dialCount},${state.retryCount}',
       );
 
+      final normSim = AppPreferences.normalizePhone(simNumber);
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setInt('dial_count_$simNumber', state.dialCount);
-      await prefs.setInt('retry_count_$simNumber', state.retryCount);
+      await prefs.setInt('dial_count_$normSim', state.dialCount);
+      await prefs.setInt('retry_count_$normSim', state.retryCount);
 
       emit(
         state.copyWith(
@@ -101,6 +108,40 @@ class DialCountCubit extends Cubit<DialCountState> {
         state.copyWith(
           isSaving: false,
           errorMessage: "Failed to send dial command: $e",
+        ),
+      );
+    }
+  }
+
+  Future<void> testRetry({
+    required String simNumber,
+    required PanelCommandService panelCommandService,
+    required SyncTimeCubit syncTimeCubit,
+  }) async {
+    emit(
+      state.copyWith(isSaving: true, errorMessage: null, successMessage: null),
+    );
+
+    try {
+      syncTimeCubit.startSync(simNumber, ConfigType.dialSettings);
+
+      final cmd = await panelCommandService.testRetry(simNumber);
+      if (cmd == null) {
+        syncTimeCubit.resetStatus(simNumber, ConfigType.dialSettings);
+        throw Exception("Command is already in progress or site not found.");
+      }
+
+      emit(
+        state.copyWith(
+          isSaving: false,
+          successMessage: "Test retry command sent to panel",
+        ),
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isSaving: false,
+          errorMessage: "Failed to send test retry command: $e",
         ),
       );
     }

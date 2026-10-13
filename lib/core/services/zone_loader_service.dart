@@ -25,17 +25,6 @@ class ZoneLoaderService {
       }
       debugPrint("Zone Count: $zoneCount");
 
-      /// Generate Default Zones
-      final generatedZones = List.generate(
-        zoneCount,
-        (index) => ZoneMasterModel(
-          siteId: siteId,
-          zoneIndex: index + 1,
-          zoneName: "Zone ${index + 1}",
-          zoneLabel: null,
-          isActive: true,
-        ),
-      );
 
       /// Fetch Zones from DB
       final zonesFromDb = await ZoneService().getAllZonesBySiteId(siteId);
@@ -47,15 +36,15 @@ class ZoneLoaderService {
           if (z.zoneIndex != null) z.zoneIndex!: z,
       };
 
-      /// Merge Generated + DB Data (include any additional zones found in DB)
-      final allIndices = <int>{
-        ...generatedZones.map((z) => z.zoneIndex ?? 0),
-        ...zoneMapFromDb.keys,
-      }.where((i) => i > 0).toList()..sort();
+      // Clean up any excess rows in DB if DB has more than zoneCount
+      if (zonesFromDb.any((z) => (z.zoneIndex ?? 0) > zoneCount)) {
+        await ZoneService().deleteZonesBeyondIndex(siteId, zoneCount);
+      }
 
-      final finalZones = allIndices.map((index) {
+      /// Strictly return exactly zoneCount zones (1..zoneCount)
+      final finalZones = List.generate(zoneCount, (i) {
+        final index = i + 1;
         final dbZone = zoneMapFromDb[index];
-        final genZone = index <= generatedZones.length ? generatedZones[index - 1] : null;
 
         return ZoneMasterModel(
           id: dbZone?.id,
@@ -63,14 +52,14 @@ class ZoneLoaderService {
           zoneIndex: index,
           zoneName: (dbZone?.zoneLabel?.isNotEmpty ?? false)
               ? dbZone!.zoneLabel
-              : (dbZone?.zoneName ?? genZone?.zoneName ?? "Zone $index"),
+              : (dbZone?.zoneName ?? "Zone $index"),
           zoneLabel: dbZone?.zoneLabel,
           zoneRfLabel: dbZone?.zoneRfLabel,
           zoneMessage: dbZone?.zoneMessage,
           isActive: dbZone?.isActive ?? true,
           isRfActive: dbZone?.isRfActive ?? true,
         );
-      }).toList();
+      });
 
       debugPrint("Final Zones Ready: ${finalZones.length}");
       return finalZones;

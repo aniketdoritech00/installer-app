@@ -1,17 +1,62 @@
 part of 'health_details_cubit.dart';
 
-abstract class HealthDetailsState {}
+class HealthDetailsState extends Equatable {
+  final DeviceStatus? device;
+  final int? siteId;
+  final bool isHealthLoading;
+  final int remainingHealthSeconds;
+  final bool isZoneLoading;
+  final int remainingZoneSeconds;
+  final String? actionSuccess;
+  final String? actionError;
 
-class HealthDetailsInitial extends HealthDetailsState {}
+  const HealthDetailsState({
+    this.device,
+    this.siteId,
+    this.isHealthLoading = false,
+    this.remainingHealthSeconds = 0,
+    this.isZoneLoading = false,
+    this.remainingZoneSeconds = 0,
+    this.actionSuccess,
+    this.actionError,
+  });
 
-class HealthDetailsLoading extends HealthDetailsState {}
+  HealthDetailsState copyWith({
+    DeviceStatus? device,
+    int? siteId,
+    bool? isHealthLoading,
+    int? remainingHealthSeconds,
+    bool? isZoneLoading,
+    int? remainingZoneSeconds,
+    String? actionSuccess,
+    String? actionError,
+    bool clearSuccess = false,
+    bool clearError = false,
+  }) {
+    return HealthDetailsState(
+      device: device ?? this.device,
+      siteId: siteId ?? this.siteId,
+      isHealthLoading: isHealthLoading ?? this.isHealthLoading,
+      remainingHealthSeconds:
+          remainingHealthSeconds ?? this.remainingHealthSeconds,
+      isZoneLoading: isZoneLoading ?? this.isZoneLoading,
+      remainingZoneSeconds:
+          remainingZoneSeconds ?? this.remainingZoneSeconds,
+      actionSuccess:
+          clearSuccess ? null : (actionSuccess ?? this.actionSuccess),
+      actionError: clearError ? null : (actionError ?? this.actionError),
+    );
+  }
 
-class HealthDetailsLoaded extends HealthDetailsState {
-  final DeviceStatus device;
-  HealthDetailsLoaded(this.device);
-}
-
-class HealthDetailsError extends HealthDetailsState {
-  final String message;
-  HealthDetailsError(this.message);
+  @override
+  List<Object?> get props => [
+        device,
+        siteId,
+        isHealthLoading,
+        remainingHealthSeconds,
+        isZoneLoading,
+        remainingZoneSeconds,
+        actionSuccess,
+        actionError,
+      ];
 }

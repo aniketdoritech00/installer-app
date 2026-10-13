@@ -1,6 +1,6 @@
 import 'package:di_cqur/core/utils/app_exports.dart';
 
-/// Manages the 90-second Arm/Disarm and Silent-Mode pending timers,
+/// Manages the dynamic Arm/Disarm and Silent-Mode pending timers,
 /// including their SharedPreferences persistence keys.
 ///
 /// Call [dispose] when the owning Cubit is closed.
@@ -10,16 +10,17 @@ class ControlTimerManager {
 
   // ─── Arm / Disarm ────────────────────────────────────────────────────────────
 
-  /// Starts (or restarts) the Arm/Disarm 90-second countdown.
+  /// Starts (or restarts) the Arm/Disarm dynamic countdown timer.
   /// [onTimeout] is invoked when the timer fires.
   void startArmDisarmTimer(
     String phoneNo,
     void Function(String phoneNo) onTimeout, {
-    int seconds = 90,
+    int? seconds,
   }) {
+    final timeoutSeconds = seconds ?? AppConstants.getTotalTimeoutSeconds();
     _armDisarmTimer?.cancel();
     _armDisarmTimer = Timer(
-      Duration(seconds: seconds),
+      Duration(seconds: timeoutSeconds),
       () => onTimeout(phoneNo),
     );
   }
@@ -44,15 +45,16 @@ class ControlTimerManager {
 
   // ─── Silent Mode ─────────────────────────────────────────────────────────────
 
-  /// Starts (or restarts) the Silent Mode 90-second countdown.
+  /// Starts (or restarts) the Silent Mode dynamic countdown timer.
   void startSilentTimer(
     String phoneNo,
     void Function(String phoneNo) onTimeout, {
-    int seconds = 90,
+    int? seconds,
   }) {
+    final timeoutSeconds = seconds ?? AppConstants.getTotalTimeoutSeconds();
     _silentTimer?.cancel();
     _silentTimer = Timer(
-      Duration(seconds: seconds),
+      Duration(seconds: timeoutSeconds),
       () => onTimeout(phoneNo),
     );
   }
@@ -92,7 +94,8 @@ class ControlTimerManager {
     );
     final int elapsed =
         (DateTime.now().millisecondsSinceEpoch - startTime) ~/ 1000;
-    return elapsed < 90 ? 90 - elapsed : null;
+    final int totalTimeout = AppConstants.getTotalTimeoutSeconds();
+    return elapsed < totalTimeout ? totalTimeout - elapsed : null;
   }
 
   /// Returns remaining seconds for a Silent timer that was persisted
@@ -110,7 +113,8 @@ class ControlTimerManager {
     );
     final int elapsed =
         (DateTime.now().millisecondsSinceEpoch - startTime) ~/ 1000;
-    return elapsed < 90 ? 90 - elapsed : null;
+    final int totalTimeout = AppConstants.getTotalTimeoutSeconds();
+    return elapsed < totalTimeout ? totalTimeout - elapsed : null;
   }
 
   void dispose() {

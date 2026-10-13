@@ -9,7 +9,6 @@ import 'package:di_cqur/screens/devices/add_device/cubits/add_device_cubit.dart'
 import 'package:di_cqur/screens/devices/add_device/widgets/add_device_header_banner.dart';
 import 'package:di_cqur/screens/devices/add_device/widgets/add_device_loading_overlay.dart';
 import 'package:di_cqur/screens/devices/add_device/widgets/add_device_section_card.dart';
-import 'package:di_cqur/screens/devices/add_device/widgets/add_device_text_input.dart';
 import 'package:di_cqur/screens/timing_and_protection/cubits/sync_time_cubit.dart';
 
 class AddDeviceForm extends StatefulWidget {
@@ -124,26 +123,32 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
                             title: 'Device Information',
                             subtitle: 'Primary details of your security panel',
                             children: [
-                              AddDeviceTextInput(
+                              AppFormField(
                                 label: 'Site Name',
                                 controller: cubit.siteNameController,
                                 hintText: 'Enter site name',
                                 prefixIcon: Icons.domain_rounded,
+                                margin: const EdgeInsets.only(bottom: 16),
+                                borderRadius: 14,
                                 inputFormatters:
                                     FormValidators.textNumberFormatter,
                                 validator: FormValidators.requiredField(
                                   'Site Name',
                                 ),
                               ),
-                              AddDeviceTextInput(
+                              AppFormField(
                                 label: 'Address',
                                 controller: cubit.addressController,
                                 hintText: 'Enter full address',
                                 prefixIcon: Icons.place_outlined,
+                                margin: const EdgeInsets.only(bottom: 16),
+                                borderRadius: 14,
                               ),
                               AppDropdownInput<PanelTypeInfo>(
                                 label: 'Panel Type',
-                                value: (deviceState.selectedPanelType?.label == "Select Device Type" ||
+                                value:
+                                    (deviceState.selectedPanelType?.label ==
+                                            "Select Device Type" ||
                                         deviceState.selectedPanelType == null)
                                     ? null
                                     : deviceState.selectedPanelType,
@@ -164,7 +169,7 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
                                         width: 22,
                                         height: 22,
                                       ),
-                                      const SizedBox(width: 10),
+                                      10.horizontalSpace,
                                       Text(
                                         item.label,
                                         style: const TextStyle(
@@ -176,12 +181,14 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
                                   );
                                 },
                               ),
-                              AddDeviceTextInput(
+                              AppFormField(
                                 label: 'SIM Number',
                                 controller: cubit.simNumberController,
                                 hintText: 'e.g. +91 9876543210',
                                 prefixIcon: Icons.phone_android_rounded,
                                 keyboardType: TextInputType.phone,
+                                margin: const EdgeInsets.only(bottom: 16),
+                                borderRadius: 14,
                                 inputFormatters:
                                     AppInputFormatters.mobileFormatter,
                                 validator: FormValidators.validateMobile,
@@ -207,7 +214,7 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
                                 ),
                             ],
                           ),
-                          const SizedBox(height: 18),
+                          18.verticalSpace,
                           AddDeviceSectionCard(
                             icon: Icons.shield_outlined,
                             badgeColor: Colors.amber.shade800,
@@ -236,23 +243,47 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
                                   ),
                                 ),
                               ),
-                              AddDeviceTextInput(
+                              AppFormField(
                                 label: 'Panel User ID',
                                 controller: cubit.panelUserId,
-                                hintText: 'Enter User ID',
+                                hintText: AddDeviceCubit.isGsmPanel(
+                                          deviceState.selectedPanelType?.label ??
+                                              widget.initialPanelType,
+                                        )
+                                    ? 'Enter 1-digit User ID'
+                                    : 'Enter 2-digit User ID',
                                 prefixIcon: Icons.badge_outlined,
                                 keyboardType: TextInputType.number,
-                                maxLength: AppSingleton.isFireGuard ? 1 : null,
-                                inputFormatters: AppInputFormatters.panelUserId,
+                                maxLength: AddDeviceCubit.isGsmPanel(
+                                  deviceState.selectedPanelType?.label ??
+                                      widget.initialPanelType,
+                                )
+                                    ? 1
+                                    : 2,
+                                margin: const EdgeInsets.only(bottom: 16),
+                                borderRadius: 14,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                  LengthLimitingTextInputFormatter(
+                                    AddDeviceCubit.isGsmPanel(
+                                      deviceState.selectedPanelType?.label ??
+                                          widget.initialPanelType,
+                                    )
+                                        ? 1
+                                        : 2,
+                                  ),
+                                ],
                                 validator: FormValidators.validatePanelUserId,
                               ),
-                              AddDeviceTextInput(
+                              AppFormField(
                                 label: 'Panel PIN',
                                 controller: cubit.panelPinController,
                                 hintText: 'Enter 4-digit Passcode/PIN',
                                 prefixIcon: Icons.pin_rounded,
                                 keyboardType: TextInputType.number,
                                 obscureText: deviceState.isPinObscured,
+                                margin: const EdgeInsets.only(bottom: 16),
+                                borderRadius: 14,
                                 suffixIcon: IconButton(
                                   icon: Icon(
                                     deviceState.isPinObscured
@@ -274,7 +305,7 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 18),
+                          18.verticalSpace,
                           AddDeviceSectionCard(
                             icon: Icons.location_on_outlined,
                             badgeColor: Colors.teal,
@@ -284,11 +315,13 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
                               Row(
                                 children: [
                                   Expanded(
-                                    child: AddDeviceTextInput(
+                                    child: AppFormField(
                                       label: 'Latitude',
                                       controller: cubit.latCtrl,
                                       hintText: '00.0000',
                                       prefixIcon: Icons.my_location_rounded,
+                                      margin: const EdgeInsets.only(bottom: 16),
+                                      borderRadius: 14,
                                       keyboardType:
                                           const TextInputType.numberWithOptions(
                                             decimal: true,
@@ -311,13 +344,15 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
                                       },
                                     ),
                                   ),
-                                  const SizedBox(width: 12),
+                                  12.horizontalSpace,
                                   Expanded(
-                                    child: AddDeviceTextInput(
+                                    child: AppFormField(
                                       label: 'Longitude',
                                       controller: cubit.langCtrl,
                                       hintText: '00.0000',
                                       prefixIcon: Icons.explore_outlined,
+                                      margin: const EdgeInsets.only(bottom: 16),
+                                      borderRadius: 14,
                                       keyboardType:
                                           const TextInputType.numberWithOptions(
                                             decimal: true,
@@ -345,7 +380,7 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 28),
+                          28.verticalSpace,
                           _buildActionButtons(
                             context,
                             scheme,
@@ -415,6 +450,12 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
 
   void _handleSave(BuildContext context, AddDeviceCubit cubit) {
     FocusScope.of(context).unfocus();
+    final panelType =
+        cubit.state.selectedPanelType?.label ?? widget.initialPanelType;
+    cubit.panelUserId.text = AddDeviceCubit.formatUserId(
+      cubit.panelUserId.text,
+      panelType,
+    );
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }

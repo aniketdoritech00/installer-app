@@ -1,4 +1,3 @@
-import 'package:bloc/bloc.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/data/models/settings_model/sync_log_model.dart';
 import 'package:di_cqur/screens/timing_and_protection/repositories/sync_repo.dart';

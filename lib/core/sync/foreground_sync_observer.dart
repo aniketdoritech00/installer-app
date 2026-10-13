@@ -36,7 +36,7 @@ class ForegroundSyncObserver with WidgetsBindingObserver {
       await AppPreferences.reload();
 
       // 1. Refresh Device Cards / Dashboard
-      sl<DeviceStatusCubit>().loadAll();
+      sl<DeviceStatusCubit>().loadAll(silent: true);
 
       // 2. Refresh Alarm History (pulls killed-state persisted alerts)
       sl<AlarmCubit>().loadAlerts();
@@ -57,7 +57,7 @@ class ForegroundSyncObserver with WidgetsBindingObserver {
       if (zoneCubit.state is ZoneLoaded) {
         final siteId = (zoneCubit.state as ZoneLoaded).siteId;
         if (siteId != null) {
-          zoneCubit.loadZones(siteId);
+          zoneCubit.loadZones(siteId, silent: true);
         }
       }
 

@@ -226,14 +226,14 @@ class _CustomImageZoomState extends State<CustomImageZoom> {
       return Image.file(
         widget.file!,
         fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) => _errorPlaceholder(),
+        errorBuilder: (_, _, _) => _errorPlaceholder(),
       );
     }
     if (widget.imageProvider != null) {
       return Image(
         image: widget.imageProvider!,
         fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) => _errorPlaceholder(),
+        errorBuilder: (_, _, _) => _errorPlaceholder(),
       );
     }
 
@@ -243,7 +243,7 @@ class _CustomImageZoomState extends State<CustomImageZoom> {
       return Image.file(
         File(url),
         fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) => _errorPlaceholder(),
+        errorBuilder: (_, _, _) => _errorPlaceholder(),
       );
     }
     if (url.startsWith('http://') || url.startsWith('https://')) {
@@ -267,28 +267,28 @@ class _CustomImageZoomState extends State<CustomImageZoom> {
             ),
           );
         },
-        errorBuilder: (_, __, ___) => _errorPlaceholder(),
+        errorBuilder: (_, _, _) => _errorPlaceholder(),
       );
     }
     if (url.startsWith('assets')) {
       return Image.asset(
         url,
         fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) => _errorPlaceholder(),
+        errorBuilder: (_, _, _) => _errorPlaceholder(),
       );
     }
     if (url.startsWith('/') || url.contains(':\\')) {
       return Image.file(
         File(url),
         fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) => _errorPlaceholder(),
+        errorBuilder: (_, _, _) => _errorPlaceholder(),
       );
     }
     try {
       return Image.memory(
         const Base64Decoder().convert(url),
         fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) => _errorPlaceholder(),
+        errorBuilder: (_, _, _) => _errorPlaceholder(),
       );
     } catch (e) {
       debugPrint("ImageZoomView: could not decode base64 image: $e");
@@ -372,8 +372,8 @@ class _CustomImageZoomState extends State<CustomImageZoom> {
                 return Transform(
                   alignment: Alignment.center,
                   transform: Matrix4.identity()
-                    ..translate(_offset.dx, _offset.dy)
-                    ..scale(_scale)
+                    ..translateByDouble(_offset.dx, _offset.dy, 0.0, 1.0)
+                    ..scaleByDouble(_scale, _scale, 1.0, 1.0)
                     ..rotateZ(animatedRotation),
                   child: child,
                 );

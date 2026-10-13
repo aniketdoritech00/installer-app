@@ -1,5 +1,4 @@
-import 'dart:async';
-import 'dart:convert';
+import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AppPreferences {
@@ -42,8 +41,6 @@ class AppPreferences {
     }
   }
 
-  // ---------------- GET (SAFE) ----------------
-
   static Future<dynamic> get(String key, dynamic defaultValue) async {
     final pref = _instance;
 
@@ -82,14 +79,43 @@ class AppPreferences {
   static Future<void> setSelectedSim(int subId) async {
     _cachedSubId = subId;
     await put(_selectedSimSubId, subId);
+    debugPrint('[AppPreferences] setSelectedSim saved subId => $subId');
   }
 
   /// Returns the persisted SIM subscription ID, or null if none is selected.
   static Future<int?> getSelectedSubId() async {
-    if (_cachedSubId != null) return _cachedSubId;
-    final val = _instance.getInt(_selectedSimSubId);
-    _cachedSubId = val;
-    return _cachedSubId;
+    if (_cachedSubId != null && _cachedSubId! > 0) return _cachedSubId;
+
+    final dynamic val = _instance.get(_selectedSimSubId);
+    if (val is int && val > 0) {
+      _cachedSubId = val;
+      return val;
+    }
+    if (val is String) {
+      final parsed = int.tryParse(val);
+      if (parsed != null && parsed > 0) {
+        _cachedSubId = parsed;
+        return parsed;
+      }
+    }
+
+    // Fallback to SQLite sim_detail table
+    try {
+      final db = await AppDatabase.instance.database;
+      final res = await db.query('sim_detail', limit: 1);
+      if (res.isNotEmpty) {
+        final subId = res.first['subscription_id'] as int?;
+        if (subId != null && subId > 0) {
+          _cachedSubId = subId;
+          await put(_selectedSimSubId, subId);
+          return subId;
+        }
+      }
+    } catch (e) {
+      debugPrint('[AppPreferences] getSelectedSubId DB fallback error: $e');
+    }
+
+    return null;
   }
 
   static Future<void> clear() async {
@@ -215,6 +241,18 @@ class AppPreferences {
 
   static Future<String?> getPendingPasscode(String phone) async {
     return await get('pending_passcode_$phone', '');
+  }
+
+  static Future<void> setPendingAdminUser(String phone, String json) async {
+    await put('pending_admin_user_$phone', json);
+  }
+
+  static Future<String?> getPendingAdminUser(String phone) async {
+    return await get('pending_admin_user_$phone', '');
+  }
+
+  static Future<void> clearPendingAdminUser(String phone) async {
+    await remove('pending_admin_user_$phone');
   }
 }
 

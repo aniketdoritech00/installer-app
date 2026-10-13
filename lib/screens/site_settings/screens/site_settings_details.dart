@@ -1,5 +1,8 @@
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/data/models/create_site_model.dart';
+import 'package:di_cqur/domain/entities/command_status.dart';
+import 'package:di_cqur/screens/command_execution/cubits/command_cubit.dart';
+import 'package:di_cqur/screens/command_execution/cubits/command_state.dart';
 import 'package:di_cqur/screens/control/cubits/controls_cubit.dart';
 import 'package:di_cqur/screens/site_settings/site_settings_presentation.dart';
 
@@ -122,61 +125,76 @@ class __SiteSettingsDetailsBodyState extends State<_SiteSettingsDetailsBody>
     ColorScheme colors,
     SiteMasterModel site,
   ) {
-    return BlocBuilder<ControlCubit, ControlState>(
-      builder: (context, state) {
-        final cleanedIncoming = AppPreferences.normalizePhone(
-          state.lastUpdatedPhone ?? '',
-        );
-        final cleanedCurrent = AppPreferences.normalizePhone(site.simNumber);
+    return BlocBuilder<CommandCubit, CommandState>(
+      builder: (context, commandState) {
+        final activeCommand = commandState.activeCommand;
+        final bool isCommandActive =
+            commandState.isLoading ||
+            (activeCommand != null &&
+                (activeCommand.status == CommandStatus.waiting ||
+                    activeCommand.status == CommandStatus.queued));
 
-        final isForCurrentSite = cleanedIncoming == cleanedCurrent;
-        final isSilent = isForCurrentSite ? state.isHooterOn : false;
-        final isLoading = isForCurrentSite && state.isSilentLoading;
+        return BlocBuilder<ControlCubit, ControlState>(
+          builder: (context, state) {
+            final cleanedIncoming = AppPreferences.normalizePhone(
+              state.lastUpdatedPhone ?? '',
+            );
+            final cleanedCurrent = AppPreferences.normalizePhone(site.simNumber);
 
-        return Container(
-          margin: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: colors.outlineVariant.commonOpacity(0.55),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: colors.shadow.commonOpacity(0.04),
-                blurRadius: 16,
-                offset: const Offset(0, 5),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(18),
-            child: Column(
-              children: [
-                _buildSwitchTile(
-                  context: context,
-                  title: 'Silent Mode',
-                  subtitle: isSilent
-                      ? 'Silent mode enabled'
-                      : 'Silent mode Disabled',
-                  icon: isSilent
-                      ? Icons.volume_up_rounded
-                      : Icons.volume_off_rounded,
-                  iconColor: isSilent ? Colors.orange : colors.onSurfaceVariant,
-                  value: isSilent,
-                  isLoading: isLoading,
-                  onChanged: (value) {
-                    context.pushNamed(
-                      AppRouteNames.authGateway,
-                      extra: () {
-                        _handleAuthenticationSuccess(context, value);
-                      },
-                    );
-                  },
+            final isForCurrentSite = cleanedIncoming == cleanedCurrent;
+            final isSilent = isForCurrentSite ? state.isHooterOn : false;
+            final isLoading = isForCurrentSite && state.isSilentLoading;
+            final isDisabled = isLoading || isCommandActive;
+
+            return Container(
+              margin: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: colors.outlineVariant.commonOpacity(0.55),
                 ),
-              ],
-            ),
-          ),
+                boxShadow: [
+                  BoxShadow(
+                    color: colors.shadow.commonOpacity(0.04),
+                    blurRadius: 16,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(18),
+                child: Column(
+                  children: [
+                    _buildSwitchTile(
+                      context: context,
+                      title: 'Silent Mode',
+                      subtitle: isSilent
+                          ? 'Silent mode enabled'
+                          : 'Silent mode Disabled',
+                      icon: isSilent
+                          ? Icons.volume_up_rounded
+                          : Icons.volume_off_rounded,
+                      iconColor:
+                          isSilent ? Colors.orange : colors.onSurfaceVariant,
+                      value: isSilent,
+                      isLoading: isLoading,
+                      isDisabled: isDisabled,
+                      onChanged: (value) {
+                        if (isDisabled) return;
+                        context.pushNamed(
+                          AppRouteNames.authGateway,
+                          extra: () {
+                            _handleAuthenticationSuccess(context, value);
+                          },
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
         );
       },
     );
@@ -190,6 +208,7 @@ class __SiteSettingsDetailsBodyState extends State<_SiteSettingsDetailsBody>
     required Color iconColor,
     required bool value,
     required bool isLoading,
+    bool isDisabled = false,
     required ValueChanged<bool> onChanged,
   }) {
     final colors = Theme.of(context).colorScheme;
@@ -197,63 +216,66 @@ class __SiteSettingsDetailsBodyState extends State<_SiteSettingsDetailsBody>
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: isLoading ? null : () => onChanged(!value),
+        onTap: (isDisabled || isLoading) ? null : () => onChanged(!value),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: iconColor.commonOpacity(0.12),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(icon, color: iconColor, size: 22),
-              ),
-              16.horizontalSpace,
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: colors.onSurface,
-                      ),
-                    ),
-                    2.verticalSpace,
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (isLoading)
-                const SizedBox(
-                  width: 48,
-                  height: 24,
-                  child: Center(
-                    child: SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
+          child: Opacity(
+            opacity: isDisabled ? 0.6 : 1.0,
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: iconColor.commonOpacity(0.12),
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                )
-              else
-                Switch.adaptive(
-                  value: value,
-                  onChanged: onChanged,
-                  activeThumbColor: colors.primary,
+                  child: Icon(icon, color: iconColor, size: 22),
                 ),
-            ],
+                16.horizontalSpace,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: colors.onSurface,
+                        ),
+                      ),
+                      2.verticalSpace,
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (isLoading)
+                  const SizedBox(
+                    width: 48,
+                    height: 24,
+                    child: Center(
+                      child: SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    ),
+                  )
+                else
+                  AppToggleSwitch(
+                    value: value,
+                    isDisabled: isDisabled || isLoading,
+                    onChanged: onChanged,
+                  ),
+              ],
+            ),
           ),
         ),
       ),

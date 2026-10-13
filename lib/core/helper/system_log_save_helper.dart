@@ -1,8 +1,10 @@
 import 'package:di_cqur/core/di/injection_container.dart';
 import 'package:di_cqur/screens/alarms/repositories/alarm_repository.dart';
+import 'package:di_cqur/screens/panel_users/cubits/panel_user_setting_cubit.dart';
 import 'package:di_cqur/screens/timing_and_protection/cubits/sync_time_cubit.dart';
 import 'package:di_cqur/screens/zones/cubits/zone_label_cubit.dart';
 import 'package:di_cqur/screens/alarms/cubits/alarm_cubit.dart';
+import 'package:di_cqur/screens/alarms_devices/cubit/alarm_devices_cubit.dart';
 import 'package:di_cqur/core/helper/passcode_update.dart';
 import 'package:flutter/material.dart';
 
@@ -21,6 +23,7 @@ enum ConfigChangeType {
   alarmTimeChanged,
   delayTimeChanged,
   protectionModeChanged,
+  uspChanged,
   unknown,
 }
 
@@ -35,6 +38,7 @@ const Map<ConfigChangeType, String> configKeywords = {
   ConfigChangeType.alarmTimeChanged: "ALARM TIME CHANGED",
   ConfigChangeType.delayTimeChanged: "DELAY TIME CHANGED",
   ConfigChangeType.protectionModeChanged: "PROTECTION MODE",
+  ConfigChangeType.uspChanged: "USP CHANGED",
   ConfigChangeType.reset: "RESET",
 };
 
@@ -51,12 +55,13 @@ ConfigChangeType detectConfiguration(String body) {
   }
   if (text.contains("ZONE PROPERTY")) return ConfigChangeType.zonePropertyChanged;
   if (text.contains("ZONE MESSAGE")) return ConfigChangeType.zoneMessageChanged;
-  if (text.contains("RETRY TIME")) return ConfigChangeType.retryTimeChanged;
+  if (text.contains("RETRY TIME") || text.contains("DIAL COUNT") || text.contains("RETRY COUNT")) return ConfigChangeType.retryTimeChanged;
   if (text.contains("DATE & TIME")) return ConfigChangeType.dateTimeChanged;
   if (text.contains("SILENT MODE")) return ConfigChangeType.silentModeChanged;
   if (text.contains("ALARM TIME")) return ConfigChangeType.alarmTimeChanged;
   if (text.contains("DELAY TIME")) return ConfigChangeType.delayTimeChanged;
   if (text.contains("PROTECTION MODE")) return ConfigChangeType.protectionModeChanged;
+  if (text.contains("USP CHANGED")) return ConfigChangeType.uspChanged;
   if (text.contains("RESET")) return ConfigChangeType.reset;
 
   for (final entry in configKeywords.entries) {
@@ -76,6 +81,7 @@ class ConfigurationStatusSaveHelper {
     AlarmCubit? alarmCubit,
     ZoneCubit? zoneCubit,
     SyncTimeCubit? syncTimeCubit,
+    PanelUserCubit? panelUserCubit,
   }) async {
     final configType = detectConfiguration(body);
     final configUpdate = ConfigurationUpdate();
@@ -154,6 +160,14 @@ class ConfigurationStatusSaveHelper {
         );
         break;
 
+      case ConfigChangeType.uspChanged:
+        await configUpdate.updateUsp(
+          body,
+          sender,
+          panelUserCubit: panelUserCubit,
+        );
+        break;
+
       case ConfigChangeType.reset:
         debugPrint("System reset configuration message: $body");
         await sl<DeviceControl>().deviceControlFun(
@@ -162,7 +176,13 @@ class ConfigurationStatusSaveHelper {
           controlCubit: controlCubit,
         );
         final id = await AlarmRepository.updateAlertAknowledgedByPhone(sender);
-        await alarmCubit?.loadAlerts(id: id);
+        try {
+          final cubit = alarmCubit ?? sl<AlarmCubit>();
+          await cubit.loadAlerts(id: id);
+          sl<AlarmDevicesCubit>().loadSiteSummaries(forceLoading: true);
+        } catch (e) {
+          debugPrint("Failed to reload cubits in system_log_save_helper reset: $e");
+        }
         break;
       case ConfigChangeType.unknown:
         debugPrint("Unknown configuration message: $body");

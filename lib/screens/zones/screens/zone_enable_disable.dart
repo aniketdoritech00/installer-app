@@ -1,4 +1,3 @@
-import 'package:di_cqur/screens/site_settings/widgets/appbar_with_subtitle.dart';
 import 'package:di_cqur/screens/zones/cubits/zone_label_cubit.dart';
 import 'package:di_cqur/data/models/settings_model/zone_master_model.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
@@ -99,7 +98,7 @@ class _ZoneEnableDisableScreenState extends State<ZoneEnableDisableScreen> with 
               child: ListView.separated(
                 physics: const AlwaysScrollableScrollPhysics(),
                 itemCount: zones.length,
-                separatorBuilder: (_, __) => const Divider(height: 1),
+                separatorBuilder: (_, _) => const Divider(height: 1),
                 itemBuilder: (context, i) {
                   final zone = zones[i];
                   return ListTile(
@@ -131,9 +130,8 @@ class _ZoneEnableDisableScreenState extends State<ZoneEnableDisableScreen> with 
                             : Colors.red,
                       ),
                     ),
-                    trailing: Switch(
+                    trailing: AppToggleSwitch(
                       value: zone.isActive ?? false,
-                      activeColor: colors.primary,
                       onChanged: (value) {
                         context.read<ZoneCubit>().toggleZone(zone.id!, value);
                       },

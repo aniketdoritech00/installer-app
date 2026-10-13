@@ -40,7 +40,7 @@ Widget dropdownRow<T>({
 
         Expanded(
           child: DropdownButtonFormField<T>(
-            value: value,
+            initialValue: value,
             isExpanded: true,
             menuMaxHeight: menuMaxHeight,
             onChanged: enabled ? onChanged : null,

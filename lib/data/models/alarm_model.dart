@@ -1,4 +1,4 @@
-﻿import 'package:di_cqur/data/models/create_site_model.dart';
+import 'package:di_cqur/data/models/create_site_model.dart';
 
 class DigitalAlertModel {
   final int? id;
@@ -27,50 +27,104 @@ class DigitalAlertModel {
     this.siteData, // 🔹 ADDED
   });
 
+  /// Checks if this alert contains blank/empty event details
+  bool get isBlank =>
+      operator.trim().isEmpty &&
+      eventType.trim().isEmpty &&
+      message.trim().isEmpty;
+
   factory DigitalAlertModel.parse(String raw, String phone) {
-    final lines = raw.trim().split('\n');
+    // 1. Clean DIGITALS ALERT header if present
+    final cleaned = raw
+        .replaceAll(RegExp(r'DIGITALS\s+ALERT:?', caseSensitive: false), '')
+        .trim();
 
-    // ALERT TYPE is now fixed string
-    final alertType = 'DIGITALS ALERT';
+    final lines = cleaned
+        .split('\n')
+        .map((l) => l.trim())
+        .where((l) => l.isNotEmpty)
+        .toList();
 
-    // DATE & TIME
-    final dateTimeString = lines.isNotEmpty ? lines[0].trim() : '';
+    const alertType = 'DIGITALS ALERT';
     DateTime dateTime = DateTime.now();
-    if (dateTimeString.isNotEmpty) {
-      try {
-        final parts = dateTimeString.split(' ');
-        if (parts.length >= 2) {
-          final dateParts = parts[0].split('.');
-          final timeParts = parts[1].split(':');
-          if (dateParts.length == 3 && timeParts.length >= 2) {
-            dateTime = DateTime(
-              int.parse(dateParts[2]),
-              int.parse(dateParts[1]),
-              int.parse(dateParts[0]),
-              int.parse(timeParts[0]),
-              int.parse(timeParts[1]),
-              timeParts.length > 2 ? int.parse(timeParts[2]) : 0,
-            );
+
+    // 2. Extract Date & Time
+    String? eventLine;
+    final dateRegex = RegExp(r'(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})');
+    final timeRegex = RegExp(r'(\d{1,2}):(\d{2})(?::(\d{2}))?');
+
+    for (final line in lines) {
+      final dateMatch = dateRegex.firstMatch(line);
+      final timeMatch = timeRegex.firstMatch(line);
+
+      if (dateMatch != null) {
+        try {
+          final d = int.parse(dateMatch.group(1)!);
+          final m = int.parse(dateMatch.group(2)!);
+          String yStr = dateMatch.group(3)!;
+          if (yStr.length == 2) yStr = "20$yStr";
+          final y = int.parse(yStr);
+
+          int h = 0, min = 0, sec = 0;
+          if (timeMatch != null) {
+            h = int.parse(timeMatch.group(1)!);
+            min = int.parse(timeMatch.group(2)!);
+            if (timeMatch.group(3) != null) {
+              sec = int.parse(timeMatch.group(3)!);
+            }
           }
-        }
-      } catch (_) {
-        dateTime = DateTime.now();
+          dateTime = DateTime(y, m, d, h, min, sec);
+
+          // If this line only contained date and time, don't treat it as the event line
+          final withoutDateTime = line
+              .replaceAll(dateRegex, '')
+              .replaceAll(timeRegex, '')
+              .replaceAll(RegExp(r'[^a-zA-Z0-9]'), '')
+              .trim();
+          if (withoutDateTime.isEmpty) {
+            continue;
+          }
+        } catch (_) {}
+      }
+
+      if (line.contains('->') || line.contains(':')) {
+        eventLine = line;
+      } else if (eventLine == null && line.isNotEmpty) {
+        eventLine = line;
       }
     }
 
-    // EVENT LINE (line 1)
-    final eventLine = lines.length > 1 ? lines[1].trim() : '';
+    eventLine ??= lines.isNotEmpty ? lines.last : cleaned;
+
     String operator = '';
     String eventType = '';
     String message = '';
 
     if (eventLine.isNotEmpty) {
-      final colonParts = eventLine.split(':');
-      operator = colonParts.isNotEmpty ? colonParts[0].trim() : '';
-      if (colonParts.length > 1) {
-        final arrowParts = colonParts[1].split('->');
-        eventType = arrowParts.isNotEmpty ? arrowParts[0].trim() : '';
-        message = arrowParts.length > 1 ? arrowParts[1].trim() : '';
+      if (eventLine.contains('->')) {
+        final arrowIndex = eventLine.indexOf('->');
+        final beforeArrow = eventLine.substring(0, arrowIndex).trim();
+        final afterArrow = eventLine.substring(arrowIndex + 2).trim();
+
+        if (beforeArrow.contains(':')) {
+          final colonIndex = beforeArrow.indexOf(':');
+          operator = beforeArrow.substring(0, colonIndex).trim();
+          eventType = beforeArrow.substring(colonIndex + 1).trim();
+        } else {
+          operator = beforeArrow;
+          eventType = 'ALARM';
+        }
+        message = afterArrow;
+      } else if (eventLine.contains(':')) {
+        final colonIndex = eventLine.indexOf(':');
+        operator = eventLine.substring(0, colonIndex).trim();
+        final rest = eventLine.substring(colonIndex + 1).trim();
+        eventType = 'ALARM';
+        message = rest;
+      } else {
+        operator = 'Zone';
+        eventType = 'ALARM';
+        message = eventLine.trim();
       }
     }
 

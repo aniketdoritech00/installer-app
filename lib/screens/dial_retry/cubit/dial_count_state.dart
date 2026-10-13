@@ -5,6 +5,7 @@ class DialCountState extends Equatable {
   final int retryCount;
   final bool isLoading;
   final bool isSaving;
+  final bool hasData;
   final String? errorMessage;
   final String? successMessage;
 
@@ -13,6 +14,7 @@ class DialCountState extends Equatable {
     this.retryCount = 5,
     this.isLoading = true,
     this.isSaving = false,
+    this.hasData = false,
     this.errorMessage,
     this.successMessage,
   });
@@ -22,6 +24,7 @@ class DialCountState extends Equatable {
     int? retryCount,
     bool? isLoading,
     bool? isSaving,
+    bool? hasData,
     String? errorMessage,
     String? successMessage,
   }) {
@@ -30,6 +33,7 @@ class DialCountState extends Equatable {
       retryCount: retryCount ?? this.retryCount,
       isLoading: isLoading ?? this.isLoading,
       isSaving: isSaving ?? this.isSaving,
+      hasData: hasData ?? this.hasData,
       errorMessage: errorMessage,
       successMessage: successMessage,
     );
@@ -41,6 +45,7 @@ class DialCountState extends Equatable {
         retryCount,
         isLoading,
         isSaving,
+        hasData,
         errorMessage,
         successMessage,
       ];

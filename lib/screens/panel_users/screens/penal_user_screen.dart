@@ -1,10 +1,11 @@
 import 'dart:ui';
+
+import 'package:di_cqur/core/utils/app_exports.dart';
+import 'package:di_cqur/data/models/settings_model/panel_user_model.dart';
+import 'package:di_cqur/screens/panel_users/cubits/panel_user_setting_cubit.dart';
+import 'package:di_cqur/screens/panel_users/screens/show_panel_user_list.dart';
 import 'package:di_cqur/screens/panel_users/widgets/add_user_widget.dart';
 import 'package:di_cqur/screens/panel_users/widgets/show_user_details.dart';
-import 'package:di_cqur/core/utils/app_exports.dart';
-import 'package:di_cqur/screens/panel_users/screens/show_panel_user_list.dart';
-import 'package:di_cqur/screens/panel_users/cubits/panel_user_setting_cubit.dart';
-import 'package:di_cqur/data/models/settings_model/panel_user_model.dart';
 
 class PenalUserScreen extends StatefulWidget {
   final String simNumber;
@@ -197,17 +198,12 @@ class _PenalUserScreenState extends State<PenalUserScreen> {
 
     try {
       final panelCubit = context.read<PanelUserCubit>();
-
       final newUsers = users.asMap().entries.map((entry) {
         final position = entry.key;
         final user = entry.value;
-
         final absoluteIndex = _blockStart() + position;
-
         final isPrimaryAdmin = widget.panelId == 0 && position == 0;
-
         final role = isPrimaryAdmin ? 'ADMIN' : user.userType;
-
         final roleIndex = isPrimaryAdmin
             ? 1
             : userRoles.indexOf(role ?? 'DISABLE');
@@ -396,17 +392,31 @@ class _PenalUserScreenState extends State<PenalUserScreen> {
     return Column(
       children: [
         for (int index = 0; index < users.length; index++)
-          AppUtils.isUser
-              ? ShowUserDetails(
-                  index: index,
-                  user: users[index],
-                  panelId: widget.panelId,
-                )
-              : AddUserWidget(
-                  index: index,
-                  user: users[index],
-                  panelId: widget.panelId,
+          TweenAnimationBuilder<double>(
+            duration: Duration(milliseconds: 220 + (index * 45)),
+            curve: Curves.easeOutCubic,
+            tween: Tween<double>(begin: 0.0, end: 1.0),
+            builder: (context, value, child) {
+              return Opacity(
+                opacity: value.clamp(0.0, 1.0),
+                child: Transform.translate(
+                  offset: Offset(0, 14 * (1 - value)),
+                  child: child,
                 ),
+              );
+            },
+            child: AppUtils.isUser
+                ? ShowUserDetails(
+                    index: index,
+                    user: users[index],
+                    panelId: widget.panelId,
+                  )
+                : AddUserWidget(
+                    index: index,
+                    user: users[index],
+                    panelId: widget.panelId,
+                  ),
+          ),
       ],
     );
   }
@@ -555,13 +565,13 @@ class _PenalUserScreenState extends State<PenalUserScreen> {
   }
 
   Widget _buildGlassSaveButton(ColorScheme scheme) {
-    return AppButton(
-      text: 'Save Users',
+    return CommandGlassButton(
+      label: 'Save Users',
       icon: Icons.check_rounded,
       onPressed: _submitUsers,
-      isLoading: _isSaving,
-      height: 52,
-      borderRadius: 16,
+      loading: _isSaving,
+      expanded: true,
+      size: GlassButtonSize.medium,
     );
   }
 }

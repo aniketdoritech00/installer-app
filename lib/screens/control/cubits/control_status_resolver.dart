@@ -204,9 +204,10 @@ class ControlStatusResolver {
       );
       final int elapsed =
           (DateTime.now().millisecondsSinceEpoch - startTime) ~/ 1000;
-      if (elapsed < 90) {
+      final int totalTimeout = AppConstants.getTotalTimeoutSeconds();
+      if (elapsed < totalTimeout) {
         stillLoading = true;
-        restartArmDisarmTimer(phoneNo, 90 - elapsed);
+        restartArmDisarmTimer(phoneNo, totalTimeout - elapsed);
       } else {
         await saveArmDisarmPending(normalized, false);
       }
@@ -237,9 +238,10 @@ class ControlStatusResolver {
       );
       final int elapsed =
           (DateTime.now().millisecondsSinceEpoch - startTime) ~/ 1000;
-      if (elapsed < 90) {
+      final int totalTimeout = AppConstants.getTotalTimeoutSeconds();
+      if (elapsed < totalTimeout) {
         stillSilentLoading = true;
-        restartSilentTimer(phoneNo, 90 - elapsed);
+        restartSilentTimer(phoneNo, totalTimeout - elapsed);
       } else {
         await saveSilentPending(normalized, false);
       }

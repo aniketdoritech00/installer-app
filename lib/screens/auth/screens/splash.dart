@@ -2,6 +2,7 @@ import 'package:di_cqur/core/services/sim_sms_service.dart';
 import 'package:di_cqur/core/services/sms_listing_service.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/screens/alarms/cubits/alarm_cubit.dart';
+import 'package:di_cqur/screens/alarms_devices/cubit/alarm_devices_cubit.dart';
 import 'package:di_cqur/screens/auth/cubits/permission_cubit.dart';
 import 'package:di_cqur/screens/auth/screens/auth_gateway.dart';
 import 'package:di_cqur/screens/auth/screens/permission_screen.dart';
@@ -88,11 +89,9 @@ class _SplashScreenState extends State<SplashScreen>
     if (_isPermissionScreenOpen || _isInitialized || !mounted) return;
 
     _isPermissionScreenOpen = true;
-    final result = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (context) => const PermissionScreen(),
-        settings: const RouteSettings(name: '/permission_screen'),
-      ),
+    final result = await context.pushScreen<bool>(
+      const PermissionScreen(),
+      settings: const RouteSettings(name: '/permission_screen'),
     );
 
     _isPermissionScreenOpen = false;
@@ -175,6 +174,17 @@ class _SplashScreenState extends State<SplashScreen>
           context.go(
             isOverlayLaunch ? AppRoutePaths.alarms : AppRoutePaths.devices,
           );
+          if (isOverlayLaunch) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) {
+                try {
+                  context.read<AlarmDevicesCubit>().loadSiteSummaries(
+                    forceLoading: true,
+                  );
+                } catch (_) {}
+              }
+            });
+          }
         }
       },
     );

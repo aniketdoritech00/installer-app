@@ -1,11 +1,15 @@
+import 'dart:convert';
+import 'package:di_cqur/core/di/injection_container.dart';
 import 'package:di_cqur/core/services/alarm_handle.dart';
 import 'package:di_cqur/screens/alarms/cubits/alarm_cubit.dart';
 import 'package:di_cqur/screens/alarms/repositories/alarm_repository.dart';
+import 'package:di_cqur/screens/alarms_devices/cubit/alarm_devices_cubit.dart';
 import 'package:di_cqur/screens/control/cubits/controls_cubit.dart';
 import 'package:di_cqur/data/models/settings_model/zone_master_model.dart';
 import 'package:di_cqur/core/helper/status_save_helper.dart';
 import 'package:di_cqur/data/models/alarm_model.dart';
 import 'package:di_cqur/data/models/device_status_model.dart';
+import 'package:di_cqur/screens/health/cubits/device_status_cubit.dart';
 import 'package:di_cqur/screens/health/repositories/device_status_log.dart';
 import 'package:di_cqur/core/preferences/app_preferences.dart';
 import 'package:di_cqur/screens/devices/repositories/devices_repo.dart';
@@ -44,6 +48,17 @@ class AlarmControl {
     debugPrint("Phone: $phone");
     debugPrint("Is Background: $isBackground");
     debugPrint("═══════════════════════════════════════");
+
+    // Guard: Ignore alarms from unregistered or disabled panels
+    final site = await _siteRepo.getByPhone(phone);
+    if (site == null) {
+      debugPrint("🛑 [AlarmControl] Ignored alarm: Panel not registered in app for phone $phone");
+      return;
+    }
+    if (site.isEnable != 1) {
+      debugPrint("🛑 [AlarmControl] Ignored alarm: Panel is disabled for phone $phone");
+      return;
+    }
 
     try {
       if (isBackground) {
@@ -153,8 +168,13 @@ class AlarmControl {
               );
             }
 
-            if (zoneCubit != null) {
-              zoneCubit.loadZones(site.id!);
+            try {
+              sl<ZoneCubit>().loadZones(site.id!, silent: true);
+              if (zoneCubit != null) {
+                zoneCubit.loadZones(site.id!, silent: true);
+              }
+            } catch (e) {
+              debugPrint("Failed to reload ZoneCubit on alarm: $e");
             }
           }
 
@@ -165,9 +185,30 @@ class AlarmControl {
                 : msgText;
 
             final existingStatus = await DeviceStatusRepository().getLatestByPhone(phone);
+            final normalized = AppPreferences.normalizePhone(phone);
+
+            // Save pre-alarm status if existingStatus was not already in PANIC
+            if (existingStatus != null &&
+                existingStatus.systemStatus.toUpperCase() != 'PANIC') {
+              try {
+                await AppPreferences.put(
+                  'pre_alarm_device_status_$normalized',
+                  jsonEncode(existingStatus.toMap()),
+                );
+                debugPrint("Saved pre-alarm device status for $normalized");
+              } catch (e) {
+                debugPrint("Failed to save pre-alarm device status: $e");
+              }
+            }
+
             final updatedStatus = (existingStatus != null)
                 ? existingStatus.copyWith(
                     systemStatus: 'PANIC',
+                    fireSystem: 'Alarm',
+                    wiredStatus: 'PANIC',
+                    rfStatus: 'PANIC',
+                    wiredZone: isRf ? existingStatus.wiredZone : 'FFFF',
+                    rfZone: isRf ? 'FFFFFFFF' : existingStatus.rfZone,
                     wiredAlarm: isRf ? existingStatus.wiredAlarm : alarmToken,
                     rfAlarm: isRf ? alarmToken : existingStatus.rfAlarm,
                     receivedAt: DateTime.now().toIso8601String(),
@@ -195,6 +236,12 @@ class AlarmControl {
 
             await DeviceStatusRepository().insert(updatedStatus);
             debugPrint("Updated DeviceStatus DB with alarm token: $alarmToken");
+
+            try {
+              sl<DeviceStatusCubit>().loadAll(updatedPhone: phone, silent: true);
+            } catch (e) {
+              debugPrint("Failed to reload DeviceStatusCubit on alarm: $e");
+            }
           } catch (e) {
             debugPrint("Failed to update DeviceStatus with alarm token: $e");
           }
@@ -229,6 +276,9 @@ class AlarmControl {
         alarmCubit?.loadAlerts();
         debugPrint("Device control triggered");
 
+        // Fire global alarm event notifier
+        AlarmEventNotifier.notifyAlarmEvent();
+
         debugPrint("HANDLE ALARM COMPLETED");
       } else {
         debugPrint("System reset configuration message: $body");
@@ -246,8 +296,106 @@ class AlarmControl {
           );
         }
 
-        final id = await AlarmRepository.updateAlertAknowledgedByPhone(phone);
-        await alarmCubit?.loadAlerts(id: id);
+        final updatedCount =
+            await AlarmRepository.updateAlertAknowledgedByPhone(phone);
+        debugPrint("Reset $updatedCount alerts for $phone");
+        try {
+          final cubit = alarmCubit ?? sl<AlarmCubit>();
+          await cubit.loadAlerts();
+          sl<AlarmDevicesCubit>().loadSiteSummaries(forceLoading: true);
+        } catch (e) {
+          debugPrint("Failed to reload alarm cubits on reset: $e");
+        }
+
+        final normalized = AppPreferences.normalizePhone(phone);
+
+        // --- Restore DeviceStatus to Pre-Alarm or Normal Healthy State ---
+        try {
+          final preAlarmJson = await AppPreferences.get(
+            'pre_alarm_device_status_$normalized',
+            '',
+          );
+          DeviceStatus? preAlarmStatus;
+          if (preAlarmJson.isNotEmpty) {
+            try {
+              final decoded = jsonDecode(preAlarmJson);
+              if (decoded is Map<String, dynamic>) {
+                preAlarmStatus = DeviceStatus.fromMap(decoded);
+              }
+            } catch (e) {
+              debugPrint("Failed to parse pre-alarm device status: $e");
+            }
+          }
+
+          final existing = await DeviceStatusRepository().getLatestByPhone(phone);
+          final now = DateTime.now().toIso8601String();
+
+          DeviceStatus restoredStatus;
+          if (preAlarmStatus != null) {
+            restoredStatus = preAlarmStatus.copyWith(
+              systemStatus: preAlarmStatus.systemStatus.toUpperCase() == 'PANIC'
+                  ? 'Normal'
+                  : preAlarmStatus.systemStatus,
+              fireSystem: 'Normal',
+              wiredZone: 'NNNN',
+              rfZone: 'NNNNNNNN',
+              wiredStatus: 'Normal',
+              rfStatus: 'Normal',
+              wiredAlarm: '',
+              rfAlarm: '',
+              extAlarm: '',
+              receivedAt: now,
+            );
+          } else if (existing != null) {
+            restoredStatus = existing.copyWith(
+              systemStatus: 'Normal',
+              fireSystem: 'Normal',
+              wiredZone: 'NNNN',
+              rfZone: 'NNNNNNNN',
+              wiredStatus: 'Normal',
+              rfStatus: 'Normal',
+              wiredAlarm: '',
+              rfAlarm: '',
+              extAlarm: '',
+              receivedAt: now,
+            );
+          } else {
+            restoredStatus = DeviceStatus(
+              userId: 1,
+              phoneNo: phone,
+              mainsPower: 'YES',
+              solarPower: 'NO',
+              battery: 'OK',
+              signal: 'Strong',
+              systemStatus: 'Normal',
+              silenceStatus: 'No',
+              hooterStatus: 'Close',
+              fireSystem: 'Normal',
+              wiredZone: 'NNNN',
+              rfZone: 'NNNNNNNN',
+              wiredStatus: 'Normal',
+              rfStatus: 'Normal',
+              wiredAlarm: '',
+              rfAlarm: '',
+              extAlarm: '',
+              receivedAt: now,
+            );
+          }
+
+          await DeviceStatusRepository().insert(restoredStatus);
+          await AppPreferences.setSystemStatus(normalized, restoredStatus.systemStatus);
+          await AppPreferences.put('pre_alarm_device_status_$normalized', '');
+          debugPrint("Restored DeviceStatus in DB for $phone: ${restoredStatus.toMap()}");
+
+          try {
+            sl<DeviceStatusCubit>().loadAll(updatedPhone: phone, silent: true);
+          } catch (e) {
+            debugPrint("Failed to reload DeviceStatusCubit on reset: $e");
+          }
+        } catch (e) {
+          debugPrint("Failed to restore DeviceStatus on reset: $e");
+        }
+        // -----------------------------------------------------------------
 
         // --- Reset all zones to NORMAL ---
         try {
@@ -255,12 +403,21 @@ class AlarmControl {
           if (site != null && site.id != null) {
             final zones = await _zoneService.getAllZonesBySiteId(site.id!);
             final updatedZones = zones
-                .map((z) => z.copyWith(isActive: true, isRfActive: true, zoneMessage: ''))
+                .map((z) => z.copyWith(
+                      isActive: true,
+                      isRfActive: true,
+                      zoneMessage: '',
+                    ))
                 .toList();
             await _zoneService.upsertZones(updatedZones);
-            debugPrint("Reset all zones to NORMAL for site ${site.id}");
-            if (zoneCubit != null) {
-              zoneCubit.loadZones(site.id!);
+            debugPrint("Reset all ${updatedZones.length} zones to NORMAL for site ${site.id}");
+            try {
+              sl<ZoneCubit>().loadZones(site.id!, silent: true);
+              if (zoneCubit != null) {
+                zoneCubit.loadZones(site.id!, silent: true);
+              }
+            } catch (e) {
+              debugPrint("Failed to reload ZoneCubit on reset: $e");
             }
           }
         } catch (e) {
@@ -282,7 +439,10 @@ class AlarmControl {
         }
         // ---------------------------------------------------------------
 
-        debugPrint("HANDLE ALARM RESET");
+        // Fire global alarm event notifier
+        AlarmEventNotifier.notifyAlarmEvent();
+
+        debugPrint("HANDLE ALARM RESET COMPLETED");
       }
     } catch (e, stackTrace) {
       debugPrint("════════ ERROR IN HANDLE ALARM ════════");

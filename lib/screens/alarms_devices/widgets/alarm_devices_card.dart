@@ -117,7 +117,7 @@ class _AlarmDevicesCardState extends State<AlarmDevicesCard>
                             children: [
                               Expanded(
                                 child: MarqueeTextView(
-                                  text: site.siteName,
+                                  site.siteName,
                                   style: theme.textTheme.titleMedium?.copyWith(
                                     fontWeight: FontWeight.w800,
                                     fontSize: 16,

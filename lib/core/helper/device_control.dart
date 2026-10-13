@@ -3,6 +3,7 @@ import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/data/models/device_status_model.dart';
 import 'package:di_cqur/screens/control/cubits/controls_cubit.dart';
 import 'package:di_cqur/screens/devices/repositories/devices_repo.dart';
+import 'package:di_cqur/screens/health/cubits/device_status_cubit.dart';
 import 'package:di_cqur/screens/health/repositories/device_status_log.dart';
 
 class DeviceControl {
@@ -108,6 +109,9 @@ class DeviceControl {
                 receivedAt: DateTime.now().toIso8601String(),
               );
         await _statusRepo.insert(resetStatus);
+        try {
+          sl<DeviceStatusCubit>().loadAll(updatedPhone: phone, silent: true);
+        } catch (_) {}
         debugPrint(
             '✅ Fire Guard System Reset DB status updated for $normalizedPhone (Preserved existing metrics)');
       } catch (e) {
@@ -206,6 +210,9 @@ class DeviceControl {
         systemStatus: finalBody,
       );
       debugPrint('✅ System status saved to DB for $normalizedPhone: $finalBody');
+      try {
+        sl<DeviceStatusCubit>().loadAll(updatedPhone: phone, silent: true);
+      } catch (_) {}
     } catch (e) {
       debugPrint('❌ Failed to save system status to DB: $e');
     }

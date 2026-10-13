@@ -424,7 +424,7 @@ class _AutoSwitchControlPageState extends State<AutoSwitchControlPage> {
                           ],
                         ),
                       ),
-                      Switch.adaptive(
+                      AppToggleSwitch(
                         value: _isAutoModeEnabled,
                         onChanged: (value) {
                           SchedulePrefs.setAutoSwitchControl(
@@ -433,7 +433,6 @@ class _AutoSwitchControlPageState extends State<AutoSwitchControlPage> {
                           );
                           setState(() => _isAutoModeEnabled = value);
                         },
-                        activeColor: colorScheme.primary,
                       ),
                     ],
                   ),
@@ -950,10 +949,10 @@ class _AutoSwitchControlPageState extends State<AutoSwitchControlPage> {
                   ),
                   Row(
                     children: [
-                      Switch.adaptive(
+                      AppToggleSwitch(
                         value: schedule['isActive'],
                         onChanged: (value) => _toggleSchedule(index),
-                        activeTrackColor: Colors.blue,
+                        activeColor: Colors.blue,
                       ),
                       IconButton(
                         onPressed: () => _deleteSchedule(index),

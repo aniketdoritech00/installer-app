@@ -1,5 +1,5 @@
+import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/data/data_sources/local/db/add_user.dart';
-import 'package:flutter/material.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 
@@ -79,9 +79,8 @@ class _UserListPageState extends State<UserListPage> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () async {
-          final result = await Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const AddUserPage()),
+          final result = await context.pushScreen<bool>(
+            const AddUserPage(),
           );
 
           if (result == true) {

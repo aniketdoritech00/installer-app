@@ -3,9 +3,9 @@ import 'package:di_cqur/core/widgets/custom_image_load.dart';
 import 'package:di_cqur/data/models/common_model.dart';
 import 'package:di_cqur/data/models/create_site_model.dart';
 import 'package:di_cqur/data/models/device_status_model.dart';
+import 'package:di_cqur/screens/alarms/repositories/alarm_repository.dart';
 import 'package:di_cqur/screens/control/cubits/controls_cubit.dart';
 import 'package:di_cqur/screens/health/repositories/device_status_log.dart';
-import 'package:di_cqur/screens/alarms/repositories/alarm_repository.dart';
 
 class DeviceCardView extends StatefulWidget {
   final SiteMasterModel site;
@@ -160,7 +160,7 @@ class _DeviceCardViewState extends State<DeviceCardView> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           MarqueeTextView(
-                            text: deviceName,
+                            deviceName,
                             style: textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w700,
                               color: scheme.onSurface,
@@ -171,7 +171,7 @@ class _DeviceCardViewState extends State<DeviceCardView> {
                             children: [
                               Flexible(
                                 child: MarqueeTextView(
-                                  text: panelType,
+                                  panelType,
                                   style: textTheme.bodySmall?.copyWith(
                                     color: scheme.onSurfaceVariant,
                                     fontWeight: FontWeight.w600,

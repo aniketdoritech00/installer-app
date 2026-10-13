@@ -2,7 +2,16 @@ import 'package:di_cqur/data/models/common_model.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
 
 class DropdownsList {
-  static const List<String> numberOfZones = ["8", "16", "24", "32", "40"];
+  static const List<String> numberOfZones = [
+    '2',
+    '4',
+    '6',
+    '8',
+    '16',
+    '24',
+    '32',
+    '40',
+  ];
 
   // static const List<int> panelUserCodes = [
   //   00,

@@ -1,4 +1,4 @@
-﻿import 'package:di_cqur/data/models/device_status_model.dart';
+import 'package:di_cqur/data/models/device_status_model.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/screens/health/repositories/device_status_log.dart';
 
@@ -10,10 +10,12 @@ class DeviceStatusCubit extends Cubit<DeviceStatusState> {
 
   DeviceStatusCubit() : super(DeviceStatusInitial());
 
-  Future<void> loadAll({String? updatedPhone}) async {
-    debugPrint("DeviceStatusCubit.loadAll() called");
+  Future<void> loadAll({String? updatedPhone, bool silent = false}) async {
+    debugPrint("DeviceStatusCubit.loadAll() called (silent: $silent)");
 
-    emit(DeviceStatusLoading());
+    if (state is! DeviceStatusLoaded && !silent) {
+      emit(DeviceStatusLoading());
+    }
 
     try {
       final data = await repo.getAll();
@@ -32,7 +34,9 @@ class DeviceStatusCubit extends Cubit<DeviceStatusState> {
       debugPrint("DeviceStatus ERROR: $e");
       debugPrint(stack.toString());
 
-      emit(DeviceStatusError(e.toString()));
+      if (state is! DeviceStatusLoaded) {
+        emit(DeviceStatusError(e.toString()));
+      }
     }
   }
 

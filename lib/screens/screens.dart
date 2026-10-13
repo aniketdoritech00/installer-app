@@ -6,7 +6,6 @@ export 'package:di_cqur/screens/command_logs/command_logs_presentation.dart';
 export 'package:di_cqur/screens/control/control_presentation.dart';
 export 'package:di_cqur/screens/devices/devices_presentation.dart';
 export 'package:di_cqur/screens/health/health_presentation.dart';
-export 'package:di_cqur/screens/logs/logs_presentation.dart';
 export 'package:di_cqur/screens/panel_users/panel_users_presentation.dart';
 export 'package:di_cqur/screens/settings/settings_presentation.dart';
 export 'package:di_cqur/screens/site_settings/screens/site_settings_details.dart';

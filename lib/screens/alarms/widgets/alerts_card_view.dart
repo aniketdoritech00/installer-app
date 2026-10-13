@@ -171,19 +171,23 @@ class AlertsCardView extends StatelessWidget {
                           _InfoRow(
                             icon: Icons.person_outline,
                             color: primaryColor,
-                            text: "Operator: ${alert.operator}",
+                            text:
+                                "Operator: ${alert.operator.isNotEmpty ? alert.operator : 'Security Zone'}",
                           ),
                           const SizedBox(height: 8),
                           _InfoRow(
                             icon: Icons.warning_amber_rounded,
                             color: Colors.orange,
-                            text: "Event: ${alert.eventType}",
+                            text:
+                                "Event: ${alert.eventType.isNotEmpty ? alert.eventType : 'ALARM'}",
                           ),
                           const SizedBox(height: 8),
                           _InfoRow(
                             icon: Icons.message_outlined,
                             color: primaryColor,
-                            text: alert.message,
+                            text: alert.message.isNotEmpty
+                                ? alert.message
+                                : 'Alarm Alert Triggered',
                             isExpanded: true,
                           ),
                         ],

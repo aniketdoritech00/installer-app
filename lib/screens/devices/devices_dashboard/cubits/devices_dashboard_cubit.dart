@@ -13,10 +13,12 @@ class DevicesDashboardCubit extends Cubit<DevicesDashboardState> {
   StreamSubscription? _alarmEventSub;
 
   DevicesDashboardCubit({SiteRepository? repository})
-      : _repository = repository ?? SiteRepository(),
-        super(const DevicesDashboardInitial()) {
+    : _repository = repository ?? SiteRepository(),
+      super(const DevicesDashboardInitial()) {
     _alarmEventSub = AlarmEventNotifier.onAlarmEvent.listen((_) {
-      debugPrint("🔄 [DevicesDashboardCubit] Real-time alarm event received! Reloading sites...");
+      debugPrint(
+        "🔄 [DevicesDashboardCubit] Real-time alarm event received! Reloading sites...",
+      );
       loadSites(forceLoading: true);
     });
   }
@@ -53,21 +55,20 @@ class DevicesDashboardCubit extends Cubit<DevicesDashboardState> {
               phoneClean.contains(bSimClean) ||
               bSimClean.contains(phoneClean);
         }).toList();
-
         final aActive = aAlerts.any((al) => al.isAcknowledged != 0);
         final bActive = bAlerts.any((al) => al.isAcknowledged != 0);
-
         if (aActive != bActive) {
           return aActive ? -1 : 1;
         }
-
-        final aActiveCount = aAlerts.where((al) => al.isAcknowledged != 0).length;
-        final bActiveCount = bAlerts.where((al) => al.isAcknowledged != 0).length;
-
+        final aActiveCount = aAlerts
+            .where((al) => al.isAcknowledged != 0)
+            .length;
+        final bActiveCount = bAlerts
+            .where((al) => al.isAcknowledged != 0)
+            .length;
         if (aActiveCount != bActiveCount) {
           return bActiveCount.compareTo(aActiveCount);
         }
-
         return 0;
       });
 
@@ -193,26 +194,24 @@ class DevicesDashboardCubit extends Cubit<DevicesDashboardState> {
     BuildContext context,
     SiteMasterModel site,
   ) async {
-    await Navigator.of(context, rootNavigator: true).push(
-      PageTransition(
-        type: PageTransitionType.rightToLeft,
-        child: AuthGatewayScreen(
-          key: const ValueKey('delete_verification'),
-          onAuthSuccess: () async {
-            if (!context.mounted) return;
-            if (Navigator.of(context, rootNavigator: true).canPop()) {
-              Navigator.of(context, rootNavigator: true).pop();
-            }
-            final success = await deleteSite(site.id!);
-            if (!context.mounted) return;
-            if (success) {
-              context.showSuccess('${site.siteName} deleted successfully');
-            } else {
-              context.showWarning('Unable to delete device');
-            }
-          },
-        ),
+    await context.pushScreen(
+      AuthGatewayScreen(
+        key: const ValueKey('delete_verification'),
+        onAuthSuccess: () async {
+          if (!context.mounted) return;
+          if (Navigator.of(context, rootNavigator: true).canPop()) {
+            Navigator.of(context, rootNavigator: true).pop();
+          }
+          final success = await deleteSite(site.id!);
+          if (!context.mounted) return;
+          if (success) {
+            context.showSuccess('${site.siteName} deleted successfully');
+          } else {
+            context.showWarning('Unable to delete device');
+          }
+        },
       ),
+      rootNavigator: true,
     );
   }
 }

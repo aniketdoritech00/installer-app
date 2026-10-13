@@ -88,16 +88,39 @@ class SmsReceiver : BroadcastReceiver() {
 
         Log.i(TAG, "Incoming SMS from [$sender]: $body")
 
-        val siteName = SiteLookupHelper.resolveSiteName(context, sender) ?: "Security Panel"
+        val siteName = SiteLookupHelper.resolveSiteName(context, sender)
+
+        // Native match and resolve active WAITING command in DB
+        val panelId = PendingCommandDatabaseHelper.resolvePanelId(context, sender)
+        if (panelId != null) {
+            val resolvedId = PendingCommandDatabaseHelper.matchAndResolvePendingCommand(context, panelId, body)
+            if (resolvedId != null) {
+                Log.i(TAG, "Native SmsReceiver matched and resolved command $resolvedId for panel $panelId")
+                CommandRetryService.onCommandResolved(context, panelId)
+                SmsChannelManager.notifyCommandResolved(panelId)
+            }
+        }
 
         if (isAlert(body)) {
-            AlertStorageHelper.persistAlert(context, sender, body)
-            NotificationHelper.showAlert(context, sender, siteName, body)
+            if (siteName != null) {
+                AlertStorageHelper.persistAlert(context, sender, body)
+                NotificationHelper.showAlert(context, sender, siteName, body)
+            } else {
+                Log.w(TAG, "Ignoring ALARM SMS: Panel is not added or enabled in app for sender [$sender]")
+                return
+            }
         } else if (isReset(body)) {
-            NotificationHelper.cancelAlert(context)
-            AlertStorageHelper.persistReset(context, sender, body)
+            if (siteName != null) {
+                NotificationHelper.cancelAlert(context)
+                AlertStorageHelper.persistReset(context, sender, body)
+            } else {
+                Log.w(TAG, "Ignoring RESET SMS: Panel is not added or enabled in app for sender [$sender]")
+                return
+            }
         } else if (body.contains("DIGITALS ALERT", ignoreCase = true)) {
-            AlertStorageHelper.persistCommandLog(context, sender, body)
+            if (siteName != null) {
+                AlertStorageHelper.persistCommandLog(context, sender, body)
+            }
         }
 
         // Notify Flutter active isolate in real-time
@@ -113,8 +136,7 @@ class SmsReceiver : BroadcastReceiver() {
 
     private fun isReset(body: String): Boolean {
         val lower = body.lowercase()
-        if (!lower.contains("digitals alert")) return false
-        return lower.contains("reset")
+        return lower.contains("system reset") || (lower.contains("reset") && (lower.contains("digitals alert") || lower.contains("system") || lower.contains("panel") || lower.contains("cqur")))
     }
 
     companion object {

@@ -46,6 +46,36 @@ object AlertStorageHelper {
                     // 1. Parse Alert Details
                     val parsed = parseAlertBody(body, isoTimestamp)
 
+                    if (parsed.operator.isBlank() && parsed.eventType.isBlank() && parsed.message.isBlank()) {
+                        Log.w(TAG, "Discarded blank alert for sender=$sender")
+                        return false
+                    }
+
+                    // 1.1 Verify sender belongs to a registered and enabled panel in site_master
+                    val digits = sender.replace(Regex("[^0-9]"), "")
+                    val last10 = if (digits.length >= 10) digits.takeLast(10) else digits
+
+                    val siteCursor = database.rawQuery(
+                        "SELECT id FROM site_master WHERE (sim_number = ? OR sim_number LIKE ?) AND (is_enable = 1 OR is_enable IS NULL) LIMIT 1",
+                        arrayOf(sender, "%$last10")
+                    )
+                    val isPanelRegistered = siteCursor.use { it.moveToFirst() }
+                    if (!isPanelRegistered) {
+                        Log.w(TAG, "Cannot persist alert: Panel is not added or enabled in site_master for sender $sender")
+                        return false
+                    }
+
+                    // 1.2 Deduplication check: Do not insert if an active or recent matching alert already exists
+                    val cursor = database.rawQuery(
+                        "SELECT id FROM alerts WHERE phoneNumber LIKE ? AND (operator = ? OR message = ?) AND isAcknowledged = 1 LIMIT 1",
+                        arrayOf("%$last10", parsed.operator, parsed.message)
+                    )
+                    val alreadyExists = cursor.use { it.moveToFirst() }
+                    if (alreadyExists) {
+                        Log.d(TAG, "Duplicate active alert detected in SQLite for sender=$sender (${parsed.operator}: ${parsed.message}), skipping insert")
+                        return true
+                    }
+
                     // 2. Insert into `alerts` table
                     val alertValues = ContentValues().apply {
                         put("phoneNumber", sender)
@@ -111,20 +141,92 @@ object AlertStorageHelper {
                     val digits = sender.replace(Regex("[^0-9]"), "")
                     val last10 = if (digits.length >= 10) digits.takeLast(10) else digits
 
+                    var siteId: Long? = null
+                    val siteCursor = database.rawQuery(
+                        "SELECT id FROM site_master WHERE (sim_number = ? OR sim_number LIKE ?) AND (is_enable = 1 OR is_enable IS NULL) LIMIT 1",
+                        arrayOf(sender, "%$last10")
+                    )
+                    val isPanelRegistered = siteCursor.use {
+                        if (it.moveToFirst()) {
+                            siteId = it.getLong(0)
+                            true
+                        } else false
+                    }
+                    if (!isPanelRegistered) {
+                        Log.w(TAG, "Cannot persist reset: Panel is not added or enabled in site_master for sender $sender")
+                        return false
+                    }
+
                     // 1. Mark matching active alerts in `alerts` table as reset (isAcknowledged = 0)
                     val updateValues = ContentValues().apply {
                         put("isAcknowledged", 0)
                         put("is_request_reset", "")
                     }
-                    val updatedRows = database.update(
+                    var updatedRows = database.update(
                         "alerts",
                         updateValues,
-                        "phoneNumber LIKE ? AND isAcknowledged = 1",
-                        arrayOf("%$last10")
+                        "(phoneNumber LIKE ? OR phoneNumber = ?) AND isAcknowledged != 0",
+                        arrayOf("%$last10", sender)
                     )
+
+                    if (siteId != null) {
+                        val simCursor = database.rawQuery(
+                            "SELECT sim_number FROM site_master WHERE id = ? LIMIT 1",
+                            arrayOf(siteId.toString())
+                        )
+                        val siteSim = simCursor.use { if (it.moveToFirst()) it.getString(0) ?: "" else "" }
+                        val siteDigits = siteSim.replace(Regex("[^0-9]"), "")
+                        val siteLast10 = if (siteDigits.length >= 10) siteDigits.takeLast(10) else siteDigits
+                        if (siteLast10.isNotBlank() && siteLast10 != last10) {
+                            val extraRows = database.update(
+                                "alerts",
+                                updateValues,
+                                "phoneNumber LIKE ? AND isAcknowledged != 0",
+                                arrayOf("%$siteLast10")
+                            )
+                            updatedRows += extraRows
+                        }
+                    }
                     Log.d(TAG, "Updated $updatedRows active alerts as reset for sender=$sender")
 
-                    // 2. Insert into `command_logs`
+                    // 2. Reset `device_status` row for this panel to Normal healthy state
+                    val statusValues = ContentValues().apply {
+                        put("system_status", "Normal")
+                        put("fire_system", "Normal")
+                        put("wired_status", "Normal")
+                        put("rf_status", "Normal")
+                        put("wired_zone", "NNNN")
+                        put("rf_zone", "NNNNNNNN")
+                        put("wired_alarm", "")
+                        put("rf_alarm", "")
+                        put("ext_alarm", "")
+                        put("received_at", readableTimestamp)
+                    }
+                    val statusUpdated = database.update(
+                        "device_status",
+                        statusValues,
+                        "phone_no LIKE ?",
+                        arrayOf("%$last10")
+                    )
+                    Log.d(TAG, "Reset $statusUpdated device_status rows to Normal for sender=$sender")
+
+                    // 3. Reset all zones for this site in `zone_master` to active & clear messages
+                    if (siteId != null) {
+                        val zoneValues = ContentValues().apply {
+                            put("is_active", 1)
+                            put("is_rf_active", 1)
+                            put("zone_message", "")
+                        }
+                        val zonesUpdated = database.update(
+                            "zone_master",
+                            zoneValues,
+                            "site_id = ?",
+                            arrayOf(siteId.toString())
+                        )
+                        Log.d(TAG, "Reset $zonesUpdated zones in zone_master for siteId=$siteId")
+                    }
+
+                    // 4. Insert into `command_logs`
                     val commandValues = ContentValues().apply {
                         put("user_id", 1)
                         put("phone_no", sender)
@@ -230,6 +332,20 @@ object AlertStorageHelper {
               received_at TEXT
             )
         """.trimIndent())
+
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS zone_master (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              site_id INTEGER,
+              zone_index INTEGER,
+              zone_name TEXT,
+              zone_label TEXT,
+              zone_rf_label TEXT,
+              zone_message TEXT,
+              is_active INTEGER DEFAULT 1,
+              is_rf_active INTEGER DEFAULT 1
+            )
+        """.trimIndent())
     }
 
     private data class ParsedAlert(
@@ -248,12 +364,14 @@ object AlertStorageHelper {
         var message = body
 
         for (line in lines) {
-            if (line.contains("DIGITALS ALERT", ignoreCase = true)) {
+            val cleanedLine = line.replace(Regex("DIGITALS\\s+ALERT:?", RegexOption.IGNORE_CASE), "").trim()
+            if (cleanedLine.isEmpty()) {
                 continue
             }
-            if (line.matches(Regex(".*\\d{2}[./-]\\d{2}[./-]\\d{2,4}.*"))) {
+
+            if (cleanedLine.matches(Regex(".*\\d{1,2}[./-]\\d{1,2}[./-]\\d{2,4}.*"))) {
                 try {
-                    val parts = line.split(" ")
+                    val parts = cleanedLine.split(" ")
                     if (parts.size >= 2) {
                         val dateParts = parts[0].split(Regex("[./-]"))
                         val timeParts = parts[1].split(":")
@@ -269,24 +387,37 @@ object AlertStorageHelper {
                                 if (timeParts.size > 2) timeParts[2].toInt() else 0
                             )
                             dateTime = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS", Locale.US).format(cal.time)
-                            continue
+                            // If this line only contained date and time, continue
+                            val withoutDate = cleanedLine.replace(Regex("\\d{1,2}[./-]\\d{1,2}[./-]\\d{2,4}"), "").replace(Regex("\\d{1,2}:\\d{2}(:\\d{2})?"), "").trim()
+                            if (withoutDate.isEmpty()) {
+                                continue
+                            }
                         }
                     }
                 } catch (_: Exception) {}
             }
-            if (line.contains(":") || line.contains("->")) {
-                message = line
-                if (line.contains(":")) {
-                    val parts = line.split(":", limit = 2)
-                    operator = parts[0].trim()
-                    val rest = parts[1].trim()
-                    if (rest.contains("->")) {
-                        val subParts = rest.split("->", limit = 2)
-                        eventType = subParts[0].trim()
-                        message = subParts[1].trim()
+
+            if (cleanedLine.contains(":") || cleanedLine.contains("->")) {
+                message = cleanedLine
+                if (cleanedLine.contains("->")) {
+                    val arrowIndex = cleanedLine.indexOf("->")
+                    val before = cleanedLine.substring(0, arrowIndex).trim()
+                    val after = cleanedLine.substring(arrowIndex + 2).trim()
+                    if (before.contains(":")) {
+                        val colonIndex = before.indexOf(":")
+                        operator = before.substring(0, colonIndex).trim()
+                        eventType = before.substring(colonIndex + 1).trim()
                     } else {
-                        eventType = rest
+                        operator = before
+                        eventType = "ALARM"
                     }
+                    message = after
+                } else if (cleanedLine.contains(":")) {
+                    val colonIndex = cleanedLine.indexOf(":")
+                    operator = cleanedLine.substring(0, colonIndex).trim()
+                    val rest = cleanedLine.substring(colonIndex + 1).trim()
+                    eventType = "ALARM"
+                    message = rest
                 }
             }
         }

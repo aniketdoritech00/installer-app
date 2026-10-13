@@ -60,14 +60,21 @@ class LockScreenAlertActivity : Activity() {
         }
 
         findViewById<View>(R.id.btnViewInApp)?.setOnClickListener {
-            val intent = Intent(this, MainActivity::class.java).apply {
+            val km = getSystemService(KEYGUARD_SERVICE) as? KeyguardManager
+            km?.requestDismissKeyguard(this, null)
+
+            val sender = this@LockScreenAlertActivity.intent.getStringExtra("sender")
+            val siteName = this@LockScreenAlertActivity.intent.getStringExtra("siteName")
+            val body = this@LockScreenAlertActivity.intent.getStringExtra("body")
+
+            val appIntent = Intent(this, MainActivity::class.java).apply {
                 putExtra("open_alert", true)
-                putExtra("sender", intent.getStringExtra("sender"))
-                putExtra("siteName", intent.getStringExtra("siteName"))
-                putExtra("body", intent.getStringExtra("body"))
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra("sender", sender)
+                putExtra("siteName", siteName)
+                putExtra("body", body)
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
             }
-            startActivity(intent)
+            startActivity(appIntent)
             finish()
         }
     }
