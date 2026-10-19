@@ -1,5 +1,6 @@
 import 'package:di_cqur/data/data_sources/local/db/db_helper/helper.dart';
 import 'package:di_cqur/data/models/settings_model/panel_user_model.dart';
+import 'package:di_cqur/screens/panel_users/services/panel_user_update_service.dart';
 
 class PanelUserRepository {
   PanelUserRepository();
@@ -34,6 +35,14 @@ class PanelUserRepository {
       orderBy: 'created_at DESC',
     );
     return maps.map(PanelUserModel.fromMap).toList();
+  }
+
+  Stream<List<PanelUserModel>> watchUsersBySimNumber(String simNumber) async* {
+    yield await getAllUsersBySimNumber(simNumber);
+
+    yield* PanelUserUpdateService().onUserUpdated.asyncMap((event) async {
+      return await getAllUsersBySimNumber(simNumber);
+    });
   }
 
   Future<List<PanelUserModel>> getUsersByGroup(String group) async {

@@ -29,6 +29,17 @@ class _GlobalCommandOverlayState extends State<GlobalCommandOverlay>
       vsync: this,
       duration: const Duration(milliseconds: 1600),
     )..repeat(reverse: true);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        final activeCommand = context.read<CommandCubit>().state.activeCommand;
+        final bool isWaiting =
+            activeCommand != null &&
+            (activeCommand.status == CommandStatus.waiting ||
+                activeCommand.status == CommandStatus.queued);
+        _manageTimer(isWaiting);
+      }
+    });
   }
 
   @override
@@ -88,6 +99,11 @@ class _GlobalCommandOverlayState extends State<GlobalCommandOverlay>
       },
       builder: (context, state) {
         final activeCommand = state.activeCommand;
+        final bool isWaiting =
+            activeCommand != null &&
+            (activeCommand.status == CommandStatus.waiting ||
+                activeCommand.status == CommandStatus.queued);
+        _manageTimer(isWaiting);
         return AnimatedSwitcher(
           duration: const Duration(milliseconds: 500),
           switchInCurve: Curves.easeOutBack,

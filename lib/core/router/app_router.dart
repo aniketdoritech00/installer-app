@@ -1,14 +1,17 @@
 import 'package:di_cqur/core/constants/app_navigation_key.dart';
+import 'package:di_cqur/core/router/app_page_transition.dart';
 import 'package:di_cqur/core/router/route_names.dart';
+import 'package:di_cqur/core/services/alert_notification_service.dart';
 import 'package:di_cqur/core/utils/app_confirmation_popup.dart';
-import 'package:di_cqur/core/widgets/custome_bottom_navigation_bar.dart';
+import 'package:di_cqur/core/widgets/custom_bottom_navigation_bar.dart';
 import 'package:di_cqur/data/models/screen_args.dart';
 import 'package:di_cqur/screens/alarms/alarms_screen.dart';
 import 'package:di_cqur/screens/alarms_devices/alarms_devices_screen.dart';
+import 'package:di_cqur/screens/alarms_devices/cubit/alarm_devices_cubit.dart';
 import 'package:di_cqur/screens/audit_logs/screens/audit_logs_screen.dart';
+import 'package:di_cqur/screens/auth/passcode/passcode_screen.dart';
 import 'package:di_cqur/screens/auth/screens/auth_gateway.dart';
 import 'package:di_cqur/screens/auth/screens/biometric_authentication.dart';
-import 'package:di_cqur/screens/auth/screens/passcode_screen.dart';
 import 'package:di_cqur/screens/auth/screens/splash.dart';
 import 'package:di_cqur/screens/auth/screens/user_register_update.dart';
 import 'package:di_cqur/screens/change_passcode/change_passcode.dart';
@@ -24,14 +27,14 @@ import 'package:di_cqur/screens/panel_users/screens/show_panel_user_list.dart';
 import 'package:di_cqur/screens/settings/screens/settings.dart';
 import 'package:di_cqur/screens/site_settings/screens/site_settings_details.dart';
 import 'package:di_cqur/screens/site_settings/screens/switch_control_page.dart';
+import 'package:di_cqur/screens/sync_time/sync_time_screen.dart';
 import 'package:di_cqur/screens/timing_and_protection/screens/change_protection_mode.dart';
 import 'package:di_cqur/screens/timing_and_protection/screens/set_alarm_time.dart';
 import 'package:di_cqur/screens/timing_and_protection/screens/set_delay_time.dart';
-import 'package:di_cqur/screens/timing_and_protection/screens/sync_time_screen.dart';
 import 'package:di_cqur/screens/zones/screens/zone_setting_menu.dart';
-import 'package:di_cqur/core/router/app_page_transition.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 final GlobalKey<NavigatorState> _shellNavigatorDevices =
@@ -48,7 +51,6 @@ final GoRouter appRouter = GoRouter(
   initialLocation: AppRoutePaths.splash,
   debugLogDiagnostics: false,
   routes: [
-    // 1. Splash Screen
     GoRoute(
       path: AppRoutePaths.splash,
       name: AppRouteNames.splash,
@@ -58,8 +60,6 @@ final GoRouter appRouter = GoRouter(
         child: const SplashScreen(),
       ),
     ),
-
-    // 2. Passcode Screen
     GoRoute(
       path: AppRoutePaths.passcode,
       name: AppRouteNames.passcode,
@@ -68,12 +68,56 @@ final GoRouter appRouter = GoRouter(
         return buildAppTransitionPage(
           context: context,
           state: state,
-          child: PasscodeScreen(args: args),
+          child: PasscodeScreen(
+            storedPasscode: args.panelPin,
+            onSuccess: () {
+              isAppAuthenticated = true;
+              final isAlarmLaunch = coldStartAlertPayload != null;
+              final isHealthLaunch = coldStartStatusPayload != null;
+
+              final String targetPath = isAlarmLaunch
+                  ? AppRoutePaths.alarms
+                  : AppRoutePaths.devices;
+
+              final Map? savedStatusMap = coldStartStatusPayload;
+              coldStartAlertPayload = null;
+              coldStartStatusPayload = null;
+
+              if (args.onSuccess != null) {
+                args.onSuccess!();
+              }
+
+              if (context.mounted) {
+                context.go(targetPath);
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  try {
+                    appRouter.go(targetPath);
+                    final ctx = navigatorKey.currentContext;
+                    if (ctx != null && ctx.mounted) {
+                      if (isAlarmLaunch) {
+                        ctx.read<AlarmDevicesCubit>().loadSiteSummaries(
+                          forceLoading: true,
+                        );
+                      } else if (isHealthLaunch) {
+                        final sender =
+                            savedStatusMap?['sender']?.toString() ?? '';
+                        final siteName =
+                            savedStatusMap?['siteName']?.toString() ?? '';
+                        AlertNotificationService.pushHealthDetailsForPanel(
+                          ctx,
+                          sender,
+                          siteName,
+                        );
+                      }
+                    }
+                  } catch (_) {}
+                });
+              }
+            },
+          ),
         );
       },
     ),
-
-    // 3. Auth Gateway Modal
     GoRoute(
       path: AppRoutePaths.authGateway,
       name: AppRouteNames.authGateway,
@@ -82,12 +126,57 @@ final GoRouter appRouter = GoRouter(
         return buildAppTransitionPage(
           context: context,
           state: state,
-          child: AuthGatewayScreen(args: args),
+          child: AuthGatewayScreen(
+            args: args,
+            onAuthSuccess: () {
+              isAppAuthenticated = true;
+              final isAlarmLaunch = coldStartAlertPayload != null;
+              final isHealthLaunch = coldStartStatusPayload != null;
+
+              final String targetPath = isAlarmLaunch
+                  ? AppRoutePaths.alarms
+                  : AppRoutePaths.devices;
+
+              final Map? savedStatusMap = coldStartStatusPayload;
+              coldStartAlertPayload = null;
+              coldStartStatusPayload = null;
+
+              if (args.onAuthSuccess != null) {
+                args.onAuthSuccess!();
+              }
+
+              if (context.mounted) {
+                context.go(targetPath);
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  try {
+                    appRouter.go(targetPath);
+                    final ctx = navigatorKey.currentContext;
+                    if (ctx != null && ctx.mounted) {
+                      if (isAlarmLaunch) {
+                        ctx.read<AlarmDevicesCubit>().loadSiteSummaries(
+                          forceLoading: true,
+                        );
+                      } else if (isHealthLaunch) {
+                        final sender =
+                            savedStatusMap?['sender']?.toString() ?? '';
+                        final siteName =
+                            savedStatusMap?['siteName']?.toString() ?? '';
+                        AlertNotificationService.pushHealthDetailsForPanel(
+                          ctx,
+                          sender,
+                          siteName,
+                        );
+                      }
+                    }
+                  } catch (_) {}
+                });
+              }
+            },
+          ),
         );
       },
     ),
 
-    // 4. Biometric Auth Setup
     GoRoute(
       path: AppRoutePaths.biometricAuth,
       name: AppRouteNames.biometricAuth,
@@ -99,15 +188,56 @@ final GoRouter appRouter = GoRouter(
           child: Scaffold(
             body: Center(
               child: BiometricAuthCard(
-                onSuccess: args.onSuccess ?? () => context.pop(),
+                onSuccess: () {
+                  isAppAuthenticated = true;
+                  final isAlarmLaunch = coldStartAlertPayload != null;
+                  final isHealthLaunch = coldStartStatusPayload != null;
+
+                  final String targetPath = isAlarmLaunch
+                      ? AppRoutePaths.alarms
+                      : AppRoutePaths.devices;
+
+                  final Map? savedStatusMap = coldStartStatusPayload;
+                  coldStartAlertPayload = null;
+                  coldStartStatusPayload = null;
+
+                  if (args.onSuccess != null) {
+                    args.onSuccess!();
+                  }
+
+                  if (context.mounted) {
+                    context.go(targetPath);
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      try {
+                        appRouter.go(targetPath);
+                        final ctx = navigatorKey.currentContext;
+                        if (ctx != null && ctx.mounted) {
+                          if (isAlarmLaunch) {
+                            ctx.read<AlarmDevicesCubit>().loadSiteSummaries(
+                              forceLoading: true,
+                            );
+                          } else if (isHealthLaunch) {
+                            final sender =
+                                savedStatusMap?['sender']?.toString() ?? '';
+                            final siteName =
+                                savedStatusMap?['siteName']?.toString() ?? '';
+                            AlertNotificationService.pushHealthDetailsForPanel(
+                              ctx,
+                              sender,
+                              siteName,
+                            );
+                          }
+                        }
+                      } catch (_) {}
+                    });
+                  }
+                },
               ),
             ),
           ),
         );
       },
     ),
-
-    // 5. Stateful Bottom Navigation Shell (Tabs 0 to 3)
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) {
         return PopScope(
@@ -158,7 +288,6 @@ final GoRouter appRouter = GoRouter(
         );
       },
       branches: [
-        // Tab 0: Devices
         StatefulShellBranch(
           navigatorKey: _shellNavigatorDevices,
           routes: [
@@ -332,7 +461,6 @@ final GoRouter appRouter = GoRouter(
           ],
         ),
 
-        // Tab 1: Alarms
         StatefulShellBranch(
           navigatorKey: _shellNavigatorAlarms,
           routes: [
@@ -348,7 +476,6 @@ final GoRouter appRouter = GoRouter(
           ],
         ),
 
-        // Tab 2: Health
         StatefulShellBranch(
           navigatorKey: _shellNavigatorHealth,
           routes: [
@@ -364,7 +491,6 @@ final GoRouter appRouter = GoRouter(
           ],
         ),
 
-        // Tab 3: Settings
         StatefulShellBranch(
           navigatorKey: _shellNavigatorSettings,
           routes: [

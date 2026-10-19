@@ -1,4 +1,5 @@
 import 'dart:ui';
+
 import 'package:di_cqur/core/utils/app_exports.dart';
 
 enum SnackBarPosition { top, bottom }
@@ -10,10 +11,12 @@ class CustomSnackBar {
 
   static const Duration defaultDuration = Duration(seconds: 4);
   static SnackBarPosition defaultPosition = SnackBarPosition.top;
-
-  // Track the currently showing top overlay so we can dismiss/replace it.
   static OverlayEntry? _topEntry;
   static Timer? _topTimer;
+  static Timer? _topExitTimer;
+  static bool _topHiding = false;
+  static Offset _topExitOffset = const Offset(0, -0.8);
+  static const Duration _dismissAnimationDuration = Duration(milliseconds: 240);
 
   static Color getStatusBackgroundColor(
     BuildContext context,
@@ -83,8 +86,6 @@ class CustomSnackBar {
       return;
     }
 
-    // Bottom position: ScaffoldMessenger's native anchoring works fine here,
-    // no need for the fragile giant-margin trick.
     final messenger = ScaffoldMessenger.of(context);
     messenger
       ..hideCurrentSnackBar()
@@ -110,11 +111,6 @@ class CustomSnackBar {
       );
   }
 
-  /// Shows a top-anchored notification via [Overlay] instead of
-  /// [ScaffoldMessenger]. This avoids the "Floating SnackBar presented off
-  /// screen" assertion, which is triggered when a huge `margin.bottom` is
-  /// used to fake a top position and the Scaffold's bottomNavigationBar/FAB
-  /// reserve enough space to make the SnackBar's own content area too small.
   static void _showTop(
     BuildContext context, {
     required String message,
@@ -126,19 +122,15 @@ class CustomSnackBar {
     VoidCallback? onAction,
     required Duration duration,
   }) {
-    // Dismiss any currently showing top notification first.
-    _dismissTop();
+    _removeTopImmediately();
+    _topHiding = false;
+    _topExitOffset = const Offset(0, -0.8);
 
     final overlay = Overlay.of(context, rootOverlay: true);
 
     late final OverlayEntry entry;
     entry = OverlayEntry(
       builder: (overlayContext) {
-        // Read padding from the overlay's own context, not the caller's.
-        // The caller's context may sit inside a SafeArea (common inside a
-        // Scaffold body), which zeroes out padding.top for its descendants
-        // via MediaQuery.removePadding — using it here would under-offset
-        // the notification and let it hide behind the status bar/notch.
         final topPadding = MediaQuery.of(overlayContext).padding.top;
         final topOffset = topPadding > 0 ? topPadding + 12.0 : 24.0;
 
@@ -146,19 +138,45 @@ class CustomSnackBar {
           top: topOffset,
           left: 16,
           right: 16,
-          child: Material(
-            color: Colors.transparent,
-            child: _AnimatedSnackBarContent(
-              message: message,
-              title: title,
-              backgroundColor: backgroundColor,
-              statusColor: statusColor,
-              icon: icon,
-              actionLabel: actionLabel,
-              onAction: () {
-                onAction?.call();
-                _dismissTop();
-              },
+          child: AnimatedSlide(
+            offset: _topHiding ? _topExitOffset : Offset.zero,
+            duration: _dismissAnimationDuration,
+            curve: Curves.easeInCubic,
+            child: AnimatedOpacity(
+              opacity: _topHiding ? 0 : 1,
+              duration: _dismissAnimationDuration,
+              curve: Curves.easeOut,
+              child: GestureDetector(
+                onHorizontalDragEnd: (details) {
+                  final velocity = details.primaryVelocity ?? 0;
+                  if (velocity.abs() > 200) {
+                    _topExitOffset = Offset(velocity > 0 ? 1.2 : -1.2, 0);
+                    _dismissTop();
+                  }
+                },
+                onVerticalDragEnd: (details) {
+                  final velocity = details.primaryVelocity ?? 0;
+                  if (velocity < -200) {
+                    _topExitOffset = const Offset(0, -0.8);
+                    _dismissTop();
+                  }
+                },
+                child: Material(
+                  color: Colors.transparent,
+                  child: _AnimatedSnackBarContent(
+                    message: message,
+                    title: title,
+                    backgroundColor: backgroundColor,
+                    statusColor: statusColor,
+                    icon: icon,
+                    actionLabel: actionLabel,
+                    onAction: () {
+                      onAction?.call();
+                      _dismissTop();
+                    },
+                  ),
+                ),
+              ),
             ),
           ),
         );
@@ -168,14 +186,39 @@ class CustomSnackBar {
     _topEntry = entry;
     overlay.insert(entry);
 
-    _topTimer = Timer(duration, _dismissTop);
+    _topTimer = Timer(duration, () {
+      _topExitOffset = const Offset(0, -0.8);
+      _dismissTop();
+    });
   }
 
+  /// Animates the top SnackBar out before removing its overlay.
   static void _dismissTop() {
+    final entry = _topEntry;
+    if (entry == null || _topHiding) return;
+
     _topTimer?.cancel();
     _topTimer = null;
+    _topHiding = true;
+    entry.markNeedsBuild();
+
+    _topExitTimer?.cancel();
+    _topExitTimer = Timer(_dismissAnimationDuration, () {
+      if (identical(_topEntry, entry)) {
+        _removeTopImmediately();
+      }
+    });
+  }
+
+  /// Used when replacing an existing SnackBar or cleaning up its overlay.
+  static void _removeTopImmediately() {
+    _topTimer?.cancel();
+    _topTimer = null;
+    _topExitTimer?.cancel();
+    _topExitTimer = null;
     _topEntry?.remove();
     _topEntry = null;
+    _topHiding = false;
   }
 
   static EdgeInsets _calculateBottomMargin(BuildContext context) {
@@ -200,7 +243,6 @@ class CustomSnackBar {
     }
   }
 
-  // Helper Methods...
   static void showSuccess(
     BuildContext context, {
     required String message,

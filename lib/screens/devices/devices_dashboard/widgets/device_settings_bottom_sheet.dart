@@ -1,9 +1,12 @@
 import 'package:di_cqur/core/services/sim_sms_service.dart';
 import 'package:di_cqur/core/utils/app_biometric_popup.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
+import 'package:di_cqur/core/utils/theme_mapper.dart';
 import 'package:di_cqur/screens/settings/cubits/sim_detail_cubit.dart';
+import 'package:di_cqur/screens/settings/cubits/theme_cubit.dart';
 import 'package:di_cqur/screens/settings/widgets/site_settings/sim_selection_sheet.dart';
 
+/// Entry point to display the Device Settings bottom sheet.
 Future<void> showDeviceSettingsBottomSheet({
   required BuildContext context,
   required bool isBiometricEnabled,
@@ -18,6 +21,7 @@ Future<void> showDeviceSettingsBottomSheet({
   );
 }
 
+/// Main container widget for the Device Settings bottom sheet content.
 class DeviceSettingsContent extends StatefulWidget {
   final bool isBiometricEnabled;
   final ValueChanged<bool> onBiometricChanged;
@@ -34,7 +38,7 @@ class DeviceSettingsContent extends StatefulWidget {
 
 class _DeviceSettingsContentState extends State<DeviceSettingsContent>
     with SingleTickerProviderStateMixin {
-  late AnimationController _animController;
+  late final AnimationController _animController;
 
   @override
   void initState() {
@@ -42,8 +46,7 @@ class _DeviceSettingsContentState extends State<DeviceSettingsContent>
     _animController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 550),
-    );
-    _animController.forward();
+    )..forward();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -59,6 +62,23 @@ class _DeviceSettingsContentState extends State<DeviceSettingsContent>
   void dispose() {
     _animController.dispose();
     super.dispose();
+  }
+
+  Future<void> _handleThemeSelection(BuildContext context) async {
+    final themeCubit = context.read<ThemeCubit>();
+    final currentMode = themeCubit.state;
+    final currentThemeMode = mapToAppThemeMode(currentMode);
+
+    final selectedTheme = await showDialog<AppThemeMode>(
+      context: context,
+      builder: (ctx) => _ThemeSelectionDialog(
+        currentThemeMode: currentThemeMode,
+      ),
+    );
+
+    if (selectedTheme != null && context.mounted) {
+      await themeCubit.setTheme(selectedTheme);
+    }
   }
 
   Future<void> _handleSimSelection(BuildContext context) async {
@@ -108,7 +128,7 @@ class _DeviceSettingsContentState extends State<DeviceSettingsContent>
         ),
         6.verticalSpace,
         Text(
-          'Configure biometric security & default SMS transmission preferences',
+          'Configure app theme, biometric security & default SMS transmission preferences',
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium?.copyWith(
             color: colors.onSurfaceVariant.commonOpacity(0.85),
@@ -116,53 +136,115 @@ class _DeviceSettingsContentState extends State<DeviceSettingsContent>
           ),
         ),
         18.verticalSpace,
-        _buildQuickStatusBar(colors),
+        _QuickStatusBar(isBiometricEnabled: widget.isBiometricEnabled),
         20.verticalSpace,
-        _buildAnimatedTile(
+        _AnimatedTileWrapper(
+          animationController: _animController,
           index: 0,
-          child: _AnimatedSettingsTile(
-            icon: Icons.fingerprint_rounded,
-            badgeColor: colors.primary,
-            title: 'Biometric Security',
-            subtitle: widget.isBiometricEnabled
-                ? 'Fingerprint & Face ID active'
-                : 'Fingerprint & Face ID disabled',
-            badgeText: widget.isBiometricEnabled ? 'ACTIVE' : 'OFF',
-            isActive: widget.isBiometricEnabled,
-            onTap: () => _handleBiometric(context),
-          ),
+          child: _buildThemeTile(context, colors),
         ),
         12.verticalSpace,
-        _buildAnimatedTile(
+        _AnimatedTileWrapper(
+          animationController: _animController,
           index: 1,
-          child: BlocBuilder<SimDetailCubit, SimDetailState>(
-            builder: (context, state) {
-              final savedSim = state is SimDetailLoaded ? state.sims : null;
-              final simSubtitle =
-                  savedSim != null && savedSim.carrier.isNotEmpty
-                  ? 'Active SIM: ${savedSim.carrier}'
-                  : 'Select default SIM for SMS';
-
-              return _AnimatedSettingsTile(
-                icon: Icons.sim_card_rounded,
-                badgeColor: colors.secondary,
-                title: 'Send SMS SIM Selection',
-                subtitle: simSubtitle,
-                badgeText: savedSim != null ? 'CONFIGURED' : 'NOT SET',
-                isActive: savedSim != null,
-                onTap: () => _handleSimSelection(context),
-              );
-            },
-          ),
+          child: _buildBiometricTile(colors),
+        ),
+        12.verticalSpace,
+        _AnimatedTileWrapper(
+          animationController: _animController,
+          index: 2,
+          child: _buildSimTile(colors),
         ),
         16.verticalSpace,
       ],
     );
   }
 
-  Widget _buildQuickStatusBar(ColorScheme colors) {
+  Widget _buildThemeTile(BuildContext context, ColorScheme colors) {
+    return BlocBuilder<ThemeCubit, ThemeMode>(
+      builder: (context, themeMode) {
+        final isDark = themeMode == ThemeMode.dark;
+        final String themeSubtitle = isDark
+            ? 'Dark theme active'
+            : (themeMode == ThemeMode.light
+                ? 'Light theme active'
+                : 'Using system default theme');
+
+        final IconData themeIcon = themeMode == ThemeMode.system
+            ? Icons.brightness_auto_rounded
+            : (isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded);
+
+        final Color themeColor = isDark
+            ? Colors.indigo
+            : (themeMode == ThemeMode.light
+                ? Colors.amber.shade700
+                : colors.primary);
+
+        final String badgeText = themeMode == ThemeMode.system
+            ? 'SYSTEM'
+            : (isDark ? 'DARK' : 'LIGHT');
+
+        return _AnimatedSettingsTile(
+          icon: themeIcon,
+          badgeColor: themeColor,
+          title: 'App Theme Setting',
+          subtitle: themeSubtitle,
+          badgeText: badgeText,
+          isActive: true,
+          onTap: () => _handleThemeSelection(context),
+        );
+      },
+    );
+  }
+
+  Widget _buildBiometricTile(ColorScheme colors) {
+    return _AnimatedSettingsTile(
+      icon: Icons.fingerprint_rounded,
+      badgeColor: colors.primary,
+      title: 'Biometric Security',
+      subtitle: widget.isBiometricEnabled
+          ? 'Fingerprint & Face ID active'
+          : 'Fingerprint & Face ID disabled',
+      badgeText: widget.isBiometricEnabled ? 'ACTIVE' : 'OFF',
+      isActive: widget.isBiometricEnabled,
+      onTap: () => _handleBiometric(context),
+    );
+  }
+
+  Widget _buildSimTile(ColorScheme colors) {
+    return BlocBuilder<SimDetailCubit, SimDetailState>(
+      builder: (context, state) {
+        final savedSim = state is SimDetailLoaded ? state.sims : null;
+        final simSubtitle = savedSim != null && savedSim.carrier.isNotEmpty
+            ? 'Active SIM: ${savedSim.carrier}'
+            : 'Select default SIM for SMS';
+
+        return _AnimatedSettingsTile(
+          icon: Icons.sim_card_rounded,
+          badgeColor: colors.secondary,
+          title: 'Send SMS SIM Selection',
+          subtitle: simSubtitle,
+          badgeText: savedSim != null ? 'CONFIGURED' : 'NOT SET',
+          isActive: savedSim != null,
+          onTap: () => _handleSimSelection(context),
+        );
+      },
+    );
+  }
+}
+
+/// Horizontal quick status bar displaying Biometric, SIM, and Theme states.
+class _QuickStatusBar extends StatelessWidget {
+  final bool isBiometricEnabled;
+
+  const _QuickStatusBar({required this.isBiometricEnabled});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
       decoration: BoxDecoration(
         color: colors.primaryContainer.commonOpacity(0.18),
         borderRadius: BorderRadius.circular(18),
@@ -171,59 +253,46 @@ class _DeviceSettingsContentState extends State<DeviceSettingsContent>
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
-          Row(
-            children: [
-              Icon(
-                widget.isBiometricEnabled
-                    ? Icons.check_circle_rounded
-                    : Icons.shield_outlined,
-                size: 17,
-                color: widget.isBiometricEnabled
-                    ? Colors.green.shade600
-                    : colors.onSurfaceVariant,
-              ),
-              7.horizontalSpace,
-              Text(
-                widget.isBiometricEnabled
-                    ? 'Biometric: Active'
-                    : 'Biometric: Off',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: colors.onSurface,
-                ),
-              ),
-            ],
+          _StatusItem(
+            icon: isBiometricEnabled
+                ? Icons.check_circle_rounded
+                : Icons.shield_outlined,
+            iconColor: isBiometricEnabled
+                ? Colors.green.shade600
+                : colors.onSurfaceVariant,
+            label: isBiometricEnabled ? 'Biometric: On' : 'Biometric: Off',
           ),
-          Container(
-            height: 16,
-            width: 1,
-            color: colors.outlineVariant.commonOpacity(0.5),
-          ),
+          _VerticalDivider(color: colors.outlineVariant.commonOpacity(0.5)),
           BlocBuilder<SimDetailCubit, SimDetailState>(
             builder: (context, state) {
               final savedSim = state is SimDetailLoaded ? state.sims : null;
               final carrierName = savedSim?.carrier ?? 'No SIM';
 
-              return Row(
-                children: [
-                  Icon(
-                    Icons.cell_tower_rounded,
-                    size: 17,
-                    color: savedSim != null
-                        ? colors.primary
-                        : colors.onSurfaceVariant,
-                  ),
-                  7.horizontalSpace,
-                  Text(
-                    'SIM: $carrierName',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: colors.onSurface,
-                    ),
-                  ),
-                ],
+              return _StatusItem(
+                icon: Icons.cell_tower_rounded,
+                iconColor: savedSim != null
+                    ? colors.primary
+                    : colors.onSurfaceVariant,
+                label: 'SIM: $carrierName',
+              );
+            },
+          ),
+          _VerticalDivider(color: colors.outlineVariant.commonOpacity(0.5)),
+          BlocBuilder<ThemeCubit, ThemeMode>(
+            builder: (context, themeMode) {
+              final isDark = themeMode == ThemeMode.dark;
+              final themeLabel = themeMode == ThemeMode.system
+                  ? 'System'
+                  : (isDark ? 'Dark' : 'Light');
+
+              return _StatusItem(
+                icon: themeMode == ThemeMode.system
+                    ? Icons.brightness_auto_rounded
+                    : (isDark
+                        ? Icons.dark_mode_rounded
+                        : Icons.light_mode_rounded),
+                iconColor: isDark ? Colors.indigo : Colors.amber.shade700,
+                label: 'Theme: $themeLabel',
               );
             },
           ),
@@ -231,10 +300,74 @@ class _DeviceSettingsContentState extends State<DeviceSettingsContent>
       ),
     );
   }
+}
 
-  Widget _buildAnimatedTile({required int index, required Widget child}) {
+/// Individual status indicator item.
+class _StatusItem extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final String label;
+
+  const _StatusItem({
+    required this.icon,
+    required this.iconColor,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 16, color: iconColor),
+        5.horizontalSpace,
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: colors.onSurface,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Simple vertical divider line widget.
+class _VerticalDivider extends StatelessWidget {
+  final Color color;
+
+  const _VerticalDivider({required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 16,
+      width: 1,
+      color: color,
+    );
+  }
+}
+
+/// Slide and fade animation wrapper for list tiles.
+class _AnimatedTileWrapper extends StatelessWidget {
+  final AnimationController animationController;
+  final int index;
+  final Widget child;
+
+  const _AnimatedTileWrapper({
+    required this.animationController,
+    required this.index,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     final animation = CurvedAnimation(
-      parent: _animController,
+      parent: animationController,
       curve: Interval(0.1 + (index * 0.2), 1.0, curve: Curves.easeOutBack),
     );
 
@@ -248,6 +381,7 @@ class _DeviceSettingsContentState extends State<DeviceSettingsContent>
   }
 }
 
+/// Reusable interactive settings tile with press scaling animation.
 class _AnimatedSettingsTile extends StatefulWidget {
   final IconData icon;
   final Color badgeColor;
@@ -420,6 +554,165 @@ class _AnimatedSettingsTileState extends State<_AnimatedSettingsTile> {
   }
 }
 
+/// Theme selection dialog widget.
+class _ThemeSelectionDialog extends StatelessWidget {
+  final AppThemeMode currentThemeMode;
+
+  const _ThemeSelectionDialog({required this.currentThemeMode});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return AlertDialog(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+      ),
+      title: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: colors.primary.commonOpacity(0.12),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              Icons.palette_rounded,
+              color: colors.primary,
+              size: 22,
+            ),
+          ),
+          12.horizontalSpace,
+          const Text(
+            'Select Theme',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+          ),
+        ],
+      ),
+      content: RadioGroup<AppThemeMode>(
+        groupValue: currentThemeMode,
+        onChanged: (mode) {
+          if (mode != null) Navigator.pop(context, mode);
+        },
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _ThemeOptionTile(
+              title: 'System Default',
+              subtitle: 'Follow system appearance',
+              icon: Icons.brightness_auto_rounded,
+              value: AppThemeMode.system,
+              isSelected: currentThemeMode == AppThemeMode.system,
+              onSelected: (mode) => Navigator.pop(context, mode),
+            ),
+            8.verticalSpace,
+            _ThemeOptionTile(
+              title: 'Light Theme',
+              subtitle: 'Bright & clean layout',
+              icon: Icons.light_mode_rounded,
+              value: AppThemeMode.light,
+              isSelected: currentThemeMode == AppThemeMode.light,
+              onSelected: (mode) => Navigator.pop(context, mode),
+            ),
+            8.verticalSpace,
+            _ThemeOptionTile(
+              title: 'Dark Theme',
+              subtitle: 'Easy on the eyes in low light',
+              icon: Icons.dark_mode_rounded,
+              value: AppThemeMode.dark,
+              isSelected: currentThemeMode == AppThemeMode.dark,
+              onSelected: (mode) => Navigator.pop(context, mode),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Theme option row item within the selection dialog.
+class _ThemeOptionTile extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final AppThemeMode value;
+  final bool isSelected;
+  final ValueChanged<AppThemeMode> onSelected;
+
+  const _ThemeOptionTile({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.value,
+    required this.isSelected,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => onSelected(value),
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? colors.primary.commonOpacity(0.1)
+                : colors.surfaceContainerHighest.commonOpacity(0.3),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: isSelected
+                  ? colors.primary.commonOpacity(0.4)
+                  : colors.outlineVariant.commonOpacity(0.3),
+              width: 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                color: isSelected ? colors.primary : colors.onSurfaceVariant,
+                size: 20,
+              ),
+              10.horizontalSpace,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                        color: colors.onSurface,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Radio<AppThemeMode>(
+                value: value,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Animated settings header icon with pulsing halo and rotating ring.
 class _AnimatedSettingsHeaderIcon extends StatefulWidget {
   const _AnimatedSettingsHeaderIcon();
 
@@ -431,9 +724,9 @@ class _AnimatedSettingsHeaderIcon extends StatefulWidget {
 class __AnimatedSettingsHeaderIconState
     extends State<_AnimatedSettingsHeaderIcon>
     with TickerProviderStateMixin {
-  late AnimationController _pulseController;
-  late AnimationController _rotateController;
-  late Animation<double> _pulseAnimation;
+  late final AnimationController _pulseController;
+  late final AnimationController _rotateController;
+  late final Animation<double> _pulseAnimation;
 
   @override
   void initState() {

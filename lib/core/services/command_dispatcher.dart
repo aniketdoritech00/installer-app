@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:di_cqur/core/constants/app_constants.dart';
+import 'package:di_cqur/core/helper/panel_user_detector.dart';
 import 'package:di_cqur/core/preferences/app_preferences.dart';
 import 'package:di_cqur/core/services/send_command_service.dart';
 import 'package:di_cqur/core/services/sim_sms_service.dart';
@@ -12,6 +13,7 @@ import 'package:di_cqur/domain/entities/pending_command.dart';
 import 'package:di_cqur/domain/repositories/command_repository.dart';
 import 'package:di_cqur/domain/use_cases/command/enqueue_command_use_case.dart';
 import 'package:di_cqur/domain/use_cases/command/watch_command_use_case.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 class CommandDispatcher with WidgetsBindingObserver {
@@ -33,6 +35,14 @@ class CommandDispatcher with WidgetsBindingObserver {
   void initialize() {
     WidgetsBinding.instance.addObserver(this);
     recover();
+    _checkActiveCommandsNative();
+  }
+
+  Future<void> _checkActiveCommandsNative() async {
+    try {
+      const platform = MethodChannel('com.doritech.di_cqur/sim_sms');
+      await platform.invokeMethod('checkActiveCommands');
+    } catch (_) {}
   }
 
   void dispose() {
@@ -122,7 +132,9 @@ class CommandDispatcher with WidgetsBindingObserver {
         }
       }
     } catch (e) {
-      debugPrint('[CommandDispatcher] Error cleaning up pending on failure: $e');
+      debugPrint(
+        '[CommandDispatcher] Error cleaning up pending on failure: $e',
+      );
     }
   }
 
@@ -439,8 +451,11 @@ class CommandDispatcher with WidgetsBindingObserver {
       case CommandKey.testUsp:
         return category == SmsCategory.panelUserData ||
             cleanUpper.contains('USP') ||
+            cleanUpper.contains('USER') ||
+            cleanUpper.contains('%') ||
             cleanUpper.contains('OK') ||
-            cleanUpper.contains('SUCCESS');
+            cleanUpper.contains('SUCCESS') ||
+            isPanelUserDataMessage(rawSms);
 
       default:
         return cleanUpper.contains('OK') ||

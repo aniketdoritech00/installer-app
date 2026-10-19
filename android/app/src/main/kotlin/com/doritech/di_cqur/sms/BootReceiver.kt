@@ -11,13 +11,10 @@ class BootReceiver : BroadcastReceiver() {
         Log.i(TAG, "BootReceiver triggered action=$action")
 
         if (action == Intent.ACTION_BOOT_COMPLETED || action == Intent.ACTION_MY_PACKAGE_REPLACED) {
-            val serviceIntent = Intent(context, CommandRetryService::class.java).apply {
-                this.action = CommandRetryService.ACTION_CHECK_ALL
-            }
             try {
-                context.startService(serviceIntent)
+                CommandRetryReceiver.processAllActiveCommands(context)
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to start CommandRetryService on boot", e)
+                Log.e(TAG, "Failed to process commands on boot", e)
             }
         }
     }

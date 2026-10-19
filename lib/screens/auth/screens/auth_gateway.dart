@@ -1,8 +1,8 @@
 import 'package:di_cqur/core/helper/biometric_helper.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
+import 'package:di_cqur/screens/auth/passcode/passcode_screen.dart';
 import 'package:di_cqur/screens/auth/repositories/auth_db_service.dart';
 import 'package:di_cqur/screens/auth/screens/biometric_authentication.dart';
-import 'package:di_cqur/screens/auth/screens/passcode_screen.dart';
 import 'package:di_cqur/screens/auth/screens/user_register_update.dart';
 
 class AuthGatewayScreen extends StatefulWidget {

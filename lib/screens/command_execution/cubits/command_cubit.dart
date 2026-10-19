@@ -1,6 +1,7 @@
 import 'package:di_cqur/core/services/command_dispatcher.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/domain/entities/command_key.dart';
+import 'package:di_cqur/domain/entities/command_status.dart';
 import 'package:di_cqur/domain/entities/pending_command.dart';
 import 'package:di_cqur/domain/repositories/command_repository.dart';
 import 'package:di_cqur/domain/use_cases/command/enqueue_command_use_case.dart';
@@ -33,13 +34,56 @@ class CommandCubit extends Cubit<CommandState> with WidgetsBindingObserver {
   /// Called when app comes back to the foreground to reconcile active overlay state
   Future<void> onAppResumed() async {
     final currentActive = state.activeCommand;
-    if (currentActive == null) return;
+    if (currentActive == null) {
+      try {
+        final globalActive = await commandRepository.getGlobalActiveCommand();
+        if (globalActive != null && !globalActive.status.isTerminal) {
+          final deadline = globalActive.deadlineAt;
+          final now = DateTime.now().millisecondsSinceEpoch;
+          if (deadline != null && now >= deadline) {
+            if (globalActive.attempt >= globalActive.maxAttempts) {
+              await commandRepository.updateCommandStatus(
+                id: globalActive.id!,
+                status: CommandStatus.failed,
+                resolvedAt: now,
+              );
+              final failedCmd = await commandRepository.getCommandById(
+                globalActive.id!,
+              );
+              emit(
+                state.copyWith(
+                  activeCommand:
+                      failedCmd ??
+                      globalActive.copyWith(status: CommandStatus.failed),
+                  isLoading: false,
+                  clearActiveCommand: false,
+                ),
+              );
+              _scheduleAutoDismiss(failedCmd ?? globalActive);
+              return;
+            } else {
+              dispatcher.pumpGlobal();
+            }
+          }
+          emit(
+            state.copyWith(
+              activeCommand: globalActive,
+              isLoading: false,
+              clearActiveCommand: false,
+            ),
+          );
+        }
+      } catch (e) {
+        debugPrint(
+          '[CommandCubit] onAppResumed getGlobalActiveCommand error: $e',
+        );
+      }
+      return;
+    }
 
-    // 1. If currently showing a terminal state (success/failed)
     if (currentActive.status.isTerminal) {
       final resolvedAt = currentActive.resolvedAt;
       final now = DateTime.now().millisecondsSinceEpoch;
-      // If resolved more than 3 seconds ago, dismiss immediately
       if (resolvedAt != null && (now - resolvedAt) >= 3000) {
         dismissCommand();
         return;
@@ -49,7 +93,6 @@ class CommandCubit extends Cubit<CommandState> with WidgetsBindingObserver {
       }
     }
 
-    // 2. If it was active (waiting/queued), check DB directly
     final activeId = currentActive.id;
     if (activeId != null) {
       try {
@@ -77,12 +120,32 @@ class CommandCubit extends Cubit<CommandState> with WidgetsBindingObserver {
           return;
         }
 
-        // Check if deadline has passed while in background
         final deadline = fromDb.deadlineAt;
-        if (deadline != null &&
-            DateTime.now().millisecondsSinceEpoch >= deadline) {
-          dispatcher.pumpGlobal();
+        final now = DateTime.now().millisecondsSinceEpoch;
+        if (deadline != null && now >= deadline) {
+          if (fromDb.attempt >= fromDb.maxAttempts) {
+            await commandRepository.updateCommandStatus(
+              id: fromDb.id!,
+              status: CommandStatus.failed,
+              resolvedAt: now,
+            );
+            final failedCmd = await commandRepository.getCommandById(fromDb.id!);
+            emit(
+              state.copyWith(
+                activeCommand:
+                    failedCmd ?? fromDb.copyWith(status: CommandStatus.failed),
+                isLoading: false,
+                clearActiveCommand: false,
+              ),
+            );
+            _scheduleAutoDismiss(failedCmd ?? fromDb);
+            return;
+          } else {
+            dispatcher.pumpGlobal();
+          }
         }
+
+        dispatcher.pumpGlobal();
       } catch (e) {
         debugPrint('[CommandCubit] onAppResumed error: $e');
       }
@@ -105,6 +168,26 @@ class CommandCubit extends Cubit<CommandState> with WidgetsBindingObserver {
           (cmd) async {
             if (cmd != null) {
               _autoDismissTimer?.cancel();
+              if (!cmd.status.isTerminal && cmd.deadlineAt != null) {
+                final now = DateTime.now().millisecondsSinceEpoch;
+                if (now >= cmd.deadlineAt!) {
+                  if (cmd.attempt >= cmd.maxAttempts) {
+                    await commandRepository.updateCommandStatus(
+                      id: cmd.id!,
+                      status: CommandStatus.failed,
+                      resolvedAt: now,
+                    );
+                    final failedCmd = await commandRepository.getCommandById(
+                      cmd.id!,
+                    );
+                    if (failedCmd != null) {
+                      cmd = failedCmd;
+                    }
+                  } else {
+                    dispatcher.pumpGlobal();
+                  }
+                }
+              }
               emit(
                 state.copyWith(
                   activeCommand: cmd,
@@ -119,8 +202,9 @@ class CommandCubit extends Cubit<CommandState> with WidgetsBindingObserver {
                   final activeId = currentActive.id;
                   if (activeId != null) {
                     try {
-                      final fromDb =
-                          await commandRepository.getCommandById(activeId);
+                      final fromDb = await commandRepository.getCommandById(
+                        activeId,
+                      );
                       if (fromDb != null && fromDb.status.isTerminal) {
                         emit(
                           state.copyWith(
@@ -162,7 +246,6 @@ class CommandCubit extends Cubit<CommandState> with WidgetsBindingObserver {
                     dismissCommand();
                   }
                 } else {
-                  // It is already terminal; ensure auto-dismiss
                   _scheduleAutoDismiss(currentActive);
                 }
               }

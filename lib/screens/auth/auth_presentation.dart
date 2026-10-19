@@ -1,6 +1,6 @@
 // Auth Presentation Layer
 export 'package:di_cqur/screens/auth/screens/splash.dart';
-export 'package:di_cqur/screens/auth/screens/passcode_screen.dart';
+export 'package:di_cqur/screens/auth/passcode/passcode_screen.dart';
 export 'package:di_cqur/screens/auth/screens/biometric_authentication.dart';
 export 'package:di_cqur/screens/auth/screens/auth_gateway.dart';
 export 'package:di_cqur/screens/auth/screens/user_register_update.dart';

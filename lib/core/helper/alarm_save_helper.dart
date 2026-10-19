@@ -1,21 +1,23 @@
 import 'dart:convert';
+
 import 'package:di_cqur/core/di/injection_container.dart';
+import 'package:di_cqur/core/helper/status_save_helper.dart';
+import 'package:di_cqur/core/preferences/app_preferences.dart';
 import 'package:di_cqur/core/services/alarm_handle.dart';
+import 'package:di_cqur/data/models/alarm_model.dart';
+import 'package:di_cqur/data/models/device_status_model.dart';
+import 'package:di_cqur/data/models/settings_model/zone_master_model.dart';
 import 'package:di_cqur/screens/alarms/cubits/alarm_cubit.dart';
 import 'package:di_cqur/screens/alarms/repositories/alarm_repository.dart';
 import 'package:di_cqur/screens/alarms_devices/cubit/alarm_devices_cubit.dart';
 import 'package:di_cqur/screens/control/cubits/controls_cubit.dart';
-import 'package:di_cqur/data/models/settings_model/zone_master_model.dart';
-import 'package:di_cqur/core/helper/status_save_helper.dart';
-import 'package:di_cqur/data/models/alarm_model.dart';
-import 'package:di_cqur/data/models/device_status_model.dart';
+import 'package:di_cqur/screens/devices/repositories/devices_repo.dart';
 import 'package:di_cqur/screens/health/cubits/device_status_cubit.dart';
 import 'package:di_cqur/screens/health/repositories/device_status_log.dart';
-import 'package:di_cqur/core/preferences/app_preferences.dart';
-import 'package:di_cqur/screens/devices/repositories/devices_repo.dart';
 import 'package:di_cqur/screens/zones/cubits/zone_label_cubit.dart';
 import 'package:di_cqur/screens/zones/repositories/zone_label_repo.dart';
 import 'package:flutter/material.dart';
+
 import 'device_control.dart';
 
 class AlarmControl {
@@ -33,6 +35,26 @@ class AlarmControl {
        _zoneService = zoneService ?? ZoneService(),
        _deviceControl = deviceControl ?? DeviceControl(),
        _statusSaveHelper = statusSaveHelper ?? StatusSaveHelper();
+
+  String _updateZoneString(String current, int zoneIndex, String char) {
+    final len = current.isEmpty ? 4 : current.length;
+    List<String> chars = List.filled(len, 'N');
+    for (int i = 0; i < len; i++) {
+      if (i < current.length) {
+        chars[i] = current[i];
+      }
+    }
+    int targetIdx = zoneIndex - 1;
+    if (targetIdx >= 0 && targetIdx < len) {
+      chars[targetIdx] = char;
+    } else {
+      while (chars.length <= targetIdx) {
+        chars.add('N');
+      }
+      chars[targetIdx] = char;
+    }
+    return chars.join('');
+  }
 
   void handleAlarm(
     String body,
@@ -52,11 +74,15 @@ class AlarmControl {
     // Guard: Ignore alarms from unregistered or disabled panels
     final site = await _siteRepo.getByPhone(phone);
     if (site == null) {
-      debugPrint("🛑 [AlarmControl] Ignored alarm: Panel not registered in app for phone $phone");
+      debugPrint(
+        "🛑 [AlarmControl] Ignored alarm: Panel not registered in app for phone $phone",
+      );
       return;
     }
     if (site.isEnable != 1) {
-      debugPrint("🛑 [AlarmControl] Ignored alarm: Panel is disabled for phone $phone");
+      debugPrint(
+        "🛑 [AlarmControl] Ignored alarm: Panel is disabled for phone $phone",
+      );
       return;
     }
 
@@ -76,7 +102,10 @@ class AlarmControl {
       }
 
       debugPrint("Saving alert to database...");
-      if (!body.toUpperCase().contains("RESET") && body.contains("->")) {
+      if (!body.toUpperCase().contains("RESET") &&
+          (body.contains("->") ||
+              body.contains(":") ||
+              body.toUpperCase().contains("ALARM"))) {
         await AlarmRepository.insertAlert(body, phone);
         debugPrint("Alert saved successfully");
 
@@ -100,24 +129,22 @@ class AlarmControl {
               : null;
 
           // Normalized label variants to match
-          final String opClean = upperOp.replaceAll(
-            RegExp(r'[^A-Z0-9]'),
-            '',
-          );
-          final String opNoRf = opClean.replaceFirst(
-            RegExp(r'^RF'),
-            '',
-          );
+          final String opClean = upperOp.replaceAll(RegExp(r'[^A-Z0-9]'), '');
+          final String opNoRf = opClean.replaceFirst(RegExp(r'^RF'), '');
 
-          final String msgText = alert.message.isNotEmpty
-              ? alert.message
-              : (alert.eventType.isNotEmpty ? alert.eventType : "Alarm");
+          final String msgText =
+              (alert.eventType.isNotEmpty && alert.message.isNotEmpty)
+              ? "${alert.eventType} -> ${alert.message}"
+              : (alert.message.isNotEmpty
+                    ? alert.message
+                    : (alert.eventType.isNotEmpty ? alert.eventType : "Alarm"));
 
           final site = await _siteRepo.getByPhone(phone);
+          ZoneMasterModel? matchedZone;
           if (site != null && site.id != null) {
             final zones = await _zoneService.getAllZonesBySiteId(site.id!);
 
-            ZoneMasterModel? matchedZone = ZoneMatcher.matchZone(
+            matchedZone = ZoneMatcher.matchZone(
               zones: zones,
               extractedIndex: extractedIndex,
               opClean: opClean,
@@ -157,8 +184,10 @@ class AlarmControl {
                 zoneName: rawOp.isNotEmpty ? rawOp : "Zone $targetIndex",
                 zoneLabel: isRf ? null : zoneLabelName,
                 zoneRfLabel: isRf ? zoneLabelName : null,
-                isActive: !isRf ? false : true, // false = Alarm
-                isRfActive: isRf ? false : true, // false = Alarm
+                isActive: !isRf ? false : true,
+                // false = Alarm
+                isRfActive: isRf ? false : true,
+                // false = Alarm
                 zoneMessage: msgText,
               );
 
@@ -180,11 +209,12 @@ class AlarmControl {
 
           // --- Update DeviceStatus record in DB with alarm token ---
           try {
-            final alarmToken = rawOp.isNotEmpty
-                ? "$rawOp: $msgText"
-                : msgText;
+            final alarmToken = rawOp.isNotEmpty ? "$rawOp: $msgText" : msgText;
 
-            final existingStatus = await DeviceStatusRepository().getLatestByPhone(phone);
+            final targetZoneIdx = matchedZone?.zoneIndex ?? extractedIndex ?? 1;
+
+            final existingStatus = await DeviceStatusRepository()
+                .getLatestByPhone(phone);
             final normalized = AppPreferences.normalizePhone(phone);
 
             // Save pre-alarm status if existingStatus was not already in PANIC
@@ -207,8 +237,20 @@ class AlarmControl {
                     fireSystem: 'Alarm',
                     wiredStatus: 'PANIC',
                     rfStatus: 'PANIC',
-                    wiredZone: isRf ? existingStatus.wiredZone : 'FFFF',
-                    rfZone: isRf ? 'FFFFFFFF' : existingStatus.rfZone,
+                    wiredZone: isRf
+                        ? existingStatus.wiredZone
+                        : _updateZoneString(
+                            existingStatus.wiredZone,
+                            targetZoneIdx,
+                            'F',
+                          ),
+                    rfZone: isRf
+                        ? _updateZoneString(
+                            existingStatus.rfZone,
+                            targetZoneIdx,
+                            'F',
+                          )
+                        : existingStatus.rfZone,
                     wiredAlarm: isRf ? existingStatus.wiredAlarm : alarmToken,
                     rfAlarm: isRf ? alarmToken : existingStatus.rfAlarm,
                     receivedAt: DateTime.now().toIso8601String(),
@@ -224,8 +266,12 @@ class AlarmControl {
                     silenceStatus: 'No',
                     hooterStatus: 'Open',
                     fireSystem: 'Alarm',
-                    wiredZone: 'FFFF',
-                    rfZone: 'NNNNNNNN',
+                    wiredZone: isRf
+                        ? 'NNNN'
+                        : _updateZoneString('NNNN', targetZoneIdx, 'F'),
+                    rfZone: isRf
+                        ? _updateZoneString('NNNNNNNN', targetZoneIdx, 'F')
+                        : 'NNNNNNNN',
                     wiredStatus: 'PANIC',
                     rfStatus: 'PANIC',
                     wiredAlarm: isRf ? '' : alarmToken,
@@ -238,7 +284,10 @@ class AlarmControl {
             debugPrint("Updated DeviceStatus DB with alarm token: $alarmToken");
 
             try {
-              sl<DeviceStatusCubit>().loadAll(updatedPhone: phone, silent: true);
+              sl<DeviceStatusCubit>().loadAll(
+                updatedPhone: phone,
+                silent: true,
+              );
             } catch (e) {
               debugPrint("Failed to reload DeviceStatusCubit on alarm: $e");
             }
@@ -327,7 +376,9 @@ class AlarmControl {
             }
           }
 
-          final existing = await DeviceStatusRepository().getLatestByPhone(phone);
+          final existing = await DeviceStatusRepository().getLatestByPhone(
+            phone,
+          );
           final now = DateTime.now().toIso8601String();
 
           DeviceStatus restoredStatus;
@@ -383,9 +434,14 @@ class AlarmControl {
           }
 
           await DeviceStatusRepository().insert(restoredStatus);
-          await AppPreferences.setSystemStatus(normalized, restoredStatus.systemStatus);
+          await AppPreferences.setSystemStatus(
+            normalized,
+            restoredStatus.systemStatus,
+          );
           await AppPreferences.put('pre_alarm_device_status_$normalized', '');
-          debugPrint("Restored DeviceStatus in DB for $phone: ${restoredStatus.toMap()}");
+          debugPrint(
+            "Restored DeviceStatus in DB for $phone: ${restoredStatus.toMap()}",
+          );
 
           try {
             sl<DeviceStatusCubit>().loadAll(updatedPhone: phone, silent: true);
@@ -403,14 +459,18 @@ class AlarmControl {
           if (site != null && site.id != null) {
             final zones = await _zoneService.getAllZonesBySiteId(site.id!);
             final updatedZones = zones
-                .map((z) => z.copyWith(
-                      isActive: true,
-                      isRfActive: true,
-                      zoneMessage: '',
-                    ))
+                .map(
+                  (z) => z.copyWith(
+                    isActive: true,
+                    isRfActive: true,
+                    zoneMessage: '',
+                  ),
+                )
                 .toList();
             await _zoneService.upsertZones(updatedZones);
-            debugPrint("Reset all ${updatedZones.length} zones to NORMAL for site ${site.id}");
+            debugPrint(
+              "Reset all ${updatedZones.length} zones to NORMAL for site ${site.id}",
+            );
             try {
               sl<ZoneCubit>().loadZones(site.id!, silent: true);
               if (zoneCubit != null) {

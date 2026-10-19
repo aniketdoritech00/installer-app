@@ -8,7 +8,6 @@ Widget metric({
   required Color color,
 }) {
   final cs = Theme.of(context).colorScheme;
-
   final displayValue = value.trim().isEmpty ? "-" : value;
 
   return Container(
@@ -65,7 +64,6 @@ class MetricUI {
   MetricUI({required this.value, required this.color, required this.icon});
 }
 
-/// Battery status matric ui ---------------------------------
 MetricUI getBatteryUI(String value) {
   final v = value.toLowerCase();
 
@@ -88,7 +86,6 @@ MetricUI getBatteryUI(String value) {
   return MetricUI(value: "-", color: Colors.grey, icon: Icons.battery_std);
 }
 
-/// Network status matric ui ---------------------------------
 MetricUI getSignalUI(String value) {
   final v = value.toLowerCase();
 
@@ -163,6 +160,5 @@ MetricUI mainPower(String value) {
       icon: Icons.battery_unknown,
     );
   }
-
   return MetricUI(value: "-", color: Colors.grey, icon: Icons.battery_std);
 }

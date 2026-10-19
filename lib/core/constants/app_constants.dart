@@ -3,7 +3,7 @@ class AppConstants {
   AppConstants._();
 
   /// Default wait duration in seconds for each panel SMS response attempt (10 seconds).
-  static const int responseTimeoutSeconds = 90;
+  static const int responseTimeoutSeconds = 20;
 
   /// Default wait duration in milliseconds for single attempt timeout (10,000 ms).
   static const int responseTimeoutMs = responseTimeoutSeconds * 1000;

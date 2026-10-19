@@ -4,10 +4,17 @@ enum SyncStatus { initial, syncing, updated, failed }
 
 class SyncTimeState {
   final Map<String, SyncStatus> statuses;
+  final Map<String, SyncTimeData?> lastSyncDataMap;
 
-  SyncTimeState({required this.statuses});
+  SyncTimeState({
+    required this.statuses,
+    required this.lastSyncDataMap,
+  });
 
-  factory SyncTimeState.initial() => SyncTimeState(statuses: {});
+  factory SyncTimeState.initial() => SyncTimeState(
+        statuses: {},
+        lastSyncDataMap: {},
+      );
 
   SyncStatus getStatus(String phone, ConfigType type) {
     final normalized = AppPreferences.normalizePhone(phone);
@@ -15,7 +22,19 @@ class SyncTimeState {
     return statuses[key] ?? SyncStatus.initial;
   }
 
-  SyncTimeState copyWith({Map<String, SyncStatus>? statuses}) {
-    return SyncTimeState(statuses: statuses ?? this.statuses);
+  SyncTimeData? getLastSyncData(String phone) {
+    final normalized = AppPreferences.normalizePhone(phone);
+    return lastSyncDataMap[normalized];
+  }
+
+  SyncTimeState copyWith({
+    Map<String, SyncStatus>? statuses,
+    Map<String, SyncTimeData?>? lastSyncDataMap,
+  }) {
+    return SyncTimeState(
+      statuses: statuses ?? this.statuses,
+      lastSyncDataMap: lastSyncDataMap ?? this.lastSyncDataMap,
+    );
   }
 }
+

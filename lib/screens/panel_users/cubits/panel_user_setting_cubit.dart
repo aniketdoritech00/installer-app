@@ -13,6 +13,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:di_cqur/core/constants/dropdowns_list.dart';
 import 'package:di_cqur/data/models/command_log_model.dart';
 import 'package:di_cqur/data/models/settings_model/panel_user_model.dart';
+import 'package:di_cqur/screens/panel_users/models/user_form_model.dart';
 import 'package:di_cqur/data/models/panel_code_window_map_model.dart';
 
 part 'panel_user_setting_state.dart';
@@ -29,8 +30,16 @@ class PanelUserCubit extends Cubit<PanelUserState> {
   final Map<int, Map<String, dynamic>> _updatedPanelGroups = {};
   StreamSubscription<PanelUserUpdateEvent>? _liveUpdateSubscription;
 
+  final List<UserFormModel> _forms = [];
+  bool _isFormSaving = false;
+  bool _isFormLoadedFromDb = false;
+
   Map<int, Map<String, dynamic>> get updatedGroups =>
       Map.unmodifiable(_updatedPanelGroups);
+
+  List<UserFormModel> get forms => List.unmodifiable(_forms);
+  bool get isFormSaving => _isFormSaving;
+  bool get isFormLoadedFromDb => _isFormLoadedFromDb;
 
   PanelUserCubit(
     this.commandLogCubit, {
@@ -46,6 +55,10 @@ class PanelUserCubit extends Cubit<PanelUserState> {
        windowRepository = windowRepository ?? PanelCodeWindowRepository(),
        super(PanelUserInitial()) {
     _initLiveUpdateListener();
+  }
+
+  Stream<List<PanelUserModel>> watchUsers(String simNumber) {
+    return repository.watchUsersBySimNumber(simNumber);
   }
 
   void _initLiveUpdateListener() {
@@ -645,6 +658,208 @@ class PanelUserCubit extends Cubit<PanelUserState> {
         ),
       );
     }
+  }
+
+  static const List<String> userRoles = [
+    'DISABLE',
+    'ADMIN',
+    'ONLY_ARM',
+    'ONLY_DISARM',
+    'ARM_DISARM',
+  ];
+
+  bool validateUserForms(List<UserFormModel> forms, BuildContext context) {
+    bool hasInput(UserFormModel form) {
+      return form.name.text.trim().isNotEmpty ||
+          form.phone.text.trim().isNotEmpty ||
+          form.userType != null;
+    }
+
+    for (int index = 0; index < forms.length; index++) {
+      final form = forms[index];
+      if (!hasInput(form)) continue;
+
+      final name = form.name.text.trim();
+      final phone = form.phone.text.trim();
+
+      if (name.isEmpty) {
+        context.showError('Please enter a name for User ${index + 1}.');
+        return false;
+      }
+
+      if (phone.length != 10) {
+        context.showError(
+          'Phone number for User ${index + 1} must contain 10 digits.',
+        );
+        return false;
+      }
+
+      if (form.userType == null) {
+        context.showError('Please select a role for User ${index + 1}.');
+        return false;
+      }
+    }
+
+    final hasUsers = forms.any(hasInput);
+    if (!hasUsers) {
+      context.showError('Please add at least one user.');
+      return false;
+    }
+
+    return true;
+  }
+
+  Future<bool> saveGroupUsers({
+    required String simNumber,
+    required int panelId,
+    required List<UserFormModel> forms,
+  }) async {
+    try {
+      final blockStart = panelId * 5;
+      final newUsers = forms.asMap().entries.map((entry) {
+        final position = entry.key;
+        final user = entry.value;
+        final absoluteIndex = blockStart + position;
+        final isPrimaryAdmin = panelId == 0 && position == 0;
+        final role = isPrimaryAdmin ? 'ADMIN' : user.userType;
+        final roleIndex = isPrimaryAdmin
+            ? 1
+            : userRoles.indexOf(role ?? 'DISABLE');
+
+        return PanelUserModel(
+          panelCode: absoluteIndex,
+          panelSimNumber: simNumber.trim(),
+          name: user.name.text.trim(),
+          phoneNo: user.phone.text.trim(),
+          userType: role,
+          userTypeIndex: roleIndex.clamp(0, 5),
+          receiverGroup: user.receiverValue.toString(),
+          createdAt: DateTime.now().toString(),
+        );
+      }).toList();
+
+      await sendFullUSPForAllCodes(
+        userGroupCode: '$blockStart',
+        simNumber: simNumber,
+        users: newUsers,
+      );
+
+      return true;
+    } catch (error) {
+      debugPrint('Error in saveGroupUsers: $error');
+      return false;
+    }
+  }
+
+  void initPenalUserScreen({
+    required String simNumber,
+    required int panelId,
+  }) {
+    loadUsers(simNumber);
+  }
+
+  void populateFormsFromDbForGroup({
+    required List<PanelUserModel> dbUsers,
+    required int panelId,
+  }) {
+    const int maxUsers = 5;
+    final blockStart = panelId * maxUsers;
+    final blockEnd = blockStart + maxUsers - 1;
+
+    final newForms = List.generate(maxUsers, (_) => UserFormModel());
+
+    for (final dbUser in dbUsers) {
+      final code = dbUser.panelCode;
+      if (code == null || code < blockStart || code > blockEnd) continue;
+
+      final relativeIndex = code - blockStart;
+      if (relativeIndex < 0 || relativeIndex >= maxUsers) continue;
+
+      final form = newForms[relativeIndex];
+      form.name.text = dbUser.name ?? '';
+      form.phone.text = dbUser.phoneNo;
+
+      if (dbUser.userType != null && userRoles.contains(dbUser.userType)) {
+        form.userType = dbUser.userType;
+      }
+
+      form.senderValue = (dbUser.userTypeIndex ?? 0).clamp(0, 5);
+      form.receiverValue =
+          (int.tryParse(dbUser.receiverGroup ?? '0') ?? 0).clamp(0, 5);
+    }
+
+    for (final form in _forms) {
+      form.dispose();
+    }
+
+    _forms
+      ..clear()
+      ..addAll(newForms);
+    _isFormLoadedFromDb = true;
+
+    _emitCurrentWithUpdatedGroups(null);
+  }
+
+  bool addUserFormInCubit(BuildContext context) {
+    const int maxUsers = 5;
+    if (_forms.length >= maxUsers) {
+      context.showError('Maximum $maxUsers users are allowed.');
+      return false;
+    }
+    _forms.add(UserFormModel());
+    _emitCurrentWithUpdatedGroups(null);
+    return true;
+  }
+
+  Future<bool> submitGroupUsersFromCubit({
+    required String simNumber,
+    required int panelId,
+    required BuildContext context,
+  }) async {
+    FocusScope.of(context).unfocus();
+
+    if (!validateUserForms(_forms, context)) {
+      return false;
+    }
+
+    _isFormSaving = true;
+    _emitCurrentWithUpdatedGroups(simNumber);
+
+    try {
+      final success = await saveGroupUsers(
+        simNumber: simNumber,
+        panelId: panelId,
+        forms: _forms,
+      );
+
+      if (context.mounted) {
+        if (success) {
+          context.showSuccess('Users added successfully.');
+        } else {
+          context.showError('Unable to save users. Please try again.');
+        }
+      }
+
+      return success;
+    } catch (error) {
+      debugPrint('submitGroupUsersFromCubit error: $error');
+      if (context.mounted) {
+        context.showError('Unable to save users. Please try again.');
+      }
+      return false;
+    } finally {
+      _isFormSaving = false;
+      _emitCurrentWithUpdatedGroups(simNumber);
+    }
+  }
+
+  void disposeForms() {
+    for (final form in _forms) {
+      form.dispose();
+    }
+    _forms.clear();
+    _isFormLoadedFromDb = false;
+    _isFormSaving = false;
   }
 
   @override

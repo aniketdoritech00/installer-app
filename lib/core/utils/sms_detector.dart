@@ -36,7 +36,7 @@ SmsCategory detectSmsCategory(String body) {
   debugPrint("=== detectSmsCategory ===");
   debugPrint("Original Body: $body");
   debugPrint("Uppercase Text: $text");
-  debugPrint("Uppercase Text: >$text<");
+
   if ((text.contains('MAINS') ||
           text.contains('BATTERY') ||
           text.contains('SIGNAL') ||
@@ -71,15 +71,12 @@ SmsCategory detectSmsCategory(String body) {
     return SmsCategory.configurationChange;
   }
 
-  /// Alarm Events - Only messages containing '->' (e.g. Abhishek:Alarm ->Sensor Alarm) or RESET
-  if (text.contains("->") || text.contains("RESET")) {
+  /// Alarm Events - Messages containing 'ALARM' or 'DIGITALS ALERT' with '->', ':', or '-'
+  if ((text.contains("ALARM") && (text.contains("->") || text.contains("-") || text.contains(":"))) ||
+      (text.contains("DIGITALS") && text.contains("ALARM")) ||
+      text.contains("RESET")) {
     debugPrint("Matched: alarmEvent");
     return SmsCategory.alarmEvent;
-  }
-
-  for (var keyword in configKeywords) {
-    debugPrint("Checking keyword: >$keyword<");
-    debugPrint("Contains? ${text.contains(keyword)}");
   }
 
   debugPrint("Matched: unknown");

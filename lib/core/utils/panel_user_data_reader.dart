@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:di_cqur/data/models/settings_model/panel_user_model.dart';
+import 'package:flutter/material.dart';
 
 class PanelUserDataReader {
   final String name;
@@ -17,44 +17,38 @@ class PanelUserDataReader {
   });
 
   PanelUserModel toModel(String simNumber) {
-    debugPrint("=== [PanelUserDataReader] toModel() Called ===");
-    debugPrint("Mapping values -> "
-        "Name: $name,"
-        "Mobile: $mobile, "
-        "RoleIndex: $userRole, "
-        "Group: $receiverGroup, "
-        "Sim: $simNumber");
+    debugPrint('=== [PanelUserDataReader] toModel() ===');
+    debugPrint(
+      'Name: $name, '
+      'Mobile: $mobile, '
+      'Role: $userRole, '
+      'Group: $receiverGroup, '
+      'PanelCode: $panelCode, '
+      'SIM: $simNumber',
+    );
 
-    final List<String> userRoles = [
-      "DISABLE",
-      "ADMIN",
-      "ONLY_ARM",
-      "ONLY_DISARM",
-      "ARM_DISARM",
+    const userRoles = [
+      'DISABLE',
+      'ADMIN',
+      'ONLY_ARM',
+      'ONLY_DISARM',
+      'ARM_DISARM',
     ];
 
-    String resolvedRole;
-    if (userRole >= 0 && userRole < userRoles.length) {
-      resolvedRole = userRoles[userRole];
-      debugPrint("Role Index $userRole successfully mapped to: $resolvedRole");
-    } else {
-      resolvedRole = "UNKNOWN";
-      debugPrint("Warning: Role Index $userRole is out of bounds. Defaulting to: UNKNOWN");
-    }
+    final resolvedRole = userRole >= 0 && userRole < userRoles.length
+        ? userRoles[userRole]
+        : 'UNKNOWN';
 
-    final model = PanelUserModel(
+    return PanelUserModel(
       panelSimNumber: simNumber,
       name: name,
-      panelCode: panelCode, // now holds ABSOLUTE index (0-49), not raw window code
+      panelCode: panelCode,
       phoneNo: mobile,
       userType: resolvedRole,
       userTypeIndex: userRole,
       receiverGroup: receiverGroup.toString(),
       createdAt: DateTime.now().toIso8601String(),
     );
-
-    debugPrint("Successfully created PanelUserModel instance.");
-    return model;
   }
 }
 
@@ -65,229 +59,112 @@ class ParsedUSPData {
   ParsedUSPData({required this.code, required this.users});
 }
 
-/// Parses a GET-command SMS response.
-/// The panel returns a SLIDING WINDOW of 5 users starting at `code`:
-/// code "01" -> absolute users [1,2,3,4,5], code "02" -> [2,3,4,5,6], etc.
-/// (This differs from the SAVE protocol, which uses non-overlapping
-/// blocks of 5: code "01" -> users [5,6,7,8,9].)
+/// Parses a DIGITALS ALERT / USP response.
+///
+/// Blank name, mobile, role and receiver group values are allowed.
+/// Blank numeric values default to 0.
+///
+/// IMPORTANT:
+/// The record boundary and field layout must match the actual
+/// panel protocol. This implementation assumes records are
+/// separated by ',,' and each record contains:
+/// NAME,MOBILE,USER_ROLE,RECEIVER_GROUP
 ParsedUSPData parseUSPData(String input) {
-  debugPrint("=== [parseUSPData] Started ===");
+  debugPrint('=== [parseUSPData] Started ===');
 
-  input = input.trim();
-  // Strip optional "USP " prefix if present at the start
-  if (input.toUpperCase().startsWith("USP ")) {
-    input = input.substring(4).trim();
+  final normalized = input.trim();
+
+  if (normalized.isEmpty) {
+    return ParsedUSPData(code: '0', users: []);
   }
-  debugPrint("Raw input payload (Trimmed): '$input'");
 
-  String code = "";
-  int windowStart = 0;
-  int userPosition = 0; // increments per successfully parsed user
+  var payload = normalized;
 
-  final records = input.split('%');
-  debugPrint("Splitting by '%' found ${records.length} raw record segment(s).");
+  // Remove message header.
+  payload = payload
+      .replaceFirst(RegExp(r'^DIGITALS\s+ALERT:?\s*', caseSensitive: false), '')
+      .trim();
 
-  List<PanelUserDataReader> users = [];
+  // Remove optional USP prefix.
+  payload = payload
+      .replaceFirst(RegExp(r'^USP\s*', caseSensitive: false), '')
+      .trim();
 
-  for (int i = 0; i < records.length; i++) {
-    final record = records[i].trim();
-    if (record.isEmpty) {
-      debugPrint("Record [$i]: Empty segment skipped.");
+  // Extract leading index/window code.
+  final codeMatch = RegExp(r'^(\d{1,3})\s*,').firstMatch(payload);
+
+  if (codeMatch == null) {
+    debugPrint('Invalid message: leading code not found.');
+
+    return ParsedUSPData(code: '0', users: []);
+  }
+
+  final code = codeMatch.group(1)!;
+  final windowStart = int.tryParse(code) ?? 0;
+
+  payload = payload.substring(codeMatch.end);
+
+  debugPrint('Code: $code');
+  debugPrint('Payload: $payload');
+
+  final users = <PanelUserDataReader>[];
+  final chunks = payload.split(RegExp(r',,{1}'));
+
+  for (final rawChunk in chunks) {
+    if (users.length >= 5) {
+      debugPrint('Maximum of five users reached.');
+      break;
+    }
+
+    final chunk = rawChunk.trim();
+
+    if (chunk.isEmpty) {
       continue;
     }
 
-    var parts = record.split(',');
-    debugPrint("Record [$i]: '...${record.takeLastIfLong(15)}' split into ${parts.length} parts.");
+    // Preserve empty values when splitting.
+    final parts = chunk.split(',').map((value) => value.trim()).toList();
 
-    // First record carries the code as a leading field — e.g.
-    // "02,User,8448990237,0,0" (5 parts instead of 4).
-    if (i == 0 && parts.length == 5) {
-      code = parts[0].trim();
-      windowStart = int.tryParse(code) ?? 0;
-      debugPrint("Extracted embedded code from first record: '$code' (window start = $windowStart)");
-      parts = parts.sublist(1);
+    debugPrint('Record candidate: $parts');
+
+    if (parts.length != 4) {
+      debugPrint(
+        'Ambiguous record skipped. '
+        'Expected 4 fields, got ${parts.length}: $chunk',
+      );
+      continue;
     }
 
-    if (parts.length >= 4) {
-      final name = parts[0].trim();
-      final mobile = parts[1].trim();
-      final rawRole = parts[2].trim();
-      final rawGroup = parts[3].trim();
+    final name = parts[0];
+    final mobile = parts[1];
 
-      final userRole = int.tryParse(rawRole);
-      final receiverGroup = int.tryParse(rawGroup);
+    final userRole = parts[2].isEmpty ? 0 : int.tryParse(parts[2]) ?? 0;
 
-      if (userRole == null) {
-        debugPrint("Warning at Record [$i]: Failed to parse userRole '$rawRole' into int. Defaulting to 0.");
-      }
-      if (receiverGroup == null) {
-        debugPrint("Warning at Record [$i]: Failed to parse receiverGroup '$rawGroup' into int. Defaulting to 0.");
-      }
+    final receiverGroup = parts[3].isEmpty ? 0 : int.tryParse(parts[3]) ?? 0;
 
-      final absoluteIndex = windowStart + userPosition; // <-- key fix
-
-      final parsedUser = PanelUserDataReader(
+    users.add(
+      PanelUserDataReader(
         name: name,
         mobile: mobile,
-        userRole: userRole ?? 0,
-        receiverGroup: receiverGroup ?? 0,
-        panelCode: absoluteIndex,
-      );
+        userRole: userRole,
+        receiverGroup: receiverGroup,
+        panelCode: windowStart + users.length,
+      ),
+    );
 
-      users.add(parsedUser);
-      userPosition++;
-      debugPrint(" Record [$i] Parsed successfully: Name: '$name', Mobile: '$mobile', Role: ${userRole ?? 0}, AbsoluteIndex: $absoluteIndex");
-    } else {
-      debugPrint(" Record [$i] Ignored: Invalid payload structure. Expected >= 4 parts, got ${parts.length}");
-    }
+    debugPrint(
+      'Parsed user: '
+      'name="$name", '
+      'mobile="$mobile", '
+      'role=$userRole, '
+      'group=$receiverGroup',
+    );
   }
 
-  debugPrint("=== [parseUSPData] Finished. Parsed total of ${users.length} user record(s) ===");
+  debugPrint(
+    '=== [parseUSPData] Finished. '
+    'Code: $code, Users: ${users.length} ===',
+  );
+
   return ParsedUSPData(code: code, users: users);
 }
-
-extension on String {
-  String takeLastIfLong(int n) => length > n ? substring(length - n) : this;
-}
-
-
-// import 'package:flutter/material.dart';
-// import 'package:di_cqur/data/models/settings_model/panel_user_model.dart';
-// import 'package:flutter/material.dart';
-// import 'package:di_cqur/data/models/settings_model/panel_user_model.dart';
-//
-// class PanelUserDataReader {
-//   final String name;
-//   final String mobile;
-//   final int userRole;
-//   final int receiverGroup;
-//   final int panelCode;
-//
-//   PanelUserDataReader({
-//     required this.name,
-//     required this.mobile,
-//     required this.userRole,
-//     required this.receiverGroup,
-//     required this.panelCode,
-//   });
-//
-//   PanelUserModel toModel(String simNumber) {
-//     debugPrint("=== [PanelUserDataReader] toModel() Called ===");
-//     debugPrint("Mapping values -> "
-//         "Name: $name,"
-//         "Mobile: $mobile, "
-//         "RoleIndex: $userRole, "
-//         "Group: $receiverGroup, "
-//         "Sim: $simNumber");
-//
-//     final List<String> userRoles = [
-//       "DISABLE",
-//       "ADMIN",
-//       "INSTALLER",
-//       "RECEIVER",
-//     ];
-//
-//     String resolvedRole;
-//     if (userRole >= 0 && userRole < userRoles.length) {
-//       resolvedRole = userRoles[userRole];
-//       debugPrint("Role Index $userRole successfully mapped to: $resolvedRole");
-//     } else {
-//       resolvedRole = "UNKNOWN";
-//       debugPrint("Warning: Role Index $userRole is out of bounds. Defaulting to: UNKNOWN");
-//     }
-//
-//     final model = PanelUserModel(
-//       panelSimNumber: simNumber,
-//       name: name,
-//       panelCode:   panelCode,
-//       phoneNo: mobile,
-//       userType: resolvedRole,
-//       userTypeIndex: userRole,
-//       receiverGroup: receiverGroup.toString(),
-//       createdAt: DateTime.now().toIso8601String(),
-//     );
-//
-//     debugPrint("Successfully created PanelUserModel instance.");
-//     return model;
-//   }
-// }
-//
-// class ParsedUSPData {
-//   final String code;
-//   final List<PanelUserDataReader> users;
-//
-//   ParsedUSPData({required this.code, required this.users});
-// }
-//
-// ParsedUSPData parseUSPData(String input) {
-//   debugPrint("=== [parseUSPData] Started ===");
-//
-//   input = input.trim();
-//   debugPrint("Raw input payload (Trimmed): '$input'");
-//
-//   String code = "";
-//
-//   // 1. Split payload segments
-//   final records = input.split('%');
-//   debugPrint("Splitting by '%' found ${records.length} raw record segment(s).");
-//
-//   List<PanelUserDataReader> users = [];
-//
-//   // 2. Loop through individual records
-//   for (int i = 0; i < records.length; i++) {
-//     final record = records[i].trim();
-//     if (record.isEmpty) {
-//       debugPrint("Record [$i]: Empty segment skipped.");
-//       continue;
-//     }
-//
-//     var parts = record.split(',');
-//     debugPrint("Record [$i]: '...${record.takeLastIfLong(15)}' split into ${parts.length} parts.");
-//
-//     // First record carries the code as a leading field — e.g.
-//     // "02,User,8448990237,0,0" (5 parts instead of 4).
-//     if (i == 0 && parts.length == 5) {
-//       code = parts[0].trim();
-//       debugPrint("Extracted embedded code from first record: '$code'");
-//       parts = parts.sublist(1);
-//     }
-//
-//     if (parts.length >= 4) {
-//       final name = parts[0].trim();
-//       final mobile = parts[1].trim();
-//       final rawRole = parts[2].trim();
-//       final rawGroup = parts[3].trim();
-//
-//       final userRole = int.tryParse(rawRole);
-//       final receiverGroup = int.tryParse(rawGroup);
-//
-//       if (userRole == null) {
-//         debugPrint("Warning at Record [$i]: Failed to parse userRole '$rawRole' into int. Defaulting to 0.");
-//       }
-//       if (receiverGroup == null) {
-//         debugPrint("Warning at Record [$i]: Failed to parse receiverGroup '$rawGroup' into int. Defaulting to 0.");
-//       }
-//
-//       final parsedUser = PanelUserDataReader(
-//         name: name,
-//         mobile: mobile,
-//         userRole: userRole ?? 0,
-//         receiverGroup: receiverGroup ?? 0,
-//         panelCode: int.tryParse(code) ?? 0,
-//       );
-//
-//       users.add(parsedUser);
-//       debugPrint(" Record [$i] Parsed successfully: Name: '$name', Mobile: '$mobile', Role: ${userRole ?? 0}");
-//     } else {
-//       debugPrint(" Record [$i] Ignored: Invalid payload structure. Expected >= 4 parts, got ${parts.length}");
-//     }
-//   }
-//
-//   debugPrint("=== [parseUSPData] Finished. Parsed total of ${users.length} user record(s) ===");
-//   return ParsedUSPData(code: code, users: users);
-// }
-//
-// extension on String {
-//   String takeLastIfLong(int n) => length > n ? substring(length - n) : this;
-// }
-//

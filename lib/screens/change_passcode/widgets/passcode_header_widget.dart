@@ -8,48 +8,52 @@ class PasscodeHeaderWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final primary = theme.colorScheme.primary;
+    final colors = theme.colorScheme;
+    final primary = colors.primary;
 
     return Column(
       children: [
         Container(
-          width: 72,
-          height: 72,
+          width: 76,
+          height: 76,
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: [primary, primary.commonOpacity(.70)],
+              colors: [primary, primary.commonOpacity(.75)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             shape: BoxShape.circle,
             boxShadow: [
               BoxShadow(
-                color: primary.commonOpacity(.20),
-                blurRadius: 18,
-                offset: const Offset(0, 7),
+                color: primary.commonOpacity(.25),
+                blurRadius: 20,
+                offset: const Offset(0, 8),
               ),
             ],
           ),
           child: const Icon(
             Icons.lock_reset_rounded,
             color: Colors.white,
-            size: 34,
+            size: 36,
           ),
         ),
-        14.verticalSpace,
+        16.verticalSpace,
         Text(
           'Change Passcode',
           textAlign: TextAlign.center,
           style: theme.textTheme.headlineSmall?.copyWith(
             fontWeight: FontWeight.w800,
+            letterSpacing: -0.5,
+            color: colors.onSurface,
           ),
         ),
-        5.verticalSpace,
+        6.verticalSpace,
         Text(
           'Update the security PIN for $siteName',
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+            color: colors.onSurfaceVariant,
+            height: 1.3,
           ),
         ),
       ],

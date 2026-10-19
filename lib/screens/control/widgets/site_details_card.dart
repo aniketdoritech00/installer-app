@@ -61,8 +61,6 @@ class _SiteDetailsCardState extends State<SiteDetailsCard>
     );
 
     final deviceHealth = AppUtils.getDeviceStatusInfo(status);
-
-    // Dynamic status accent color instead of hardcoded green
     final statusColor = info.color;
 
     return GestureDetector(

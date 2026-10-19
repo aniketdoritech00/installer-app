@@ -153,59 +153,62 @@ class StatusSaveHelper {
 
           final wiredAlarm = deviceStatus.wiredAlarm.toUpperCase().trim();
           final rfAlarm = deviceStatus.rfAlarm.toUpperCase().trim();
+          final extAlarm = deviceStatus.extAlarm.toUpperCase().trim();
 
           final wiredTokens = _extractTokens(wiredAlarm);
           final rfTokens = _extractTokens(rfAlarm);
+          final extTokens = _extractTokens(extAlarm);
 
           final Set<String> matchedWiredTokens = {};
           final Set<String> matchedRfTokens = {};
+          final Set<String> matchedExtTokens = {};
 
           final List<ZoneMasterModel> updatedZones = zones.map((zone) {
             final wiredLabel = (zone.zoneLabel ?? '').trim().toUpperCase();
             final rfLabel = (zone.zoneRfLabel ?? '').trim().toUpperCase();
             final zoneName = (zone.zoneName ?? '').trim().toUpperCase();
 
-            // Match Wired - Check ALL label fields for the token
+            // Match Wired strictly against wiredLabel or zoneName (NOT rfLabel)
             bool hasWiredAlarm = false;
             for (var token in wiredTokens) {
-              if ((wiredLabel.isNotEmpty && token == wiredLabel) ||
-                  (rfLabel.isNotEmpty && token == rfLabel) ||
-                  (zoneName.isNotEmpty && token == zoneName) ||
-                  (wiredLabel.isNotEmpty && token.contains(wiredLabel)) ||
-                  (rfLabel.isNotEmpty && token.contains(rfLabel))) {
+              if ((wiredLabel.isNotEmpty && (token == wiredLabel || wiredLabel.contains(token) || token.contains(wiredLabel))) ||
+                  (zoneName.isNotEmpty && (token == zoneName || zoneName.contains(token) || token.contains(zoneName)))) {
                 hasWiredAlarm = true;
                 matchedWiredTokens.add(token);
                 break;
               }
             }
 
-            // Match RF - Check ALL label fields for the token
+            // Match RF strictly against rfLabel or zoneName (NOT wiredLabel)
             bool hasRfAlarm = false;
             for (var token in rfTokens) {
-              if ((rfLabel.isNotEmpty && token == rfLabel) ||
-                  (wiredLabel.isNotEmpty && token == wiredLabel) ||
-                  (zoneName.isNotEmpty && token == zoneName) ||
-                  (rfLabel.isNotEmpty && token.contains(rfLabel)) ||
-                  (wiredLabel.isNotEmpty && token.contains(wiredLabel))) {
+              if ((rfLabel.isNotEmpty && (token == rfLabel || rfLabel.contains(token) || token.contains(rfLabel))) ||
+                  (zoneName.isNotEmpty && (token == zoneName || zoneName.contains(token) || token.contains(zoneName)))) {
                 hasRfAlarm = true;
                 matchedRfTokens.add(token);
                 break;
               }
             }
 
-            String? msg;
-            if (hasWiredAlarm && hasRfAlarm) {
-              msg = "Wired & RF Alarm";
-            } else if (hasWiredAlarm) {
-              msg = "Wired Alarm";
-            } else if (hasRfAlarm) {
-              msg = "RF Alarm";
+            // Match Ext
+            bool hasExtAlarm = false;
+            for (var token in extTokens) {
+              if ((wiredLabel.isNotEmpty && (token == wiredLabel || wiredLabel.contains(token))) ||
+                  (rfLabel.isNotEmpty && (token == rfLabel || rfLabel.contains(token))) ||
+                  (zoneName.isNotEmpty && (token == zoneName || zoneName.contains(token)))) {
+                hasExtAlarm = true;
+                matchedExtTokens.add(token);
+                break;
+              }
             }
 
+            final newIsActive = hasWiredAlarm ? false : (hasExtAlarm ? false : true);
+            final newIsRfActive = hasRfAlarm ? false : (hasExtAlarm ? false : true);
+
             return zone.copyWith(
-              isActive: !hasWiredAlarm,
-              isRfActive: !hasRfAlarm,
-              zoneMessage: msg ?? '',
+              isActive: newIsActive,
+              isRfActive: newIsRfActive,
+              zoneMessage: '',
             );
           }).toList();
 
@@ -227,7 +230,7 @@ class StatusSaveHelper {
                   zoneLabel: token,
                   isActive: false, // In alarm
                   isRfActive: true,
-                  zoneMessage: "Wired Alarm",
+                  zoneMessage: '',
                 ),
               );
             }
@@ -243,7 +246,23 @@ class StatusSaveHelper {
                   zoneRfLabel: token,
                   isActive: true,
                   isRfActive: false, // In alarm
-                  zoneMessage: "RF Alarm",
+                  zoneMessage: '',
+                ),
+              );
+            }
+          }
+
+          for (var token in extTokens) {
+            if (!matchedExtTokens.contains(token)) {
+              updatedZones.add(
+                ZoneMasterModel(
+                  siteId: site.id,
+                  zoneIndex: nextIndex++,
+                  zoneName: token,
+                  zoneLabel: token,
+                  isActive: false, // In alarm
+                  isRfActive: true,
+                  zoneMessage: '',
                 ),
               );
             }

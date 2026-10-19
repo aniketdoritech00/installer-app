@@ -11,7 +11,6 @@ class ZoneCubit extends Cubit<ZoneState> {
 
   ZoneCubit() : super(ZoneInitial());
 
-  /// LOAD ZONES
   Future<void> loadZones(
     int siteId, {
     bool isFromSms = false,
@@ -21,8 +20,6 @@ class ZoneCubit extends Cubit<ZoneState> {
       debugPrint(
         "loadZones() called: $siteId (isFromSms: $isFromSms, silent: $silent)",
       );
-
-      // Only show full loading spinner on initial load if no zones are loaded yet
       if (state is! ZoneLoaded && !silent) {
         emit(ZoneLoading());
       }
@@ -40,7 +37,6 @@ class ZoneCubit extends Cubit<ZoneState> {
     }
   }
 
-  /// TOGGLE ZONE (using zoneId)
   Future<void> toggleZone(int zoneId, bool value) async {
     if (state is! ZoneLoaded) return;
 
@@ -59,7 +55,6 @@ class ZoneCubit extends Cubit<ZoneState> {
     emit(ZoneLoaded(List.from(current), siteId: siteId));
   }
 
-  /// ENABLE ALL
   Future<void> enableAll() async {
     if (state is! ZoneLoaded) return;
 
@@ -73,7 +68,6 @@ class ZoneCubit extends Cubit<ZoneState> {
     emit(ZoneLoaded(updatedZones, siteId: siteId));
   }
 
-  /// DISABLE ALL
   Future<void> disableAll() async {
     if (state is! ZoneLoaded) return;
 

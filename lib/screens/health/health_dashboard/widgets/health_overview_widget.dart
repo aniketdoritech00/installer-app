@@ -1,7 +1,7 @@
 import 'dart:ui';
 
 import 'package:di_cqur/core/utils/app_exports.dart';
-import 'package:di_cqur/core/widgets/health_status/matric_ui.dart';
+import 'package:di_cqur/core/widgets/matric_ui.dart';
 import 'package:di_cqur/data/models/device_status_model.dart';
 
 class HealthOverviewWidget extends StatefulWidget {

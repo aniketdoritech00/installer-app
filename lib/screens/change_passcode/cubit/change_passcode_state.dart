@@ -24,6 +24,10 @@ class ChangePasscodeState extends Equatable {
   final String? errorMessage;
   final String? successMessage;
   final String? pendingNewPasscode;
+  final PasscodeFieldType focusedField;
+  final int currentActiveIndex;
+  final int newActiveIndex;
+  final int confirmActiveIndex;
 
   const ChangePasscodeState({
     this.status = ChangePasscodeStatus.initial,
@@ -36,6 +40,10 @@ class ChangePasscodeState extends Equatable {
     this.errorMessage,
     this.successMessage,
     this.pendingNewPasscode,
+    this.focusedField = PasscodeFieldType.current,
+    this.currentActiveIndex = 0,
+    this.newActiveIndex = 0,
+    this.confirmActiveIndex = 0,
   });
 
   factory ChangePasscodeState.initial() => const ChangePasscodeState();
@@ -86,6 +94,10 @@ class ChangePasscodeState extends Equatable {
     String? errorMessage,
     String? successMessage,
     String? pendingNewPasscode,
+    PasscodeFieldType? focusedField,
+    int? currentActiveIndex,
+    int? newActiveIndex,
+    int? confirmActiveIndex,
     bool clearError = false,
   }) {
     return ChangePasscodeState(
@@ -99,6 +111,10 @@ class ChangePasscodeState extends Equatable {
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       successMessage: successMessage ?? this.successMessage,
       pendingNewPasscode: pendingNewPasscode ?? this.pendingNewPasscode,
+      focusedField: focusedField ?? this.focusedField,
+      currentActiveIndex: currentActiveIndex ?? this.currentActiveIndex,
+      newActiveIndex: newActiveIndex ?? this.newActiveIndex,
+      confirmActiveIndex: confirmActiveIndex ?? this.confirmActiveIndex,
     );
   }
 
@@ -114,5 +130,9 @@ class ChangePasscodeState extends Equatable {
     errorMessage,
     successMessage,
     pendingNewPasscode,
+    focusedField,
+    currentActiveIndex,
+    newActiveIndex,
+    confirmActiveIndex,
   ];
 }

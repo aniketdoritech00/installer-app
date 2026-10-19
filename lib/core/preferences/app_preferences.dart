@@ -10,6 +10,7 @@ class AppPreferences {
   static Future<void> init() async {
     _pref = await SharedPreferences.getInstance();
     await _pref?.reload();
+    await syncResponseTimeout();
   }
 
   static Future<void> reload() async {
@@ -21,6 +22,14 @@ class AppPreferences {
       throw Exception("AppPreferences not initialized. Call init() in main()");
     }
     return _pref!;
+  }
+
+  static const _responseTimeoutSecondsKey = 'response_timeout_seconds';
+
+  static Future<void> syncResponseTimeout([int? seconds]) async {
+    final timeoutSec = seconds ?? AppConstants.responseTimeoutSeconds;
+    await put(_responseTimeoutSecondsKey, timeoutSec);
+    debugPrint('[AppPreferences] Synced responseTimeoutSeconds => $timeoutSec');
   }
 
   // ---------------- SAVE ----------------

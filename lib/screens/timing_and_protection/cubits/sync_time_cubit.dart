@@ -1,5 +1,5 @@
 import 'package:di_cqur/core/utils/app_exports.dart';
-import 'package:di_cqur/screens/timing_and_protection/screens/sync_time_screen.dart';
+import 'package:di_cqur/screens/sync_time/models/sync_time_data.dart';
 
 part 'sync_time_state.dart';
 
@@ -25,6 +25,89 @@ class SyncTimeCubit extends Cubit<SyncTimeState> {
 
   Future<void> changePasscode(String simNumber, String newPin) async {
     await sl<PanelCommandService>().changePasscode(simNumber, newPin);
+  }
+
+  Future<void> loadLastSyncData(String simNumber) async {
+    try {
+      await AppPreferences.reload();
+      final value = await AppPreferences.getSyncTime(simNumber);
+      final normalized = AppPreferences.normalizePhone(simNumber);
+
+      SyncTimeData? data;
+      if (value.trim().isNotEmpty && value != "Not Synced") {
+        data = SyncTimeData.tryParse(value);
+        if (data != null) {
+          safePrint('Restored Sync Time: ${data.payload}');
+        } else {
+          safePrint('Invalid saved sync time: $value');
+        }
+      }
+
+      final newMap = Map<String, SyncTimeData?>.from(state.lastSyncDataMap);
+      newMap[normalized] = data;
+      emit(state.copyWith(lastSyncDataMap: newMap));
+    } catch (error, stackTrace) {
+      safePrint('Failed to load sync time: $error, $stackTrace');
+    }
+  }
+
+  SyncTimeData createSyncData() {
+    final now = DateTime.now();
+    return SyncTimeData(
+      date: formatDate(now),
+      time: formatTime(now),
+      dayNumber: getDayNumber(now),
+    );
+  }
+
+  static String formatDate(DateTime date) {
+    final day = date.day.toString().padLeft(2, '0');
+    final month = date.month.toString().padLeft(2, '0');
+    final year = (date.year % 100).toString().padLeft(2, '0');
+    return '$day.$month.$year';
+  }
+
+  static String formatTime(DateTime date) {
+    final hour = date.hour.toString().padLeft(2, '0');
+    final minute = date.minute.toString().padLeft(2, '0');
+    final second = date.second.toString().padLeft(2, '0');
+    return '$hour:$minute:$second';
+  }
+
+  static int getDayNumber(DateTime date) {
+    return date.weekday == DateTime.sunday ? 1 : date.weekday + 1;
+  }
+
+  static String getDayName(int dayNumber) {
+    const days = <String>[
+      'Sunday',
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+    ];
+    if (dayNumber < 1 || dayNumber > 7) return 'Sunday';
+    return days[dayNumber - 1];
+  }
+
+  Future<void> performSyncTime(String simNumber) async {
+    try {
+      final syncData = createSyncData();
+      startSync(simNumber, ConfigType.time);
+      await syncTime(simNumber, syncData.payload);
+      await AppPreferences.setSyncTime(simNumber, syncData.payload);
+
+      final normalized = AppPreferences.normalizePhone(simNumber);
+      final newMap = Map<String, SyncTimeData?>.from(state.lastSyncDataMap);
+      newMap[normalized] = syncData;
+      emit(state.copyWith(lastSyncDataMap: newMap));
+    } catch (error, stackTrace) {
+      safePrint('Time synchronization failed: $error');
+      safePrint(stackTrace);
+      rethrow;
+    }
   }
 
   Future<void> checkStatus(String phone, ConfigType type) async {

@@ -1,14 +1,18 @@
 import 'dart:async';
-import 'package:equatable/equatable.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+
 import 'package:di_cqur/core/constants/app_constants.dart';
 import 'package:di_cqur/core/di/injection_container.dart';
 import 'package:di_cqur/core/preferences/app_preferences.dart';
 import 'package:di_cqur/core/services/panel_command_service.dart';
+import 'package:di_cqur/core/utils/app_confirmation_popup.dart';
 import 'package:di_cqur/data/models/device_status_model.dart';
+import 'package:di_cqur/screens/alarms/repositories/alarm_repository.dart';
 import 'package:di_cqur/screens/devices/repositories/devices_repo.dart';
 import 'package:di_cqur/screens/health/repositories/device_status_log.dart';
+import 'package:di_cqur/screens/zones/cubits/zone_label_cubit.dart';
+import 'package:equatable/equatable.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 part 'health_details_state.dart';
 
@@ -18,6 +22,7 @@ class HealthDetailsCubit extends Cubit<HealthDetailsState> {
 
   Timer? _healthTimer;
   Timer? _zoneTimer;
+  StreamSubscription? _alarmSub;
   DateTime? _healthRequestTime;
   DateTime? _zoneRequestTime;
   String? _phoneNo;
@@ -26,18 +31,18 @@ class HealthDetailsCubit extends Cubit<HealthDetailsState> {
   HealthDetailsCubit({
     DeviceStatusRepository? repository,
     SiteRepository? siteRepository,
-  })  : _repository = repository ?? DeviceStatusRepository(),
-        _siteRepository = siteRepository ?? SiteRepository(),
-        super(const HealthDetailsState());
+  }) : _repository = repository ?? DeviceStatusRepository(),
+       _siteRepository = siteRepository ?? SiteRepository(),
+       super(const HealthDetailsState());
 
   @override
   Future<void> close() {
+    _alarmSub?.cancel();
     _healthTimer?.cancel();
     _zoneTimer?.cancel();
     return super.close();
   }
 
-  /// Initializes cubit with phone, initial device, and resolves site info
   Future<void> initialize({
     required String phoneNo,
     required DeviceStatus initialDevice,
@@ -48,27 +53,31 @@ class HealthDetailsCubit extends Cubit<HealthDetailsState> {
 
     emit(state.copyWith(device: initialDevice));
 
+    _alarmSub?.cancel();
+    _alarmSub = AlarmEventNotifier.onAlarmEvent.listen((_) async {
+      debugPrint(
+        "[HealthDetailsCubit] Live Alarm/Reset event received, updating Health UI...",
+      );
+      await refreshDeviceStatus();
+    });
+
     try {
-      // 1. Fetch latest device status from local DB
       final latest = await _repository.getLatestByPhone(phoneNo);
       if (latest != null) {
         emit(state.copyWith(device: latest));
       }
 
-      // 2. Resolve Site ID for zone mapping
       final site = await _siteRepository.getByPhone(phoneNo);
       if (site != null && site.id != null) {
         emit(state.copyWith(siteId: site.id));
       }
 
-      // 3. Restore any active countdown loaders from AppPreferences
       await restorePendingLoaders();
     } catch (e) {
       debugPrint("[HealthDetailsCubit] Initialization error: $e");
     }
   }
 
-  /// Restores pending loading states across screen navigation if timer is still active
   Future<void> restorePendingLoaders() async {
     if (_phoneNo == null) return;
     final normalized = AppPreferences.normalizePhone(_phoneNo!);
@@ -90,8 +99,6 @@ class HealthDetailsCubit extends Cubit<HealthDetailsState> {
         await AppPreferences.put('health_req_start_$normalized', 0);
       }
     }
-
-    // 2. Restore Zone Sync Loader
     final int zoneStartMs = await AppPreferences.get(
       'zone_req_start_$normalized',
       0,
@@ -109,7 +116,36 @@ class HealthDetailsCubit extends Cubit<HealthDetailsState> {
     }
   }
 
-  /// Request latest Health Status from panel via SMS
+  Future<void> confirmAndRefreshHealth(BuildContext context) async {
+    final confirmed = await showAppConfirmationDialog(
+      context: context,
+      title: 'Get Health Status',
+      message:
+          'Are you sure you want to request the latest health status from the panel? This will send an SMS and wait for ${AppConstants.getTotalTimeoutSeconds()} seconds.',
+      okText: 'Get Health',
+      icon: Icons.sync_rounded,
+    );
+
+    if (confirmed == true && context.mounted) {
+      await requestHealthStatus();
+    }
+  }
+
+  Future<void> confirmAndSyncZones(BuildContext context) async {
+    final confirmed = await showAppConfirmationDialog(
+      context: context,
+      title: 'Fetch Zones',
+      message:
+          'Are you sure you want to request the latest Zones status from the panel? This will send an SMS and wait for ${AppConstants.getTotalTimeoutSeconds()} seconds.',
+      okText: 'Get Zones',
+      icon: Icons.grid_view_rounded,
+    );
+
+    if (confirmed == true && context.mounted) {
+      await requestZoneSync();
+    }
+  }
+
   Future<void> requestHealthStatus() async {
     if (state.isHealthLoading || _phoneNo == null) return;
 
@@ -177,7 +213,6 @@ class HealthDetailsCubit extends Cubit<HealthDetailsState> {
     });
   }
 
-  /// Request all zones sync from panel via SMS
   Future<void> requestZoneSync() async {
     if (state.isZoneLoading || _phoneNo == null) return;
 
@@ -237,23 +272,28 @@ class HealthDetailsCubit extends Cubit<HealthDetailsState> {
         }
       } else {
         emit(
-          state.copyWith(
-            remainingZoneSeconds: state.remainingZoneSeconds - 1,
-          ),
+          state.copyWith(remainingZoneSeconds: state.remainingZoneSeconds - 1),
         );
       }
     });
   }
 
-  /// Handles incoming device status update from DeviceStatusCubit
   Future<void> handleIncomingDeviceStatus(DeviceStatus updatedDevice) async {
     if (_phoneNo == null) return;
     final cleanedTarget = AppPreferences.normalizePhone(_phoneNo!);
-    final cleanedIncoming = AppPreferences.normalizePhone(updatedDevice.phoneNo);
+    final cleanedIncoming = AppPreferences.normalizePhone(
+      updatedDevice.phoneNo,
+    );
 
     if (cleanedTarget != cleanedIncoming) return;
 
-    if (state.isHealthLoading) {
+    final isPanicStatus =
+        updatedDevice.systemStatus.toUpperCase() == 'PANIC' ||
+        updatedDevice.wiredStatus.toUpperCase() == 'PANIC' ||
+        updatedDevice.rfStatus.toUpperCase() == 'PANIC' ||
+        updatedDevice.fireSystem.toUpperCase() == 'ALARM';
+
+    if (state.isHealthLoading && !isPanicStatus) {
       bool isUpdated = false;
       if (_healthRequestTime != null) {
         final receivedAt = DateTime.tryParse(updatedDevice.receivedAt);
@@ -282,7 +322,6 @@ class HealthDetailsCubit extends Cubit<HealthDetailsState> {
     emit(state.copyWith(device: updatedDevice));
   }
 
-  /// Handles incoming zone sync completion from ZoneCubit
   Future<void> handleIncomingZoneSync({
     required int siteId,
     bool isFromSms = false,
@@ -313,7 +352,6 @@ class HealthDetailsCubit extends Cubit<HealthDetailsState> {
     }
   }
 
-  /// Silently refreshes on app resume
   Future<void> onAppResumed() async {
     if (_phoneNo == null) return;
     try {
@@ -325,7 +363,6 @@ class HealthDetailsCubit extends Cubit<HealthDetailsState> {
     } catch (_) {}
   }
 
-  /// Refreshes device status from local database (e.g. after alarm or reset)
   Future<void> refreshDeviceStatus() async {
     if (_phoneNo == null) return;
     try {
@@ -338,7 +375,31 @@ class HealthDetailsCubit extends Cubit<HealthDetailsState> {
     }
   }
 
-  /// Clears transient snackbar/toast messages
+  /// Filters device status updates from DeviceStatusCubit by phone number
+  Future<void> handleDeviceStatusLoaded(List<DeviceStatus> list) async {
+    if (_phoneNo == null) return;
+    final cleanedTarget = AppPreferences.normalizePhone(_phoneNo!);
+    final matches = list
+        .where(
+          (s) => AppPreferences.normalizePhone(s.phoneNo) == cleanedTarget,
+        )
+        .toList();
+    if (matches.isNotEmpty) {
+      matches.sort((a, b) => b.receivedAt.compareTo(a.receivedAt));
+      await handleIncomingDeviceStatus(matches.first);
+    }
+  }
+
+  /// Handles ZoneLoaded state from ZoneCubit
+  Future<void> handleZoneLoaded(dynamic zoneState) async {
+    if (zoneState is ZoneLoaded && zoneState.siteId != null) {
+      await handleIncomingZoneSync(
+        siteId: zoneState.siteId!,
+        isFromSms: zoneState.isFromSms,
+      );
+    }
+  }
+
   void clearNotification() {
     emit(state.copyWith(clearSuccess: true, clearError: true));
   }

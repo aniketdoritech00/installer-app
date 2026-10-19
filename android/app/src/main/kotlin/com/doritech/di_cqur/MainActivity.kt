@@ -7,11 +7,13 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
-import com.doritech.di_cqur.alerts.NotificationHelper
+import com.doritech.di_cqur.presentation.notifications.NotificationManagerHelper
 import com.doritech.di_cqur.sms.SimSmsHandler
 import com.doritech.di_cqur.sms.SmsChannelManager
 import com.doritech.di_cqur.utils.StoreChecker
@@ -30,9 +32,27 @@ class MainActivity: FlutterFragmentActivity() {
         handleAlertIntent(intent)
     }
 
+    override fun onResume() {
+        super.onResume()
+        SmsChannelManager.setAppInForeground(true)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        SmsChannelManager.setAppInForeground(false)
+    }
+
+    override fun onDestroy() {
+        SmsChannelManager.setAppInForeground(false)
+        SmsChannelManager.unregister()
+        super.onDestroy()
+    }
+
     private fun handleAlertIntent(intent: Intent?) {
         if (intent == null) return
         val isOpenAlert = intent.getBooleanExtra("open_alert", false)
+        val isOpenStatus = intent.getBooleanExtra("open_status", false)
+
         if (isOpenAlert) {
             val body = intent.getStringExtra("body") ?: "Emergency Security Alert"
             val siteName = intent.getStringExtra("siteName")
@@ -40,8 +60,38 @@ class MainActivity: FlutterFragmentActivity() {
 
             initialAlertPayload = payload
 
-            // Notify Flutter in real-time if engine is ready
-            alertMethodChannel?.invokeMethod("onAlertReceived", payload)
+            fun sendAlert() {
+                try {
+                    alertMethodChannel?.invokeMethod("onAlertReceived", payload)
+                } catch (e: Exception) {
+                    android.util.Log.e("MainActivity", "Error invoking onAlertReceived: ${e.message}")
+                }
+            }
+
+            sendAlert()
+            Handler(Looper.getMainLooper()).postDelayed({ sendAlert() }, 300)
+            Handler(Looper.getMainLooper()).postDelayed({ sendAlert() }, 800)
+            Handler(Looper.getMainLooper()).postDelayed({ sendAlert() }, 1500)
+        } else if (isOpenStatus) {
+            val sender = intent.getStringExtra("sender") ?: ""
+            val siteName = intent.getStringExtra("siteName") ?: ""
+            val body = intent.getStringExtra("body") ?: ""
+            val payloadMap = mapOf("sender" to sender, "siteName" to siteName, "body" to body)
+
+            initialStatusPayload = payloadMap
+
+            fun sendStatus() {
+                try {
+                    alertMethodChannel?.invokeMethod("onStatusReceived", payloadMap)
+                } catch (e: Exception) {
+                    android.util.Log.e("MainActivity", "Error invoking onStatusReceived: ${e.message}")
+                }
+            }
+
+            sendStatus()
+            Handler(Looper.getMainLooper()).postDelayed({ sendStatus() }, 300)
+            Handler(Looper.getMainLooper()).postDelayed({ sendStatus() }, 800)
+            Handler(Looper.getMainLooper()).postDelayed({ sendStatus() }, 1500)
         }
     }
 
@@ -80,6 +130,11 @@ class MainActivity: FlutterFragmentActivity() {
                     initialAlertPayload = null
                     result.success(alert)
                 }
+                "getInitialStatus" -> {
+                    val status = initialStatusPayload
+                    initialStatusPayload = null
+                    result.success(status)
+                }
                 "triggerAlert" -> {
                     val title = call.argument<String>("title") ?: "Emergency Alert"
                     val message = call.argument<String>("message") ?: "System Breach Detected"
@@ -87,7 +142,7 @@ class MainActivity: FlutterFragmentActivity() {
                     result.success(true)
                 }
                 "stopActiveAlarm", "stopAlarm" -> {
-                    NotificationHelper.cancelAlert(this)
+                    NotificationManagerHelper.cancelAlert(this)
                     result.success(true)
                 }
                 else -> result.notImplemented()
@@ -108,7 +163,7 @@ class MainActivity: FlutterFragmentActivity() {
                     result.success(true)
                 }
                 "stopAlarm", "stopActiveAlarm" -> {
-                    NotificationHelper.cancelAlert(this)
+                    NotificationManagerHelper.cancelAlert(this)
                     result.success(true)
                 }
                 "isAlarmRinging" -> {
@@ -207,7 +262,23 @@ class MainActivity: FlutterFragmentActivity() {
         }
 
         if (initialAlertPayload != null) {
-            alertMethodChannel?.invokeMethod("onAlertReceived", initialAlertPayload)
+            val alertToDeliver = initialAlertPayload
+            Handler(Looper.getMainLooper()).postDelayed({
+                alertMethodChannel?.invokeMethod("onAlertReceived", alertToDeliver)
+            }, 500)
+            Handler(Looper.getMainLooper()).postDelayed({
+                alertMethodChannel?.invokeMethod("onAlertReceived", alertToDeliver)
+            }, 1200)
+        }
+
+        if (initialStatusPayload != null) {
+            val statusToDeliver = initialStatusPayload
+            Handler(Looper.getMainLooper()).postDelayed({
+                alertMethodChannel?.invokeMethod("onStatusReceived", statusToDeliver)
+            }, 500)
+            Handler(Looper.getMainLooper()).postDelayed({
+                alertMethodChannel?.invokeMethod("onStatusReceived", statusToDeliver)
+            }, 1200)
         }
     }
 
@@ -221,11 +292,12 @@ class MainActivity: FlutterFragmentActivity() {
         private const val PERMISSION_SERVICE_CHANNEL = "di_cqur/permission_service"
 
         private var initialAlertPayload: String? = null
+        private var initialStatusPayload: Map<String, String>? = null
         private var alertMethodChannel: MethodChannel? = null
 
         @JvmStatic
         fun showAlarmNotification(context: Context, title: String, message: String) {
-            NotificationHelper.showAlert(context, "Panel", title, message)
+            NotificationManagerHelper.showAlert(context, "Panel", title, message)
         }
     }
 }

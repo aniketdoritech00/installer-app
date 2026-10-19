@@ -162,10 +162,6 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // ACTIONS
-  // ---------------------------------------------------------------------------
-
   Widget _buildActions(Color color) {
     if (actions == null || actions!.isEmpty) {
       return const SizedBox(width: 8, height: kToolbarHeight);
@@ -194,7 +190,7 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
         child: MarqueeTextView(
           title,
           style: TextStyle(
-            fontSize: 20,
+            fontSize: 17,
             fontWeight: FontWeight.w700,
             color: color,
             letterSpacing: -0.3,

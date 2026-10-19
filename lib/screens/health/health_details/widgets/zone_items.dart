@@ -49,9 +49,16 @@ class ZoneItems extends StatelessWidget {
     String? override,
     String defaultVal,
     bool isActive,
-    String? zoneMessage,
     IconData defaultIcon,
   ) {
+    if (!isActive) {
+      return const ZoneStatusUI(
+        title: 'Alarm',
+        color: Colors.redAccent,
+        icon: Icons.warning_amber_rounded,
+      );
+    }
+
     final raw = (override != null && override.trim().isNotEmpty)
         ? override.trim()
         : defaultVal.trim();
@@ -78,18 +85,6 @@ class ZoneItems extends StatelessWidget {
         title: 'Isolate',
         color: Colors.amber.shade900,
         icon: Icons.phonelink_erase_rounded,
-      );
-    }
-
-    // Check if zone is in Alarm state (!isActive)
-    if (!isActive) {
-      final String msg = (zoneMessage != null && zoneMessage.trim().isNotEmpty)
-          ? zoneMessage.trim()
-          : 'Alarm';
-      return ZoneStatusUI(
-        title: msg,
-        color: Colors.redAccent,
-        icon: Icons.warning_amber_rounded,
       );
     }
 
@@ -120,7 +115,6 @@ class ZoneItems extends StatelessWidget {
       wiredStatusOverride,
       'Normal',
       isWiredActive,
-      zoneModel?.zoneMessage,
       Icons.cable_rounded,
     );
 
@@ -128,7 +122,6 @@ class ZoneItems extends StatelessWidget {
       rfStatusOverride,
       'Normal',
       isRfActive,
-      zoneModel?.zoneMessage,
       Icons.wifi_tethering_rounded,
     );
 

@@ -1,7 +1,6 @@
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/data/models/device_status_model.dart';
 import 'package:di_cqur/data/models/settings_model/zone_master_model.dart';
-import 'package:di_cqur/screens/alarms/repositories/alarm_repository.dart';
 import 'package:di_cqur/screens/health/cubits/device_status_cubit.dart';
 import 'package:di_cqur/screens/health/health_details/cubits/health_details_cubit.dart';
 import 'package:di_cqur/screens/health/health_details/widgets/health_action_card.dart';
@@ -64,29 +63,15 @@ class _HealthDetailsView extends StatefulWidget {
 class _HealthDetailsViewState extends State<_HealthDetailsView>
     with WidgetsBindingObserver {
   List<ZoneMasterModel>? _lastKnownZones;
-  StreamSubscription? _alarmSub;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _alarmSub = AlarmEventNotifier.onAlarmEvent.listen((_) async {
-      if (!mounted) return;
-      debugPrint(
-        "[HealthDetails] Live Alarm/Reset event received, updating Health UI...",
-      );
-      await context.read<HealthDetailsCubit>().refreshDeviceStatus();
-      if (!mounted) return;
-      final siteId = context.read<HealthDetailsCubit>().state.siteId;
-      if (siteId != null) {
-        context.read<ZoneCubit>().loadZones(siteId, silent: true);
-      }
-    });
   }
 
   @override
   void dispose() {
-    _alarmSub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -96,41 +81,10 @@ class _HealthDetailsViewState extends State<_HealthDetailsView>
     if (state == AppLifecycleState.resumed) {
       context.read<HealthDetailsCubit>().onAppResumed();
       context.read<DeviceStatusCubit>().loadAll(silent: true);
-
       final siteId = context.read<HealthDetailsCubit>().state.siteId;
       if (siteId != null) {
         context.read<ZoneCubit>().loadZones(siteId, silent: true);
       }
-    }
-  }
-
-  Future<void> _onRefreshHealth(BuildContext context) async {
-    final confirmed = await showAppConfirmationDialog(
-      context: context,
-      title: 'Get Health Status',
-      message:
-          'Are you sure you want to request the latest health status from the panel? This will send an SMS and wait for ${AppConstants.getTotalTimeoutSeconds()} seconds.',
-      okText: 'Get Health',
-      icon: Icons.sync_rounded,
-    );
-
-    if (confirmed == true && context.mounted) {
-      context.read<HealthDetailsCubit>().requestHealthStatus();
-    }
-  }
-
-  Future<void> _onSyncZones(BuildContext context) async {
-    final confirmed = await showAppConfirmationDialog(
-      context: context,
-      title: 'Fetch Zones',
-      message:
-          'Are you sure you want to request the latest Zones status from the panel? This will send an SMS and wait for ${AppConstants.getTotalTimeoutSeconds()} seconds.',
-      okText: 'Get Zones',
-      icon: Icons.grid_view_rounded,
-    );
-
-    if (confirmed == true && context.mounted) {
-      context.read<HealthDetailsCubit>().requestZoneSync();
     }
   }
 
@@ -143,26 +97,12 @@ class _HealthDetailsViewState extends State<_HealthDetailsView>
       subtitle: widget.siteName,
       body: MultiBlocListener(
         listeners: [
-          // Listen to global DeviceStatus updates from incoming SMS / DB
           BlocListener<DeviceStatusCubit, DeviceStatusState>(
             listener: (context, state) {
               if (state is DeviceStatusLoaded) {
-                final cleanedTarget = AppPreferences.normalizePhone(
-                  widget.phoneNo,
+                context.read<HealthDetailsCubit>().handleDeviceStatusLoaded(
+                  state.list,
                 );
-                final matches = state.list
-                    .where(
-                      (s) =>
-                          AppPreferences.normalizePhone(s.phoneNo) ==
-                          cleanedTarget,
-                    )
-                    .toList();
-                if (matches.isNotEmpty) {
-                  matches.sort((a, b) => b.receivedAt.compareTo(a.receivedAt));
-                  context.read<HealthDetailsCubit>().handleIncomingDeviceStatus(
-                    matches.first,
-                  );
-                }
               }
             },
           ),
@@ -170,12 +110,7 @@ class _HealthDetailsViewState extends State<_HealthDetailsView>
             listener: (context, state) {
               if (state is ZoneLoaded) {
                 _lastKnownZones = state.zones;
-                if (state.siteId != null) {
-                  context.read<HealthDetailsCubit>().handleIncomingZoneSync(
-                    siteId: state.siteId!,
-                    isFromSms: state.isFromSms,
-                  );
-                }
+                context.read<HealthDetailsCubit>().handleZoneLoaded(state);
               }
             },
           ),
@@ -191,7 +126,6 @@ class _HealthDetailsViewState extends State<_HealthDetailsView>
                   silent: true,
                 );
               }
-
               if (state.actionSuccess != null) {
                 context.showSuccess(state.actionSuccess!);
                 context.read<HealthDetailsCubit>().clearNotification();
@@ -213,7 +147,9 @@ class _HealthDetailsViewState extends State<_HealthDetailsView>
               children: [
                 HealthActionCard(
                   scheme: scheme,
-                  onRefresh: () => _onRefreshHealth(context),
+                  onRefresh: () => context
+                      .read<HealthDetailsCubit>()
+                      .confirmAndRefreshHealth(context),
                   isLoading: state.isHealthLoading,
                 ),
                 20.verticalSpace,
@@ -233,13 +169,14 @@ class _HealthDetailsViewState extends State<_HealthDetailsView>
                     final actualCount = (zoneState is ZoneLoaded)
                         ? zoneState.zones.length
                         : (_lastKnownZones?.length ?? 0);
-
                     return HealthSectionHeader(
                       scheme: scheme,
                       title: 'Zones $actualCount',
                       subtitle: 'Monitor your panel zones',
                       subTrailing: CommandGlassButton(
-                        onPressed: () => _onSyncZones(context),
+                        onPressed: () => context
+                            .read<HealthDetailsCubit>()
+                            .confirmAndSyncZones(context),
                         label: 'Sync All',
                         icon: Icons.sync_rounded,
                         loading: state.isZoneLoading,

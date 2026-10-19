@@ -19,6 +19,7 @@ class ShowUserDetails extends StatefulWidget {
 
 class _ShowUserDetailsState extends State<ShowUserDetails> {
   int get userNumber => (widget.panelId * 5) + widget.index;
+
   bool get isPrimary => widget.panelId == 0 && widget.index == 0;
 
   @override
@@ -180,22 +181,14 @@ class _ShowUserDetailsState extends State<ShowUserDetails> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      hasName ? name : 'User $userNumber',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 15.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.2,
-                        color: scheme.onSurface,
-                      ),
-                    ),
-                  ),
-                ],
+              MarqueeTextView(
+                hasName ? name : 'User $userNumber',
+                style: TextStyle(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.2,
+                  color: scheme.onSurface,
+                ),
               ),
               4.verticalSpace,
               Row(

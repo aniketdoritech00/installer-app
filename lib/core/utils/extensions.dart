@@ -8,16 +8,12 @@ extension ColorOpacityExtension on Color {
 }
 
 extension DimensionsExtension on num {
-  /// Height
   SizedBox get verticalSpace => SizedBox(height: toDouble());
 
-  /// Width
   SizedBox get horizontalSpace => SizedBox(width: toDouble());
 
-  /// Radius
   BorderRadius get radius => BorderRadius.circular(toDouble());
 
-  /// EdgeInsets
   EdgeInsets get all => EdgeInsets.all(toDouble());
 
   EdgeInsets get horizontal => EdgeInsets.symmetric(horizontal: toDouble());
@@ -99,8 +95,10 @@ extension NavigationExtension on BuildContext {
     Duration reverseDuration = defaultReverseDuration,
     Curve curve = defaultCurve,
   }) {
-    return Navigator.of(this, rootNavigator: rootNavigator)
-        .pushReplacement<T, TO>(
+    return Navigator.of(
+      this,
+      rootNavigator: rootNavigator,
+    ).pushReplacement<T, TO>(
       PageTransition<T>(
         type: PageTransitionType.rightToLeftWithFade,
         curve: curve,
@@ -123,8 +121,10 @@ extension NavigationExtension on BuildContext {
     Duration reverseDuration = defaultReverseDuration,
     Curve curve = defaultCurve,
   }) {
-    return Navigator.of(this, rootNavigator: rootNavigator)
-        .pushAndRemoveUntil<T>(
+    return Navigator.of(
+      this,
+      rootNavigator: rootNavigator,
+    ).pushAndRemoveUntil<T>(
       PageTransition<T>(
         type: PageTransitionType.rightToLeftWithFade,
         curve: curve,
@@ -137,4 +137,3 @@ extension NavigationExtension on BuildContext {
     );
   }
 }
-

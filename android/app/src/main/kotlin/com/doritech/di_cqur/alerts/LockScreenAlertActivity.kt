@@ -54,26 +54,30 @@ class LockScreenAlertActivity : Activity() {
         startAlarmSound(this)
         startIconAnimation()
 
+        // DISMISS button: Stops alarm siren audio and closes popup
         findViewById<View>(R.id.btn_dismiss)?.setOnClickListener {
             stopAlarmNotification()
             finish()
         }
 
+        // OPEN APP button: Keeps alarm siren playing until RESET or DISMISS, and launches MainActivity
         findViewById<View>(R.id.btnViewInApp)?.setOnClickListener {
-            val km = getSystemService(KEYGUARD_SERVICE) as? KeyguardManager
-            km?.requestDismissKeyguard(this, null)
+            val kmKeyguard = getSystemService(KEYGUARD_SERVICE) as? KeyguardManager
+            kmKeyguard?.requestDismissKeyguard(this, null)
 
             val sender = this@LockScreenAlertActivity.intent.getStringExtra("sender")
             val siteName = this@LockScreenAlertActivity.intent.getStringExtra("siteName")
             val body = this@LockScreenAlertActivity.intent.getStringExtra("body")
 
-            val appIntent = Intent(this, MainActivity::class.java).apply {
-                putExtra("open_alert", true)
-                putExtra("sender", sender)
-                putExtra("siteName", siteName)
-                putExtra("body", body)
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            }
+            val appIntent = Intent(this, MainActivity::class.java)
+            appIntent.action = Intent.ACTION_MAIN
+            appIntent.addCategory(Intent.CATEGORY_LAUNCHER)
+            appIntent.putExtra("open_alert", true)
+            appIntent.putExtra("sender", sender)
+            appIntent.putExtra("siteName", siteName)
+            appIntent.putExtra("body", body)
+            appIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+
             startActivity(appIntent)
             finish()
         }
@@ -147,15 +151,31 @@ class LockScreenAlertActivity : Activity() {
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                         .build()
                     setAudioAttributes(attrs)
-                    val soundUri = Uri.parse("android.resource://${context.packageName}/raw/alert_alarm")
-                    setDataSource(context, soundUri)
+
+                    var initialized = false
+                    try {
+                        val afd: android.content.res.AssetFileDescriptor? = context.resources.openRawResourceFd(R.raw.alert_alarm)
+                        if (afd != null) {
+                            setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                            afd.close()
+                            initialized = true
+                        }
+                    } catch (_: Exception) {
+                        Log.w(TAG, "openRawResourceFd failed for alert_alarm, trying Uri fallback")
+                    }
+
+                    if (initialized == false) {
+                        val soundUri = Uri.parse("android.resource://${context.packageName}/raw/alert_alarm")
+                        setDataSource(context, soundUri)
+                    }
+
                     isLooping = true
                     prepare()
                     start()
                 }
                 Log.d(TAG, "Siren audio playback started successfully.")
-            } catch (e: Exception) {
-                Log.e(TAG, "Error starting alarm sound", e)
+            } catch (_: Exception) {
+                Log.e(TAG, "Error starting alarm sound")
             }
         }
 

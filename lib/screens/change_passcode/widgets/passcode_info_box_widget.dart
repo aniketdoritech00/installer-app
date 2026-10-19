@@ -6,34 +6,36 @@ class PasscodeInfoBoxWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final primary = theme.colorScheme.primary;
+    final colors = theme.colorScheme;
+    final primary = colors.primary;
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: primary.commonOpacity(.06),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: primary.commonOpacity(.10)),
+        color: primary.commonOpacity(.08),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: primary.commonOpacity(.18), width: 1),
       ),
       child: Row(
         children: [
           Container(
-            width: 34,
-            height: 34,
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
-              color: primary.commonOpacity(.10),
+              color: primary.commonOpacity(.14),
               shape: BoxShape.circle,
             ),
-            child: Icon(Icons.info_outline_rounded, size: 19, color: primary),
+            child: Icon(Icons.info_outline_rounded, size: 20, color: primary),
           ),
-          10.horizontalSpace,
+          12.horizontalSpace,
           Expanded(
             child: Text(
               'Enter your current PIN and choose a new 4-digit PIN.',
               style: theme.textTheme.bodySmall?.copyWith(
                 height: 1.35,
-                fontWeight: FontWeight.w500,
+                fontWeight: FontWeight.w600,
+                color: colors.onSurface,
               ),
             ),
           ),

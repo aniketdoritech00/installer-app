@@ -24,7 +24,6 @@ class CustomBottomNavigationBar extends StatefulWidget {
       activeIcon: Icons.alarm_rounded,
       label: 'Alarms',
     ),
-    // Add more items here
   ];
 
   @override
@@ -38,7 +37,7 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar>
   static const double _h = 50;
   static const double _pad = 6;
   static const double _radius = 36;
-  static const double _pillBlur = 8; // 0 = pill blur band
+  static const double _pillBlur = 8;
 
   late final AnimationController _ctrl;
   late double _startL, _startR, _endL, _endR;
@@ -170,7 +169,6 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar>
                       height: _h,
                       child: Stack(
                         children: [
-                          // Liquid transparent indicator
                           AnimatedBuilder(
                             animation: _ctrl,
                             builder: (context, _) {
@@ -316,7 +314,6 @@ class _NavItemButtonState extends State<_NavItemButton> {
     final cs = widget.colors;
     final selected = widget.selected;
     final color = selected ? cs.primary : cs.onSurface.withValues(alpha: 0.62);
-
     return Semantics(
       button: true,
       selected: selected,

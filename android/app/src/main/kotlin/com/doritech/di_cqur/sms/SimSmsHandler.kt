@@ -157,7 +157,7 @@ class SimSmsHandler private constructor(private val context: Context) {
                         val panelId = call.argument<Any>("panelId")?.toString()?.toLongOrNull() ?: -1L
                         val deadlineAt = call.argument<Any>("deadlineAt")?.toString()?.toLongOrNull() ?: -1L
                         if (commandId != -1L && panelId != -1L && deadlineAt != -1L) {
-                            CommandRetryService.scheduleAlarm(context.applicationContext, commandId, panelId, deadlineAt)
+                            CommandRetryReceiver.scheduleAlarm(context.applicationContext, commandId, panelId, deadlineAt)
                             result.success(true)
                         } else {
                             result.success(false)
@@ -166,9 +166,17 @@ class SimSmsHandler private constructor(private val context: Context) {
                     "cancelCommandTimeout" -> {
                         val panelId = call.argument<Any>("panelId")?.toString()?.toLongOrNull() ?: -1L
                         if (panelId != -1L) {
-                            CommandRetryService.cancelAlarm(context.applicationContext, panelId)
+                            CommandRetryReceiver.cancelAlarm(context.applicationContext, panelId)
                             result.success(true)
                         } else {
+                            result.success(false)
+                        }
+                    }
+                    "checkActiveCommands" -> {
+                        try {
+                            CommandRetryReceiver.processAllActiveCommands(context.applicationContext)
+                            result.success(true)
+                        } catch (e: Exception) {
                             result.success(false)
                         }
                     }

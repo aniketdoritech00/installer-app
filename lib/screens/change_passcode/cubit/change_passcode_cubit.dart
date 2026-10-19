@@ -45,8 +45,24 @@ class ChangePasscodeCubit extends Cubit<ChangePasscodeState> {
 
   void _notify() {
     if (!isClosed) {
+      PasscodeFieldType focused = state.focusedField;
+      if (currentFocus.hasFocus) {
+        focused = PasscodeFieldType.current;
+      } else if (newFocus.hasFocus) {
+        focused = PasscodeFieldType.newPin;
+      } else if (confirmFocus.hasFocus) {
+        focused = PasscodeFieldType.confirm;
+      }
+
       emit(
-        state.copyWith(status: ChangePasscodeStatus.initial, clearError: true),
+        state.copyWith(
+          status: ChangePasscodeStatus.initial,
+          focusedField: focused,
+          currentActiveIndex: currentActiveIndex,
+          newActiveIndex: newActiveIndex,
+          confirmActiveIndex: confirmActiveIndex,
+          clearError: true,
+        ),
       );
     }
   }
@@ -152,18 +168,39 @@ class ChangePasscodeCubit extends Cubit<ChangePasscodeState> {
     final length = controller.text.length;
     final safeIndex = index.clamp(0, pinLength - 1);
 
-    setActiveIndex(type, safeIndex);
+    final active = length == 0
+        ? 0
+        : safeIndex.clamp(0, length == pinLength ? pinLength - 1 : length);
+    setActiveIndex(type, active);
 
     if (!focus.hasFocus) {
       focus.requestFocus();
     }
 
-    if (length == 0) {
-      controller.selection = const TextSelection.collapsed(offset: 0);
-    } else if (safeIndex <= length) {
-      controller.selection = TextSelection.collapsed(offset: safeIndex);
-    } else {
-      controller.selection = TextSelection.collapsed(offset: length);
+    // Ensure cursor is placed after the selected box so backspace deletes correctly
+    final selectionOffset = (safeIndex < length) ? (safeIndex + 1) : length;
+    controller.selection = TextSelection.collapsed(
+      offset: selectionOffset.clamp(0, length),
+    );
+  }
+
+  void handleBackspaceOnEmpty(PasscodeFieldType type) {
+    if (type == PasscodeFieldType.newPin) {
+      final prevController = controllerFor(PasscodeFieldType.current);
+      final prevLen = prevController.text.length;
+      setActiveIndex(
+        PasscodeFieldType.current,
+        prevLen == 0 ? 0 : (prevLen == pinLength ? pinLength - 1 : prevLen - 1),
+      );
+      prevController.selection = TextSelection.collapsed(offset: prevLen);
+    } else if (type == PasscodeFieldType.confirm) {
+      final prevController = controllerFor(PasscodeFieldType.newPin);
+      final prevLen = prevController.text.length;
+      setActiveIndex(
+        PasscodeFieldType.newPin,
+        prevLen == 0 ? 0 : (prevLen == pinLength ? pinLength - 1 : prevLen - 1),
+      );
+      prevController.selection = TextSelection.collapsed(offset: prevLen);
     }
   }
 
@@ -174,73 +211,85 @@ class ChangePasscodeCubit extends Cubit<ChangePasscodeState> {
 
     final oldLength = _getLastLength(type);
     final newLength = controller.text.length;
-    final selection = controller.selection;
-    final cursor = selection.isValid
-        ? selection.baseOffset.clamp(0, newLength)
-        : newLength;
 
     _saveLastLength(type, newLength);
 
     final text = controller.text.trim();
+
+    // Always position selection offset at current text length
+    controller.selection = TextSelection.collapsed(offset: newLength);
+
+    final nextActive = newLength == 0
+        ? 0
+        : (newLength < pinLength ? newLength : pinLength - 1);
+
     switch (type) {
       case PasscodeFieldType.current:
+        currentActiveIndex = newLength < oldLength
+            ? (newLength == 0 ? 0 : newLength - 1)
+            : nextActive;
         emit(
           state.copyWith(
             status: ChangePasscodeStatus.initial,
             currentPin: text,
+            currentActiveIndex: currentActiveIndex,
             clearError: true,
           ),
         );
         break;
       case PasscodeFieldType.newPin:
+        newActiveIndex = newLength < oldLength
+            ? (newLength == 0 ? 0 : newLength - 1)
+            : nextActive;
         emit(
           state.copyWith(
             status: ChangePasscodeStatus.initial,
             newPin: text,
+            newActiveIndex: newActiveIndex,
             clearError: true,
           ),
         );
         break;
       case PasscodeFieldType.confirm:
+        confirmActiveIndex = newLength < oldLength
+            ? (newLength == 0 ? 0 : newLength - 1)
+            : nextActive;
         emit(
           state.copyWith(
             status: ChangePasscodeStatus.initial,
             confirmPin: text,
+            confirmActiveIndex: confirmActiveIndex,
             clearError: true,
           ),
         );
         break;
     }
 
+    // If deleting digits
     if (newLength < oldLength) {
-      setActiveIndex(type, cursor.clamp(0, pinLength - 1));
+      final targetIndex = newLength == 0 ? 0 : (newLength - 1);
+      setActiveIndex(type, targetIndex);
       return;
     }
 
-    if (oldLength == pinLength && newLength == pinLength) {
-      setActiveIndex(type, (cursor - 1).clamp(0, pinLength - 1));
-      return;
-    }
-
-    if (newLength < pinLength) {
-      setActiveIndex(type, newLength);
-      return;
-    }
-
-    if (nextNode != null) {
-      Future.delayed(const Duration(milliseconds: 80), () {
-        if (isClosed) return;
-        final nextType = type == PasscodeFieldType.current
-            ? PasscodeFieldType.newPin
-            : PasscodeFieldType.confirm;
-        setActiveIndex(nextType, 0);
-        controllerFor(nextType).selection = const TextSelection.collapsed(
-          offset: 0,
-        );
-      });
+    // If 4 digits entered, auto advance to next row if available
+    if (newLength == pinLength) {
+      if (nextNode != null) {
+        Future.delayed(const Duration(milliseconds: 60), () {
+          if (isClosed) return;
+          final nextType = type == PasscodeFieldType.current
+              ? PasscodeFieldType.newPin
+              : PasscodeFieldType.confirm;
+          setActiveIndex(nextType, 0);
+          controllerFor(nextType).selection = const TextSelection.collapsed(
+            offset: 0,
+          );
+        });
+      } else {
+        node.unfocus();
+      }
     } else {
-      setActiveIndex(type, pinLength - 1);
-      node.unfocus();
+      setActiveIndex(type, newLength);
     }
   }
 
@@ -281,7 +330,14 @@ class ChangePasscodeCubit extends Cubit<ChangePasscodeState> {
     _currentLastLength = 0;
     currentActiveIndex = 0;
     currentFocus.requestFocus();
-    emit(state.copyWith(currentPin: '', clearError: true));
+    emit(
+      state.copyWith(
+        currentPin: '',
+        currentActiveIndex: 0,
+        focusedField: PasscodeFieldType.current,
+        clearError: true,
+      ),
+    );
   }
 
   void clearAllInputs() {
@@ -306,6 +362,10 @@ class ChangePasscodeCubit extends Cubit<ChangePasscodeState> {
         showCurrent: false,
         showNew: false,
         showConfirm: false,
+        currentActiveIndex: 0,
+        newActiveIndex: 0,
+        confirmActiveIndex: 0,
+        focusedField: PasscodeFieldType.current,
         clearError: true,
       ),
     );
@@ -325,6 +385,7 @@ class ChangePasscodeCubit extends Cubit<ChangePasscodeState> {
           try {
             await _repository.updatePanelPinBySim(_simNumber!, pin);
             await PasscodeService().savePasscode(_simNumber!, pin);
+            clearAllInputs();
             emit(
               state.copyWith(
                 status: ChangePasscodeStatus.success,
@@ -404,12 +465,12 @@ class ChangePasscodeCubit extends Cubit<ChangePasscodeState> {
       );
 
       if (!verified) {
+        clearCurrentPinInput();
         emit(
           state.copyWith(
             status: ChangePasscodeStatus.failure,
             errorMessage:
                 'Incorrect current passcode. Please enter the correct current PIN.',
-            currentPin: '',
           ),
         );
         return;

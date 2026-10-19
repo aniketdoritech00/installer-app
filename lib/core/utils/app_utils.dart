@@ -18,17 +18,10 @@ class AppUtils {
     required String phoneNumber,
   }) {
     final cleanedPhone = cleanPhoneNumber(phoneNumber);
-
-    if (cleanedPhone.isEmpty) {
-      return DeviceStatus.empty();
-    }
-
+    if (cleanedPhone.isEmpty) return DeviceStatus.empty();
     DeviceStatus? latest;
-
     for (final status in statuses) {
-      if (cleanPhoneNumber(status.phoneNo) != cleanedPhone) {
-        continue;
-      }
+      if (cleanPhoneNumber(status.phoneNo) != cleanedPhone) continue;
 
       if (latest == null ||
           status.receivedAt.compareTo(latest.receivedAt) > 0) {
@@ -44,13 +37,8 @@ class AppUtils {
 
     for (final status in statuses) {
       final phone = cleanPhoneNumber(status.phoneNo);
-
-      if (phone.isEmpty) {
-        continue;
-      }
-
+      if (phone.isEmpty) continue;
       final existing = result[phone];
-
       if (existing == null ||
           status.receivedAt.compareTo(existing.receivedAt) > 0) {
         result[phone] = status;
@@ -61,20 +49,14 @@ class AppUtils {
   }
 
   static String cleanSystemStatus(String? status) {
-    if (status == null || status.trim().isEmpty) {
-      return '';
-    }
-
+    if (status == null || status.trim().isEmpty) return '';
     var value = status.trim();
-
     value = value.replaceFirst(
       RegExp(r'^system\s*[:\-_]?\s*', caseSensitive: false),
       '',
     );
 
-    if (value.isEmpty) {
-      return '';
-    }
+    if (value.isEmpty) return '';
 
     final lower = value.toLowerCase();
 
@@ -143,9 +125,7 @@ class AppUtils {
   static String formatReceivedAt(String value) {
     final date = DateTime.tryParse(value);
 
-    if (date == null) {
-      return value;
-    }
+    if (date == null) return value;
 
     final local = date.toLocal();
 
@@ -159,7 +139,6 @@ class AppUtils {
     return '$day/$month/$year  $hour:$minute';
   }
 
-  /// Checks if real status telemetry has been received from panel
   static bool hasReceivedStatus(DeviceStatus? device) {
     if (device == null) return false;
     if (device.phoneNo.isEmpty) return false;
@@ -173,14 +152,11 @@ class AppUtils {
     return true;
   }
 
-  /// Centralized Fire Guard Health Logic
   static bool isFireGuardDeviceHealthy(DeviceStatus device) {
     if (!hasReceivedStatus(device)) return false;
 
     final mains = device.mainsPower.trim().toUpperCase();
-    if (mains == 'NO' || mains == 'FAIL' || mains == 'OFF') {
-      return false;
-    }
+    if (mains == 'NO' || mains == 'FAIL' || mains == 'OFF') return false;
 
     final wired = device.wiredZone.trim().toUpperCase();
     if (wired.contains('F') || wired.contains('S') || wired.contains('I')) {
@@ -188,19 +164,20 @@ class AppUtils {
     }
 
     final rf = device.rfZone.trim().toUpperCase();
-    if (rf.contains('F') || rf.contains('S') || rf.contains('I')) {
-      return false;
-    }
+    if (rf.contains('F') || rf.contains('S') || rf.contains('I')) return false;
 
-    final sys = '${device.systemStatus} ${device.fireSystem}'.trim().toUpperCase();
-    if (sys.contains('ALARM') || sys.contains('FIRE') || sys.contains('PANIC') || sys.contains('FAIL')) {
+    final sys = '${device.systemStatus} ${device.fireSystem}'
+        .trim()
+        .toUpperCase();
+    if (sys.contains('ALARM') ||
+        sys.contains('FIRE') ||
+        sys.contains('PANIC') ||
+        sys.contains('FAIL')) {
       return false;
     }
 
     final bat = device.battery.trim().toUpperCase();
-    if (bat.contains('LOW') || bat.contains('FAIL')) {
-      return false;
-    }
+    if (bat.contains('LOW') || bat.contains('FAIL')) return false;
 
     return true;
   }
@@ -241,12 +218,9 @@ class AppUtils {
   }) {
     final isFire = isFireGuard(panelType);
 
-    if (isFire && device != null) {
-      return getFireGuardHealthInfo(device);
-    }
+    if (isFire && device != null) return getFireGuardHealthInfo(device);
 
     final value = status?.trim().toUpperCase() ?? '';
-
     if (value.contains('PANIC')) {
       return const SystemStatusInfo(
         label: 'Panic',
@@ -275,7 +249,10 @@ class AppUtils {
     }
 
     if (isFire) {
-      if (value.contains('NORMAL') || value.contains('HEALTH OK') || value.contains('OK') || value.contains('HEALTHY')) {
+      if (value.contains('NORMAL') ||
+          value.contains('HEALTH OK') ||
+          value.contains('OK') ||
+          value.contains('HEALTHY')) {
         return const SystemStatusInfo(
           label: 'Healthy',
           color: Colors.green,
@@ -285,7 +262,7 @@ class AppUtils {
       }
       if (value.isNotEmpty) {
         return SystemStatusInfo(
-          label: value,
+          label: AppUtils.firstLatterCapitalize(value),
           color: Colors.green,
           icon: Icons.shield_rounded,
           description: 'Panel health status',
@@ -299,7 +276,6 @@ class AppUtils {
       );
     }
 
-    // Standard Non-Fire Guard Panels
     if (value.contains('DISARMED') ||
         value.contains('DISARM') ||
         value.contains('RESET')) {
@@ -322,7 +298,7 @@ class AppUtils {
 
     if (value.isNotEmpty) {
       return SystemStatusInfo(
-        label: value,
+        label: AppUtils.firstLatterCapitalize(value),
         color: Colors.green,
         icon: Icons.shield_rounded,
         description: 'System status',
@@ -341,6 +317,7 @@ class AppUtils {
     final battery = device.battery.toLowerCase();
     final mains = device.mainsPower.toLowerCase();
     final status = device.systemStatus.toLowerCase();
+
     if (battery.contains('low')) {
       return const DeviceStatusInfo(
         label: 'Critical',
@@ -405,7 +382,7 @@ class AppUtils {
   }
 
   static String formatMobileNumber(String number) {
-    String mobile = number.replaceAll(RegExp(r'[\s\-\(\)]'), '');
+    String mobile = number.replaceAll(RegExp(r'[\s\-()]'), '');
 
     if (mobile.startsWith('+91')) {
       mobile = mobile.substring(3);
@@ -417,12 +394,9 @@ class AppUtils {
   }
 
   static String cleanPhoneNumber(String? raw) {
-    if (raw == null || raw.trim().isEmpty) {
-      return '';
-    }
+    if (raw == null || raw.trim().isEmpty) return '';
 
     final digits = raw.replaceAll(RegExp(r'\D'), '');
-
     if (digits.length > 10 && digits.startsWith('91')) {
       final stripped = digits.substring(2);
       if (stripped.length >= 10) {
@@ -454,5 +428,34 @@ class AppUtils {
     } else {
       return false;
     }
+  }
+
+  static String firstLatterCapitalize(String text) {
+    if (text.isEmpty) return text;
+    return text[0].toUpperCase() + text.substring(1).toLowerCase();
+  }
+
+  static bool isValidCoordinates(double? latitude, double? longitude) {
+    if (latitude == null || longitude == null) {
+      return false;
+    }
+
+    if (!latitude.isFinite || !longitude.isFinite) {
+      return false;
+    }
+
+    if (latitude < -90 || latitude > 90) {
+      return false;
+    }
+
+    if (longitude < -180 || longitude > 180) {
+      return false;
+    }
+
+    if (latitude == 0.0 && longitude == 0.0) {
+      return false;
+    }
+
+    return true;
   }
 }

@@ -6,28 +6,44 @@ class PasscodeSecurityInfoWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final dark = theme.brightness == Brightness.dark;
-    final color = Colors.orange.shade700;
+    final warningColor = dark ? Colors.amber.shade400 : Colors.orange.shade800;
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(13),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: dark ? Colors.orange.commonOpacity(.08) : Colors.orange.shade50,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.orange.commonOpacity(.22)),
+        color: warningColor.commonOpacity(dark ? .12 : .08),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: warningColor.commonOpacity(dark ? .28 : .20),
+          width: 1,
+        ),
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(Icons.security_rounded, color: color, size: 18),
-          10.horizontalSpace,
-          Flexible(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 2.0),
-              child: Text(
-                'Avoid easy combinations such as 1234, 0000 or 1111.',
-                style: theme.textTheme.bodySmall?.copyWith(height: 1.4),
+          Container(
+            padding: const EdgeInsets.all(7),
+            decoration: BoxDecoration(
+              color: warningColor.commonOpacity(0.12),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(
+              Icons.shield_outlined,
+              color: warningColor,
+              size: 20,
+            ),
+          ),
+          12.horizontalSpace,
+          Expanded(
+            child: Text(
+              'Avoid easy combinations such as 1234, 0000 or 1111.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                height: 1.35,
+                fontWeight: FontWeight.w500,
+                color: colors.onSurfaceVariant,
               ),
             ),
           ),

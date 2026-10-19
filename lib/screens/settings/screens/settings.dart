@@ -368,6 +368,7 @@ class _SettingsState extends State<Settings> {
       subtitle: 'Sign out securely from the app',
       onTap: () {
         HapticFeedback.heavyImpact();
+        isAppAuthenticated = false;
         context.goNamed(AppRouteNames.splash);
       },
     );

@@ -1,3 +1,5 @@
+import 'package:di_cqur/core/router/app_router.dart';
+import 'package:di_cqur/core/services/alert_notification_service.dart';
 import 'package:di_cqur/core/services/sim_sms_service.dart';
 import 'package:di_cqur/core/services/sms_listing_service.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
@@ -167,24 +169,41 @@ class _SplashScreenState extends State<SplashScreen>
     return AuthGatewayScreen(
       isFirstIn: true,
       onAuthSuccess: () {
-        final isOverlayLaunch = coldStartAlertPayload != null;
-        coldStartAlertPayload = null; // Clear payload after handling
+        isAppAuthenticated = true;
+        final isAlarmLaunch = coldStartAlertPayload != null;
+        final isHealthLaunch = coldStartStatusPayload != null;
+
+        final String targetPath = isAlarmLaunch
+            ? AppRoutePaths.alarms
+            : AppRoutePaths.devices;
+
+        final Map? savedStatusMap = coldStartStatusPayload;
+        coldStartAlertPayload = null;
+        coldStartStatusPayload = null;
 
         if (mounted) {
-          context.go(
-            isOverlayLaunch ? AppRoutePaths.alarms : AppRoutePaths.devices,
-          );
-          if (isOverlayLaunch) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) {
-                try {
-                  context.read<AlarmDevicesCubit>().loadSiteSummaries(
-                    forceLoading: true,
+          context.go(targetPath);
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            try {
+              appRouter.go(targetPath);
+              final ctx = navigatorKey.currentContext;
+              if (ctx != null && ctx.mounted) {
+                if (isAlarmLaunch) {
+                  ctx.read<AlarmDevicesCubit>().loadSiteSummaries(
+                        forceLoading: true,
+                      );
+                } else if (isHealthLaunch) {
+                  final sender = savedStatusMap?['sender']?.toString() ?? '';
+                  final siteName = savedStatusMap?['siteName']?.toString() ?? '';
+                  AlertNotificationService.pushHealthDetailsForPanel(
+                    ctx,
+                    sender,
+                    siteName,
                   );
-                } catch (_) {}
+                }
               }
-            });
-          }
+            } catch (_) {}
+          });
         }
       },
     );
