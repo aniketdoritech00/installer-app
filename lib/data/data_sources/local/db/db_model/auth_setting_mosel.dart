@@ -1,0 +1,1 @@
+export 'package:di_cqur/data/models/auth_setting_model.dart';

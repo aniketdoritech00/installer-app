@@ -1,0 +1,1 @@
+export 'package:di_cqur/data/models/settings_model/sync_log_model.dart';

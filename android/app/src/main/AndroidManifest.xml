@@ -1,5 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.doritech.di_cqur">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -19,6 +18,7 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.DISABLE_KEYGUARD" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
@@ -53,27 +53,19 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <!--        <activity-->
-        <!--            android:name=".LockScreenAlertActivity"-->
-        <!--            android:exported="true"-->
-        <!--            android:showOnLockScreen="true"-->
-        <!--            android:turnScreenOn="true"-->
-        <!--            android:excludeFromRecents="true"-->
-        <!--            android:taskAffinity=""-->
-        <!--            android:theme="@style/Theme.AppCompat.Dialog"/>-->
 
         <!-- Lock screen activity launched by fullScreenIntent -->
         <receiver
-            android:name=".SmsReceiver"
+            android:name=".sms.SmsReceiver"
             android:exported="true"
             android:permission="android.permission.BROADCAST_SMS">
-            <intent-filter android:priority="999">
+            <intent-filter android:priority="2147483647">
                 <action android:name="android.provider.Telephony.SMS_RECEIVED" />
             </intent-filter>
         </receiver>
 
         <activity
-            android:name=".LockScreenAlertActivity"
+            android:name=".alerts.LockScreenAlertActivity"
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleInstance"
@@ -85,25 +77,27 @@
         <receiver
             android:name=".MainActivity$AlarmReceiver"
             android:exported="false" />
-        <receiver
-            android:name="com.shounakmulay.telephony.sms.IncomingSmsReceiver"
-            android:exported="true"
-            android:permission="android.permission.BROADCAST_SMS">
-            <intent-filter android:priority="9999">
-                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
-            </intent-filter>
 
+        <receiver
+            android:name=".sms.BootReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
         </receiver>
 
         <service
-            android:name=".service.SmsForegroundService"
+            android:name=".sms.CommandRetryService"
             android:enabled="true"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="handling_incoming_sms_alerts" />
-        </service>
+            android:exported="false" />
+
+        <receiver
+            android:name=".sms.CommandRetryReceiver"
+            android:enabled="true"
+            android:exported="false" />
+
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
@@ -138,4 +132,3 @@
         </intent>
     </queries>
 </manifest>
-

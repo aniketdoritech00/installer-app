@@ -1,0 +1,1 @@
+export 'package:di_cqur/data/models/settings_model/panel_user_model.dart';
