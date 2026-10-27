@@ -2,7 +2,6 @@ import 'package:avatar_glow/avatar_glow.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/data/models/alarm_model.dart';
 import 'package:di_cqur/screens/alarms/cubits/alarm_cubit.dart';
-import 'package:di_cqur/screens/devices/repositories/devices_repo.dart';
 import 'package:di_cqur/screens/timing_and_protection/widgets/custom_button_map.dart';
 
 class AlertsCardView extends StatefulWidget {
@@ -22,16 +21,6 @@ class AlertsCardView extends StatefulWidget {
 }
 
 class _AlertsCardViewState extends State<AlertsCardView> {
-  late final Future<String?> _deviceNameFuture;
-
-  @override
-  void initState() {
-    super.initState();
-    _deviceNameFuture = SiteRepository.getDeviceNameByPhone(
-      widget.alert.phoneNumber,
-    );
-  }
-
   String _formatDate(DateTime dt) {
     return "${dt.day.toString().padLeft(2, '0')}-"
         "${dt.month.toString().padLeft(2, '0')}-${dt.year} "

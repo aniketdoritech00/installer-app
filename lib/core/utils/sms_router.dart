@@ -9,11 +9,11 @@ import 'package:di_cqur/core/services/site_lookup.dart';
 import 'package:di_cqur/core/utils/sms_detector.dart';
 import 'package:di_cqur/data/models/command_log_model.dart' as model;
 import 'package:di_cqur/screens/alarms/cubits/alarm_cubit.dart';
-import 'package:di_cqur/screens/control/cubits/controls_cubit.dart';
-import 'package:di_cqur/screens/health/cubits/device_status_cubit.dart';
 import 'package:di_cqur/screens/command_logs/repositories/command_log_repository.dart'
     as repo;
-import 'package:di_cqur/screens/panel_users/cubits/panel_user_setting_cubit.dart';
+import 'package:di_cqur/screens/control/cubits/controls_cubit.dart';
+import 'package:di_cqur/screens/health/cubits/device_status_cubit.dart';
+import 'package:di_cqur/screens/panel_users/penal_user/cubits/panel_user_setting_cubit.dart';
 import 'package:di_cqur/screens/timing_and_protection/cubits/sync_time_cubit.dart';
 import 'package:di_cqur/screens/zones/cubits/zone_label_cubit.dart';
 import 'package:flutter/material.dart';
@@ -30,7 +30,8 @@ Future<void> processIncomingSms(
   bool isBackground = false,
 }) async {
   final upper = body.toUpperCase();
-  final isReset = upper.contains("SYSTEM RESET") ||
+  final isReset =
+      upper.contains("SYSTEM RESET") ||
       (upper.contains("RESET") &&
           (upper.contains("SYSTEM") ||
               upper.contains("PANEL") ||

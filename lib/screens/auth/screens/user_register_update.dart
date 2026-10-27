@@ -521,11 +521,11 @@ class _UserFormPageState extends State<UserFormPage> {
   }
 
   Widget _buildActionButton(ColorScheme scheme) {
-    return AppButton(
-      text: isEdit ? 'Update User' : 'Register User',
+    return CommandGlassButton(
+      label: isEdit ? 'Update User' : 'Register User',
       icon: isEdit ? Icons.save_rounded : Icons.person_add_alt_1_rounded,
       onPressed: _submit,
-      isLoading: _isSaving,
+      loading: _isSaving,
     );
   }
 

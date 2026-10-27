@@ -253,15 +253,83 @@ class AppPreferences {
   }
 
   static Future<void> setPendingAdminUser(String phone, String json) async {
+    await put('pending_admin_user', json);
     await put('pending_admin_user_$phone', json);
   }
 
   static Future<String?> getPendingAdminUser(String phone) async {
-    return await get('pending_admin_user_$phone', '');
+    String? val = await get('pending_admin_user', '');
+    if (val == null || val.isEmpty) {
+      val = await get('pending_admin_user_$phone', '');
+    }
+    return val;
   }
 
   static Future<void> clearPendingAdminUser(String phone) async {
+    await remove('pending_admin_user');
     await remove('pending_admin_user_$phone');
+  }
+
+  static Future<void> setLastPanelAlarmTime(String phone, DateTime time) async {
+    final norm = normalizePhone(phone);
+    await put('last_panel_alarm_time_$norm', time.toIso8601String());
+  }
+
+  static Future<DateTime?> getLastPanelAlarmTime(String phone) async {
+    final norm = normalizePhone(phone);
+    final val = await get('last_panel_alarm_time_$norm', '');
+    if (val is String && val.isNotEmpty) {
+      return DateTime.tryParse(val);
+    }
+    return null;
+  }
+
+  static Future<void> setAlarmTimeMismatch(
+    String phone, {
+    required String message,
+    required int differenceSeconds,
+    required String alarmTimeIso,
+    required String deviceTimeIso,
+  }) async {
+    final norm = normalizePhone(phone);
+    await put('mismatch_phone_$norm', phone);
+    await put('mismatch_msg_$norm', message);
+    await put('mismatch_diff_$norm', differenceSeconds);
+    await put('mismatch_alarm_time_$norm', alarmTimeIso);
+    await put('mismatch_device_time_$norm', deviceTimeIso);
+  }
+
+  static Future<Map<String, dynamic>?> getAlarmTimeMismatchMap(
+    String phone,
+  ) async {
+    final norm = normalizePhone(phone);
+    final p = await get('mismatch_phone_$norm', '');
+    if (p == null || (p is String && p.isEmpty)) return null;
+
+    final msg = await get('mismatch_msg_$norm', '');
+    final diff = await get('mismatch_diff_$norm', 0);
+    final alarmTimeStr = await get('mismatch_alarm_time_$norm', '');
+    final deviceTimeStr = await get('mismatch_device_time_$norm', '');
+
+    if (alarmTimeStr.isEmpty) return null;
+
+    return {
+      'phone': p.toString(),
+      'message': msg.toString(),
+      'differenceSeconds':
+          diff is int ? diff : int.tryParse(diff.toString()) ?? 0,
+      'alarmTime': alarmTimeStr.toString(),
+      'deviceTime': deviceTimeStr.toString(),
+    };
+  }
+
+  static Future<void> clearAlarmTimeMismatch(String phone) async {
+    final norm = normalizePhone(phone);
+    await remove('mismatch_phone_$norm');
+    await remove('mismatch_msg_$norm');
+    await remove('mismatch_diff_$norm');
+    await remove('mismatch_alarm_time_$norm');
+    await remove('mismatch_device_time_$norm');
   }
 }
 

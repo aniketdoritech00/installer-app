@@ -25,5 +25,5 @@ object NativeConstants {
     const val EXTRA_COMMAND_ID = "extra_command_id"
 
     // Default Timeouts
-    const val DEFAULT_RESPONSE_TIMEOUT_MS = 20000L
+    const val DEFAULT_RESPONSE_TIMEOUT_MS = 90000L
 }

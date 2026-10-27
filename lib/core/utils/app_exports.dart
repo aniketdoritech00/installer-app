@@ -21,7 +21,6 @@ export 'package:di_cqur/core/utils/app_utils.dart';
 export 'package:di_cqur/core/utils/extensions.dart';
 export 'package:di_cqur/core/utils/sms_parser.dart';
 export 'package:di_cqur/core/widgets/app_animated_list_view.dart';
-export 'package:di_cqur/core/widgets/app_button.dart';
 export 'package:di_cqur/core/widgets/app_form_field.dart';
 export 'package:di_cqur/core/widgets/app_progress_indicators.dart';
 export 'package:di_cqur/core/widgets/app_text_field.dart';

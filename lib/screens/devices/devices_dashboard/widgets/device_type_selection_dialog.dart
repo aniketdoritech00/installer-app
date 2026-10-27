@@ -74,7 +74,7 @@ class _DeviceTypeSelectionDialogState extends State<DeviceTypeSelectionDialog>
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
-                    Icons.devices_other_rounded,
+                    Icons.admin_panel_settings_rounded,
                     color: colors.primary,
                     size: 24,
                   ),
@@ -85,7 +85,7 @@ class _DeviceTypeSelectionDialogState extends State<DeviceTypeSelectionDialog>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Select Device Type',
+                        'Select Panel Type',
                         style: TextStyle(
                           fontSize: 19,
                           fontWeight: FontWeight.w800,
@@ -95,7 +95,7 @@ class _DeviceTypeSelectionDialogState extends State<DeviceTypeSelectionDialog>
                       ),
                       3.verticalSpace,
                       Text(
-                        'Choose the type of device you want to configure',
+                        'Choose the type of panel you want to configure',
                         style: TextStyle(
                           fontSize: 13,
                           color: colors.onSurfaceVariant,
@@ -163,7 +163,7 @@ class _DeviceTypeSelectionDialogState extends State<DeviceTypeSelectionDialog>
       decoration: BoxDecoration(
         color: isSelected
             ? colors.primary.commonOpacity(0.1)
-            : colors.surfaceContainer,
+            : colors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
           color: isSelected

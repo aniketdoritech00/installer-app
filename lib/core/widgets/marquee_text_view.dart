@@ -161,8 +161,6 @@ class _MarqueeTextViewState extends State<MarqueeTextView>
 
   @override
   Widget build(BuildContext context) {
-    // IMPORTANT:
-    // No LayoutBuilder here.
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       controller: _scrollController,

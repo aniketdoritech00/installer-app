@@ -73,7 +73,10 @@ class _PanelGroupViewState extends State<PanelGroupView> {
               },
               onTap: widget.onTap,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
                 child: Row(
                   children: [
                     AnimatedContainer(
@@ -119,7 +122,7 @@ class _PanelGroupViewState extends State<PanelGroupView> {
                                   ),
                                   decoration: BoxDecoration(
                                     color: highlightColor,
-                                    borderRadius: BorderRadius.circular(4),
+                                    borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: const Text(
                                     "NEW",

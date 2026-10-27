@@ -1,20 +1,20 @@
+import 'package:di_cqur/core/constants/dropdowns_list.dart';
 import 'package:di_cqur/core/services/sim_sms_service.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/core/utils/panel_user_data_reader.dart';
+import 'package:di_cqur/data/models/command_log_model.dart';
+import 'package:di_cqur/data/models/panel_code_window_map_model.dart';
+import 'package:di_cqur/data/models/settings_model/panel_user_model.dart';
 import 'package:di_cqur/screens/auth/repositories/user_repo.dart';
 import 'package:di_cqur/screens/command_logs/cubits/command_log_cubit.dart';
 import 'package:di_cqur/screens/devices/repositories/devices_repo.dart';
+import 'package:di_cqur/screens/panel_users/models/user_form_model.dart';
 import 'package:di_cqur/screens/panel_users/repositories/panel_code_window_repo.dart';
 import 'package:di_cqur/screens/panel_users/repositories/panel_user_repository.dart';
 import 'package:di_cqur/screens/panel_users/services/panel_user_update_service.dart';
 import 'package:di_cqur/screens/settings/repositories/sim_details_repo.dart';
 import 'package:intl/intl.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:di_cqur/core/constants/dropdowns_list.dart';
-import 'package:di_cqur/data/models/command_log_model.dart';
-import 'package:di_cqur/data/models/settings_model/panel_user_model.dart';
-import 'package:di_cqur/screens/panel_users/models/user_form_model.dart';
-import 'package:di_cqur/data/models/panel_code_window_map_model.dart';
 
 part 'panel_user_setting_state.dart';
 
@@ -38,7 +38,9 @@ class PanelUserCubit extends Cubit<PanelUserState> {
       Map.unmodifiable(_updatedPanelGroups);
 
   List<UserFormModel> get forms => List.unmodifiable(_forms);
+
   bool get isFormSaving => _isFormSaving;
+
   bool get isFormLoadedFromDb => _isFormLoadedFromDb;
 
   PanelUserCubit(
@@ -363,12 +365,14 @@ class PanelUserCubit extends Cubit<PanelUserState> {
     try {
       final site = panelId != null
           ? await siteRepository.getById(panelId) ??
-              await siteRepository.getByPhone(simNumber)
+                await siteRepository.getByPhone(simNumber)
           : await siteRepository.getByPhone(simNumber);
 
       for (final int code in DropdownsList.panelUserCodes) {
-        final String formattedCode =
-            _formatUserCode(code.toString(), site?.panelType);
+        final String formattedCode = _formatUserCode(
+          code.toString(),
+          site?.panelType,
+        );
         await sl<PanelCommandService>().testUsp(
           simNumber,
           formattedCode,
@@ -398,7 +402,7 @@ class PanelUserCubit extends Cubit<PanelUserState> {
     try {
       final site = panelId != null
           ? await siteRepository.getById(panelId) ??
-              await siteRepository.getByPhone(simNumber)
+                await siteRepository.getByPhone(simNumber)
           : await siteRepository.getByPhone(simNumber);
 
       final String formattedCode = _formatUserCode(code, site?.panelType);
@@ -447,6 +451,18 @@ class PanelUserCubit extends Cubit<PanelUserState> {
         await repository.insertUser(user);
       }
 
+      final int baseCode = int.tryParse(userGroupCode) ?? 0;
+      final int groupIndex = baseCode ~/ 5;
+      final String formattedTime = DateFormat(
+        'hh:mm:ss a',
+      ).format(DateTime.now());
+
+      _updatedPanelGroups[groupIndex] = {
+        'time': formattedTime,
+        'lastUserIndex': baseCode,
+      };
+      await _saveUpdatedGroupsToPrefs(simNumber);
+
       final updatedUsers = await repository.getAllUsersBySimNumber(simNumber);
       emit(
         PanelUserLoaded(
@@ -454,6 +470,12 @@ class PanelUserCubit extends Cubit<PanelUserState> {
           lastUpdatedPhone: simNumber,
           updatedGroups: Map.from(_updatedPanelGroups),
         ),
+      );
+
+      PanelUserUpdateService().notifyUserUpdated(
+        userIndex: baseCode,
+        updatedTime: formattedTime,
+        simNumber: simNumber,
       );
     } catch (e, stackTrace) {
       debugPrint("Error in sendFullUSPForAllCodes: $e\n$stackTrace");
@@ -475,12 +497,19 @@ class PanelUserCubit extends Cubit<PanelUserState> {
   }) async {
     try {
       final cleanSim = AppUtils.cleanPhoneNumber(simNumber);
+
+      final site = panelId != null
+          ? await siteRepository.getById(panelId) ??
+                await siteRepository.getByPhone(simNumber)
+          : await siteRepository.getByPhone(simNumber);
+
       await AppPreferences.setPendingAdminUser(
         cleanSim,
         jsonEncode({
           'name': name.trim(),
           'phone': phone.trim(),
           'enable': true,
+          'simNumber': cleanSim,
         }),
       );
 
@@ -490,6 +519,7 @@ class PanelUserCubit extends Cubit<PanelUserState> {
         mobileNumber: phone.trim(),
         enable: true,
         panelId: panelId,
+        userId: site?.panelType == 'Guard NG (GSM)' ? '9' : '09',
       );
     } catch (e, stackTrace) {
       debugPrint("Error in setAdminUser: $e\n$stackTrace");
@@ -511,6 +541,7 @@ class PanelUserCubit extends Cubit<PanelUserState> {
   }) async {
     try {
       final existing = await repository.getAllUsersBySimNumber(simNumber);
+
       PanelUserModel? current;
       for (final u in existing) {
         if (u.panelCode == 9) {
@@ -522,6 +553,11 @@ class PanelUserCubit extends Cubit<PanelUserState> {
       final finalName = name ?? current?.name ?? '';
       final finalPhone = phone ?? current?.phoneNo ?? '';
 
+      final site = panelId != null
+          ? await siteRepository.getById(panelId) ??
+                await siteRepository.getByPhone(simNumber)
+          : await siteRepository.getByPhone(simNumber);
+
       final cleanSim = AppUtils.cleanPhoneNumber(simNumber);
       await AppPreferences.setPendingAdminUser(
         cleanSim,
@@ -529,6 +565,7 @@ class PanelUserCubit extends Cubit<PanelUserState> {
           'name': finalName.trim(),
           'phone': finalPhone.trim(),
           'enable': false,
+          'simNumber': cleanSim,
         }),
       );
 
@@ -538,6 +575,7 @@ class PanelUserCubit extends Cubit<PanelUserState> {
         mobileNumber: finalPhone,
         enable: false,
         panelId: panelId,
+        userId: site?.panelType == 'Guard NG (GSM)' ? '9' : '09',
       );
     } catch (e, stackTrace) {
       debugPrint("Error in disableAdminUser: $e\n$stackTrace");
@@ -751,10 +789,7 @@ class PanelUserCubit extends Cubit<PanelUserState> {
     }
   }
 
-  void initPenalUserScreen({
-    required String simNumber,
-    required int panelId,
-  }) {
+  void initPenalUserScreen({required String simNumber, required int panelId}) {
     loadUsers(simNumber);
   }
 
@@ -784,8 +819,8 @@ class PanelUserCubit extends Cubit<PanelUserState> {
       }
 
       form.senderValue = (dbUser.userTypeIndex ?? 0).clamp(0, 5);
-      form.receiverValue =
-          (int.tryParse(dbUser.receiverGroup ?? '0') ?? 0).clamp(0, 5);
+      form.receiverValue = (int.tryParse(dbUser.receiverGroup ?? '0') ?? 0)
+          .clamp(0, 5);
     }
 
     for (final form in _forms) {

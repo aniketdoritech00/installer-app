@@ -75,7 +75,7 @@ import 'package:di_cqur/screens/devices/devices_presentation.dart';
 import 'package:di_cqur/screens/health/health_presentation.dart';
 import 'package:di_cqur/screens/audit_logs/repositories/audit_log_repository.dart';
 import 'package:di_cqur/screens/command_logs/repositories/command_log_repository.dart';
-import 'package:di_cqur/screens/panel_users/cubits/panel_user_setting_cubit.dart';
+import 'package:di_cqur/screens/panel_users/penal_user/cubits/panel_user_setting_cubit.dart';
 import 'package:di_cqur/screens/panel_users/repositories/panel_code_window_repo.dart';
 import 'package:di_cqur/screens/panel_users/repositories/panel_user_repository.dart';
 import 'package:di_cqur/screens/panel_users/repositories/panel_user_repository_impl.dart';

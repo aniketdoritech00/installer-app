@@ -1,4 +1,4 @@
-import 'package:di_cqur/core/widgets/app_button.dart';
+import 'package:di_cqur/core/widgets/command_glass_button.dart';
 import 'package:flutter/material.dart';
 
 import 'package:di_cqur/core/preferences/waiting_time_prefs.dart';
@@ -47,12 +47,8 @@ Future<void> showWaitingTimeDialog(BuildContext context) async {
                 onPressed: () => Navigator.pop(context),
                 child: const Text("Cancel"),
               ),
-              AppButton(
-                text: "Save",
-                height: 48,
-                width: 100,
-                borderRadius: 12,
-                fontSize: 14,
+              CommandGlassButton(
+                label: "Save",
                 onPressed: () async {
                   await prefs.saveWaitingTime(selectedValue);
 
@@ -106,12 +102,8 @@ Future<void> showWaitingTimeDialogFreeText(BuildContext context) async {
               style: TextStyle(color: theme.colorScheme.error),
             ),
           ),
-          AppButton(
-            text: 'Save',
-            height: 48,
-            width: 100,
-            borderRadius: 12,
-            fontSize: 14,
+          CommandGlassButton(
+            label: 'Save',
             onPressed: () async {
               final value = controller.text.trim();
 

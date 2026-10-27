@@ -211,8 +211,8 @@ Future<void> showBiometricSettings({
 
                         32.verticalSpace,
 
-                        AppButton(
-                          text: 'Done',
+                        CommandGlassButton(
+                          label: 'Done',
                           onPressed: () {
                             Navigator.of(modalContext).pop();
                           },

@@ -1,5 +1,5 @@
-import 'package:di_cqur/screens/panel_users/screens/penal_user_screen.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
+import 'package:di_cqur/screens/panel_users/models/user_form_model.dart';
 
 class AddUserWidget extends StatefulWidget {
   final int index;

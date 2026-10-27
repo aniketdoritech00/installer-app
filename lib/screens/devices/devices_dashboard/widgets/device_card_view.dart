@@ -400,8 +400,18 @@ class _DeviceCardViewState extends State<DeviceCardView> {
     return PopupMenuItem<String>(
       value: value,
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(icon, size: 18, color: color),
+          5.horizontalSpace,
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: color.commonOpacity(0.06),
+            ),
+            child: Icon(icon, size: 18, color: color),
+          ),
           12.horizontalSpace,
           Text(label, style: tintLabel ? TextStyle(color: color) : null),
         ],

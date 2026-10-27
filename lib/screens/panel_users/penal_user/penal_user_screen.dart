@@ -1,15 +1,15 @@
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/data/models/settings_model/panel_user_model.dart';
-import 'package:di_cqur/screens/panel_users/cubits/panel_user_setting_cubit.dart';
-import 'package:di_cqur/screens/panel_users/widgets/add_user_widget.dart';
-import 'package:di_cqur/screens/panel_users/widgets/penal_user_add_button.dart';
-import 'package:di_cqur/screens/panel_users/widgets/penal_user_bottom_action.dart';
-import 'package:di_cqur/screens/panel_users/widgets/penal_user_header_widget.dart';
-import 'package:di_cqur/screens/panel_users/widgets/show_user_details.dart';
+import 'package:di_cqur/screens/panel_users/penal_user/cubits/panel_user_setting_cubit.dart';
+import 'package:di_cqur/screens/panel_users/penal_user/widgets/add_user_widget.dart';
+import 'package:di_cqur/screens/panel_users/penal_user/widgets/penal_user_add_button.dart';
+import 'package:di_cqur/screens/panel_users/penal_user/widgets/penal_user_bottom_action.dart';
+import 'package:di_cqur/screens/panel_users/penal_user/widgets/penal_user_header_widget.dart';
+import 'package:di_cqur/screens/panel_users/penal_user/widgets/show_user_details.dart';
 
 export 'package:di_cqur/screens/panel_users/models/user_form_model.dart';
 
-class PenalUserScreen extends StatefulWidget {
+class PenalUserScreen extends StatelessWidget {
   final String simNumber;
   final int panelId;
 
@@ -20,19 +20,39 @@ class PenalUserScreen extends StatefulWidget {
   });
 
   @override
-  State<PenalUserScreen> createState() => _PenalUserScreenState();
+  Widget build(BuildContext context) {
+    return BlocProvider.value(
+      value: sl<PanelUserCubit>(),
+      child: _PenalUserScreenView(panelId: panelId, simNumber: simNumber),
+    );
+  }
 }
 
-class _PenalUserScreenState extends State<PenalUserScreen> {
+class _PenalUserScreenView extends StatefulWidget {
+  final String simNumber;
+  final int panelId;
+
+  const _PenalUserScreenView({
+    required this.panelId,
+    required this.simNumber,
+  });
+
+  @override
+  State<_PenalUserScreenView> createState() => _PenalUserScreenViewState();
+}
+
+class _PenalUserScreenViewState extends State<_PenalUserScreenView> {
   static const int maxUsers = 5;
+
+  late final PanelUserCubit _cubit;
 
   @override
   void initState() {
     super.initState();
-
+    _cubit = context.read<PanelUserCubit>();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<PanelUserCubit>().initPenalUserScreen(
+      _cubit.initPenalUserScreen(
         simNumber: widget.simNumber,
         panelId: widget.panelId,
       );
@@ -41,7 +61,7 @@ class _PenalUserScreenState extends State<PenalUserScreen> {
 
   @override
   void dispose() {
-    context.read<PanelUserCubit>().disposeForms();
+    _cubit.disposeForms();
     super.dispose();
   }
 

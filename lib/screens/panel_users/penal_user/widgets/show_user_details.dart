@@ -1,5 +1,5 @@
 import 'package:di_cqur/core/utils/app_exports.dart';
-import 'package:di_cqur/screens/panel_users/screens/penal_user_screen.dart';
+import 'package:di_cqur/screens/panel_users/models/user_form_model.dart';
 
 class ShowUserDetails extends StatefulWidget {
   final UserFormModel user;
@@ -124,7 +124,6 @@ class _ShowUserDetailsState extends State<ShowUserDetails> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        // Modern Layered Avatar
         Stack(
           clipBehavior: Clip.none,
           children: [
@@ -260,8 +259,6 @@ class _ShowUserDetailsState extends State<ShowUserDetails> {
           ),
         ),
         8.horizontalSpace,
-
-        // Status Pill Badge
         if (isPrimary)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
@@ -308,7 +305,7 @@ class _ShowUserDetailsState extends State<ShowUserDetails> {
             child: Text(
               isDisabled
                   ? 'DISABLED'
-                  : userNumber == 9
+                  : userNumber == 9 && role.toUpperCase() == 'ADMIN'
                   ? 'INSTALLER'
                   : 'ACTIVE',
               style: TextStyle(
@@ -481,7 +478,7 @@ class _ShowUserDetailsState extends State<ShowUserDetails> {
       case 'ONLY_ARM':
         return Icons.lock_outline_rounded;
       case 'ONLY_DISARM':
-        return Icons.lock_open_rounded;
+        return Icons.lock_open_outlined;
       case 'ARM_DISARM':
         return Icons.sync_lock_rounded;
       case 'DISABLE':

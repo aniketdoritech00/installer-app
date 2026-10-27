@@ -1,12 +1,74 @@
+import 'package:di_cqur/core/helper/alarm_time_mismatch_notifier.dart';
+import 'package:di_cqur/core/services/trusted_clock_service.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
+import 'package:di_cqur/data/repositories/time_sync_repository.dart';
 import 'package:di_cqur/screens/sync_time/models/sync_time_data.dart';
 
 part 'sync_time_state.dart';
 
 class SyncTimeCubit extends Cubit<SyncTimeState> {
   final Map<String, Timer?> _timers = {};
+  final TimeSyncRepository _timeSyncRepository;
+  Timer? _clockTimer;
 
-  SyncTimeCubit() : super(SyncTimeState.initial());
+  SyncTimeCubit({TimeSyncRepository? timeSyncRepository})
+      : _timeSyncRepository = timeSyncRepository ?? TimeSyncRepository(),
+        super(SyncTimeState.initial()) {
+    loadTrustedTime();
+  }
+
+  void startClock() {
+    _clockTimer?.cancel();
+    _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (isClosed) return;
+      emit(state.copyWith(currentTime: DateTime.now()));
+    });
+  }
+
+  void stopClock() {
+    _clockTimer?.cancel();
+    _clockTimer = null;
+  }
+
+  Future<void> onResumed(String simNumber) async {
+    debugPrint(
+      "🚀 [SyncTimeCubit] Resumed - Refreshing trusted time and status",
+    );
+    await loadTrustedTime();
+    await loadLastSyncData(simNumber);
+    await checkStatus(simNumber, ConfigType.time);
+  }
+
+  Future<void> loadTrustedTime() async {
+    try {
+      final result = await _timeSyncRepository.getCurrentTrustedTime();
+      emit(state.copyWith(trustedTimeResult: result));
+    } catch (e) {
+      debugPrint('Failed to load trusted time: $e');
+    }
+  }
+
+  Future<void> synchronizeNtpTime() async {
+    emit(state.copyWith(isSyncingNtp: true, ntpError: null));
+    try {
+      final result = await _timeSyncRepository.synchronizeTime();
+      emit(state.copyWith(trustedTimeResult: result, isSyncingNtp: false));
+    } catch (e) {
+      debugPrint('NTP sync failed: $e');
+      final currentResult = await _timeSyncRepository.getCurrentTrustedTime();
+      emit(
+        state.copyWith(
+          trustedTimeResult: currentResult,
+          isSyncingNtp: false,
+          ntpError: e.toString().replaceAll('Exception: ', ''),
+        ),
+      );
+    }
+  }
+
+  Future<bool> openDateSettings() async {
+    return await _timeSyncRepository.openDateSettings();
+  }
 
   Future<SyncTimeData?> getLastSync(String phone, ConfigType type) async {
     await AppPreferences.reload();
@@ -52,7 +114,7 @@ class SyncTimeCubit extends Cubit<SyncTimeState> {
   }
 
   SyncTimeData createSyncData() {
-    final now = DateTime.now();
+    final now = state.trustedTimeResult?.trustedLocalTime ?? DateTime.now();
     return SyncTimeData(
       date: formatDate(now),
       time: formatTime(now),
@@ -94,11 +156,11 @@ class SyncTimeCubit extends Cubit<SyncTimeState> {
 
   Future<void> performSyncTime(String simNumber) async {
     try {
+      await AlarmTimeMismatchNotifier.clearMismatch(simNumber);
       final syncData = createSyncData();
       startSync(simNumber, ConfigType.time);
       await syncTime(simNumber, syncData.payload);
       await AppPreferences.setSyncTime(simNumber, syncData.payload);
-
       final normalized = AppPreferences.normalizePhone(simNumber);
       final newMap = Map<String, SyncTimeData?>.from(state.lastSyncDataMap);
       newMap[normalized] = syncData;
@@ -189,6 +251,10 @@ class SyncTimeCubit extends Cubit<SyncTimeState> {
     _timers[key]?.cancel();
     _timers.remove(key);
 
+    if (type == ConfigType.time) {
+      AlarmTimeMismatchNotifier.clearMismatch(phone);
+    }
+
     final newStatuses = Map<String, SyncStatus>.from(state.statuses);
     newStatuses[key] = SyncStatus.updated;
     emit(state.copyWith(statuses: newStatuses));
@@ -218,6 +284,7 @@ class SyncTimeCubit extends Cubit<SyncTimeState> {
 
   @override
   Future<void> close() {
+    _clockTimer?.cancel();
     for (var timer in _timers.values) {
       timer?.cancel();
     }

@@ -1,12 +1,11 @@
-
-import 'package:di_cqur/screens/panel_users/cubits/panel_user_setting_cubit.dart';
-import 'package:di_cqur/screens/panel_users/repositories/panel_code_window_repo.dart';
-import 'package:di_cqur/screens/panel_users/repositories/panel_user_repository.dart';
-import 'package:di_cqur/screens/panel_users/screens/show_panel_user_list.dart';
-import 'package:intl/intl.dart' as intl;
-import 'package:di_cqur/data/models/panel_code_window_map_model.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/core/utils/panel_user_data_reader.dart';
+import 'package:di_cqur/data/models/panel_code_window_map_model.dart';
+import 'package:di_cqur/screens/panel_users/penal_user/cubits/panel_user_setting_cubit.dart';
+import 'package:di_cqur/screens/panel_users/repositories/panel_code_window_repo.dart';
+import 'package:di_cqur/screens/panel_users/repositories/panel_user_repository.dart';
+import 'package:di_cqur/screens/panel_users/services/panel_user_update_service.dart';
+import 'package:intl/intl.dart' as intl;
 
 class PanelUserData {
   void panelUserData(

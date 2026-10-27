@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:di_cqur/core/utils/extensions.dart';
+import 'package:flutter/material.dart';
 
 class DeviceDashboardHeader extends StatelessWidget {
   final int totalCount;
@@ -50,7 +50,7 @@ class DeviceDashboardHeader extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                Icons.devices_rounded,
+                Icons.admin_panel_settings_outlined,
                 size: 16,
                 color: colors.onPrimaryContainer,
               ),

@@ -51,13 +51,13 @@ class LastSyncCard extends StatelessWidget {
         );
       },
       child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: colors.surfaceContainerHighest.withValues(alpha: 0.30),
-          borderRadius: BorderRadius.circular(20),
+          color: colors.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: colors.outlineVariant.withValues(alpha: 0.5),
+            color: colors.outlineVariant.withValues(alpha: 0.4),
+            width: 1,
           ),
         ),
         child: Column(

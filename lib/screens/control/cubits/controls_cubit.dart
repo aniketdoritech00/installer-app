@@ -1,3 +1,4 @@
+import 'package:di_cqur/core/helper/alarm_time_mismatch_notifier.dart';
 import 'package:di_cqur/core/preferences/control_status_prefs.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/data/models/command_log_model.dart';
@@ -15,7 +16,6 @@ import 'package:permission_handler/permission_handler.dart';
 part 'controls_state.dart';
 
 /// Manages the **control screen** UI state only.
-///
 /// Responsibilities:
 ///   - ARM / DISARM flow with pending timers and failure tracking.
 ///   - Silent (hooter) toggle flow with pending timers.
@@ -40,6 +40,7 @@ class ControlCubit extends Cubit<ControlState> {
   String? phoneNumber;
   DeviceStatus? deviceStatus;
   String dbStatus = 'no_response';
+  StreamSubscription? _mismatchSubscription;
 
   ControlCubit(
     this.commandLogCubit, {
@@ -58,6 +59,22 @@ class ControlCubit extends Cubit<ControlState> {
     );
     _timerManager = ControlTimerManager();
     _statusResolver = ControlStatusResolver(deviceStatusRepository: this.repo);
+
+    _mismatchSubscription = AlarmTimeMismatchNotifier.onMismatchStream.listen((
+      event,
+    ) {
+      if (isClosed) return;
+      if (phoneNumber != null) {
+        if (event == null) {
+          emit(state.copyWith(clearTimeMismatch: true));
+        } else if (AlarmTimeMismatchNotifier.phonesMatch(
+          phoneNumber!,
+          event.phone,
+        )) {
+          emit(state.copyWith(timeMismatchEvent: event));
+        }
+      }
+    });
   }
 
   /* -----------------------------------------------------------
@@ -77,10 +94,6 @@ class ControlCubit extends Cubit<ControlState> {
 
     return sms.isGranted && phone.isGranted;
   }
-
-  /* ---------------------------------------------------------------------
-      COMMAND LOGGING (kept for backward-compatibility with SMS router)
-  -----------------------------------------------------------------------*/
 
   Future<void> addCommandLogs(
     String phoneNo,
@@ -294,6 +307,14 @@ class ControlCubit extends Cubit<ControlState> {
   }) async {
     phoneNumber = phoneNo;
 
+    final cachedMismatch = await AlarmTimeMismatchNotifier.getLatest(phoneNo);
+    if (cachedMismatch != null &&
+        AlarmTimeMismatchNotifier.phonesMatch(cachedMismatch.phone, phoneNo)) {
+      emit(state.copyWith(timeMismatchEvent: cachedMismatch));
+    } else {
+      emit(state.copyWith(timeMismatchEvent: null));
+    }
+
     final result = await _statusResolver.resolve(
       phoneNo: phoneNo,
       saveArmDisarmPending: (p, v) =>
@@ -407,6 +428,7 @@ class ControlCubit extends Cubit<ControlState> {
 
   @override
   Future<void> close() {
+    _mismatchSubscription?.cancel();
     _timerManager.dispose();
     return super.close();
   }

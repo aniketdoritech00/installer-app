@@ -444,12 +444,8 @@ Future<List<ZoneSetting>?> showZoneSettingBottomSheet({
                     ),
                     12.horizontalSpace,
                     Expanded(
-                      child: AppButton(
-                        text: 'Save Changes',
-                        height: 48,
-                        borderRadius: 13,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
+                      child: CommandGlassButton(
+                        label: 'Save Changes',
                         onPressed: () {
                           Navigator.pop(context, localZones);
                         },

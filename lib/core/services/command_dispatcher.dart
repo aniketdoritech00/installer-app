@@ -81,7 +81,6 @@ class CommandDispatcher with WidgetsBindingObserver {
     Future.delayed(const Duration(milliseconds: 100), () {
       pumpGlobal();
     });
-
     return pending;
   }
 
@@ -150,7 +149,6 @@ class CommandDispatcher with WidgetsBindingObserver {
     try {
       final activeCommand = await repository.getGlobalActiveCommand();
       if (activeCommand == null) return;
-
       if (activeCommand.status == CommandStatus.waiting) {
         _resumeWaitingCommand(activeCommand);
       } else if (activeCommand.status == CommandStatus.queued) {

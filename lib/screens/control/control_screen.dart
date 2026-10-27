@@ -1,3 +1,4 @@
+import 'package:di_cqur/core/helper/alarm_time_mismatch_notifier.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/data/data_sources/local/db/database_helper.dart';
 import 'package:di_cqur/data/models/create_site_model.dart';
@@ -9,6 +10,7 @@ import 'package:di_cqur/screens/command_execution/cubits/command_state.dart';
 import 'package:di_cqur/screens/control/cubits/controls_cubit.dart';
 import 'package:di_cqur/screens/control/widgets/hold_action_button.dart';
 import 'package:di_cqur/screens/control/widgets/site_details_card.dart';
+import 'package:di_cqur/screens/control/widgets/time_mismatch_banner.dart';
 import 'package:di_cqur/screens/control/widgets/toggle_view.dart';
 import 'package:di_cqur/screens/control/widgets/zone_selection_sheet.dart';
 import 'package:di_cqur/screens/zones/repositories/zone_status_repo.dart';
@@ -132,12 +134,8 @@ class _ControlScreenState extends State<ControlScreen>
     final colors = Theme.of(context).colorScheme;
 
     return BlocConsumer<ControlCubit, ControlState>(
-      listenWhen: (prev, curr) =>
-          curr.lastUpdatedPhone ==
-          AppPreferences.normalizePhone(widget.phoneNo),
-      buildWhen: (prev, curr) =>
-          curr.lastUpdatedPhone ==
-          AppPreferences.normalizePhone(widget.phoneNo),
+      listenWhen: (prev, curr) => true,
+      buildWhen: (prev, curr) => true,
       listener: (context, state) {
         if (state.errorMessage == null || state.errorMessage!.trim().isEmpty) {
           return;
@@ -173,6 +171,17 @@ class _ControlScreenState extends State<ControlScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (state.timeMismatchEvent != null &&
+                    AlarmTimeMismatchNotifier.phonesMatch(
+                      state.timeMismatchEvent!.phone,
+                      widget.phoneNo,
+                    )) ...[
+                  TimeMismatchBanner(
+                    mismatchEvent: state.timeMismatchEvent!,
+                    phoneNo: widget.phoneNo,
+                  ),
+                  20.verticalSpace,
+                ],
                 SiteDetailsCard(
                   colors: colors,
                   site: widget.site,

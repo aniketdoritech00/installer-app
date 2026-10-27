@@ -15,10 +15,7 @@ class BiometricAuthCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider<BiometricAuthCubit>(
       create: (_) => sl<BiometricAuthCubit>()..checkBiometrics(),
-      child: _BiometricAuthView(
-        onSuccess: onSuccess,
-        onFallback: onFallback,
-      ),
+      child: _BiometricAuthView(onSuccess: onSuccess, onFallback: onFallback),
     );
   }
 }
@@ -27,10 +24,7 @@ class _BiometricAuthView extends StatefulWidget {
   final VoidCallback onSuccess;
   final VoidCallback? onFallback;
 
-  const _BiometricAuthView({
-    required this.onSuccess,
-    this.onFallback,
-  });
+  const _BiometricAuthView({required this.onSuccess, this.onFallback});
 
   @override
   State<_BiometricAuthView> createState() => _BiometricAuthViewState();
@@ -124,7 +118,10 @@ class _BiometricAuthViewState extends State<_BiometricAuthView>
               child: Center(
                 child: SingleChildScrollView(
                   physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 24,
+                  ),
                   child: AnimatedBuilder(
                     animation: _controller,
                     builder: (context, child) {
@@ -146,7 +143,8 @@ class _BiometricAuthViewState extends State<_BiometricAuthView>
                           padding: const EdgeInsets.all(28),
                           decoration: BoxDecoration(
                             color: dark
-                                ? colorScheme.surfaceContainerHighest.commonOpacity(0.50)
+                                ? colorScheme.surfaceContainerHighest
+                                      .commonOpacity(0.50)
                                 : colorScheme.surface,
                             borderRadius: BorderRadius.circular(28),
                             border: Border.all(
@@ -157,7 +155,9 @@ class _BiometricAuthViewState extends State<_BiometricAuthView>
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.commonOpacity(dark ? 0.25 : 0.06),
+                                color: Colors.black.commonOpacity(
+                                  dark ? 0.25 : 0.06,
+                                ),
                                 blurRadius: 24,
                                 offset: const Offset(0, 8),
                               ),
@@ -173,7 +173,9 @@ class _BiometricAuthViewState extends State<_BiometricAuthView>
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: colorScheme.primary.commonOpacity(0.12),
+                                  color: colorScheme.primary.commonOpacity(
+                                    0.12,
+                                  ),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
@@ -207,7 +209,7 @@ class _BiometricAuthViewState extends State<_BiometricAuthView>
                               Text(
                                 state.isFailure
                                     ? (state.errorMessage ??
-                                        'Authentication failed. Please try again.')
+                                          'Authentication failed. Please try again.')
                                     : 'Scan $biometricText to securely access your account',
                                 textAlign: TextAlign.center,
                                 style: theme.textTheme.bodyMedium?.copyWith(
@@ -223,15 +225,14 @@ class _BiometricAuthViewState extends State<_BiometricAuthView>
                               28.verticalSpace,
 
                               // Primary Authenticate Button
-                              AppButton(
-                                text: state.isAuthenticating
+                              CommandGlassButton(
+                                label: state.isAuthenticating
                                     ? 'Scanning $biometricText...'
                                     : 'Authenticate with $biometricText',
                                 icon: biometricIcon,
-                                isLoading: state.isAuthenticating,
+                                loading: state.isAuthenticating,
                                 onPressed: () => cubit.authenticate(),
-                                height: 54,
-                                borderRadius: 16,
+                                size: GlassButtonSize.medium,
                               ),
                               16.verticalSpace,
 
@@ -240,22 +241,28 @@ class _BiometricAuthViewState extends State<_BiometricAuthView>
                                 children: [
                                   Expanded(
                                     child: Divider(
-                                      color: colorScheme.outlineVariant.commonOpacity(0.5),
+                                      color: colorScheme.outlineVariant
+                                          .commonOpacity(0.5),
                                     ),
                                   ),
                                   Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                    ),
                                     child: Text(
                                       'OR',
-                                      style: theme.textTheme.labelMedium?.copyWith(
-                                        color: colorScheme.onSurfaceVariant.commonOpacity(0.60),
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                                      style: theme.textTheme.labelMedium
+                                          ?.copyWith(
+                                            color: colorScheme.onSurfaceVariant
+                                                .commonOpacity(0.60),
+                                            fontWeight: FontWeight.w600,
+                                          ),
                                     ),
                                   ),
                                   Expanded(
                                     child: Divider(
-                                      color: colorScheme.outlineVariant.commonOpacity(0.5),
+                                      color: colorScheme.outlineVariant
+                                          .commonOpacity(0.5),
                                     ),
                                   ),
                                 ],
@@ -263,14 +270,12 @@ class _BiometricAuthViewState extends State<_BiometricAuthView>
                               16.verticalSpace,
 
                               // Passcode Fallback Button
-                              AppButton(
-                                text: 'Use Passcode Instead',
+                              CommandGlassButton(
+                                label: 'Use Passcode Instead',
                                 icon: Icons.pin_rounded,
-                                style: AppButtonStyle.outlined,
+                                variant: GlassButtonVariant.glass,
                                 onPressed: widget.onFallback,
-                                height: 54,
-                                borderRadius: 16,
-                                foregroundColor: colorScheme.onSurface,
+                                size: GlassButtonSize.medium,
                               ),
                               20.verticalSpace,
 
@@ -281,14 +286,16 @@ class _BiometricAuthViewState extends State<_BiometricAuthView>
                                   Icon(
                                     Icons.lock_outline_rounded,
                                     size: 14,
-                                    color: colorScheme.onSurfaceVariant.commonOpacity(0.60),
+                                    color: colorScheme.onSurfaceVariant
+                                        .commonOpacity(0.60),
                                   ),
                                   6.horizontalSpace,
                                   Text(
                                     'Encrypted & Stored Locally',
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       fontSize: 11,
-                                      color: colorScheme.onSurfaceVariant.commonOpacity(0.60),
+                                      color: colorScheme.onSurfaceVariant
+                                          .commonOpacity(0.60),
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),

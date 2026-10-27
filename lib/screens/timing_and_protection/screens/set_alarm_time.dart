@@ -155,7 +155,7 @@ class _SetAlarmTimePageState extends State<SetAlarmTimePage>
                     });
                   },
                 ),
-                const SizedBox(height: 20),
+                20.verticalSpace,
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [

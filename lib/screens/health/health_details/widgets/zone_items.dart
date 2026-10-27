@@ -320,8 +320,7 @@ class ZoneItems extends StatelessWidget {
   }) {
     final bool hasCustomLabel =
         labelName.isNotEmpty &&
-        labelName.toLowerCase() != 'no label' &&
-        labelName.toLowerCase() != typeName.toLowerCase();
+        labelName.toLowerCase() != 'no label';
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 220),

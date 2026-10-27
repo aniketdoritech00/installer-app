@@ -61,6 +61,8 @@ dependencies:
   cached_network_image: ^4.0.0
   gal: ^2.3.3
   bloc: any
+  connectivity_plus: ^6.1.1
+  ntp: ^2.0.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

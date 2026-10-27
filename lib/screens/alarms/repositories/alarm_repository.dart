@@ -1,5 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
+import 'package:di_cqur/core/helper/alarm_time_mismatch_notifier.dart';
+import 'package:di_cqur/core/services/trusted_clock_service.dart';
 import 'package:di_cqur/data/models/alarm_model.dart';
 import 'package:di_cqur/data/models/create_site_model.dart';
 import 'package:di_cqur/screens/devices/repositories/devices_repo.dart';
@@ -27,6 +29,38 @@ class AlarmRepository {
 
       final alert = DigitalAlertModel.parse(body.toString(), phone.toString());
       debugPrint("✅ Parsed DigitalAlertModel: ${alert.toMap()}");
+
+      // 1.2. Save panel alarm time & check 15-second time mismatch between panel alarm time and device time
+      try {
+        await AppPreferences.setLastPanelAlarmTime(
+          phone.toString(),
+          alert.dateTime,
+        );
+
+        final trustedResult = await TrustedClockService().getTrustedTime(
+          isOnline: false,
+        );
+        final deviceNow = trustedResult.trustedLocalTime;
+        final diffSeconds =
+            deviceNow.difference(alert.dateTime).abs().inSeconds;
+
+        if (diffSeconds > 15) {
+          debugPrint(
+            "⚠️ [AlarmRepository] Panel alarm time (${alert.dateTime}) differs from device time ($deviceNow) by $diffSeconds seconds (> 15s threshold)!",
+          );
+          AlarmTimeMismatchNotifier.notifyMismatch(
+            AlarmTimeMismatchEvent(
+              phone: phone.toString(),
+              message: body.toString(),
+              differenceSeconds: diffSeconds,
+              alarmTime: alert.dateTime,
+              deviceTime: deviceNow,
+            ),
+          );
+        }
+      } catch (e) {
+        debugPrint("Failed to save/verify panel alarm time mismatch: $e");
+      }
 
       // 1. REJECT BLANK ALERTS: Never insert alerts with empty details
       if (alert.isBlank) {

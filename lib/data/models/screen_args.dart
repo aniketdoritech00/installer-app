@@ -7,6 +7,7 @@ class ScreenArgs extends Equatable {
   final SiteMasterModel? site;
   final String? siteName;
   final int? siteId;
+  final int? panelId;
   final String? simNumber;
   final String? phoneNo;
   final String? deviceName;
@@ -24,6 +25,7 @@ class ScreenArgs extends Equatable {
     this.site,
     this.siteName,
     this.siteId,
+    this.panelId,
     this.simNumber,
     this.phoneNo,
     this.deviceName,
@@ -96,6 +98,7 @@ class ScreenArgs extends Equatable {
             parsedSite?.siteName ??
             map['deviceName'] as String?,
         siteId: map['siteId'] as int? ?? parsedSite?.id,
+        panelId: map['panelId'] as int?,
         simNumber: map['simNumber'] as String? ??
             map['phoneNo'] as String? ??
             map['phone'] as String? ??
@@ -181,6 +184,7 @@ class ScreenArgs extends Equatable {
     SiteMasterModel? site,
     String? siteName,
     int? siteId,
+    int? panelId,
     String? simNumber,
     String? phoneNo,
     String? deviceName,
@@ -198,6 +202,7 @@ class ScreenArgs extends Equatable {
       site: site ?? this.site,
       siteName: siteName ?? this.siteName,
       siteId: siteId ?? this.siteId,
+      panelId: panelId ?? this.panelId,
       simNumber: simNumber ?? this.simNumber,
       phoneNo: phoneNo ?? this.phoneNo,
       deviceName: deviceName ?? this.deviceName,
@@ -218,6 +223,7 @@ class ScreenArgs extends Equatable {
       if (site != null) 'site': site,
       if (siteName != null) 'siteName': siteName,
       if (siteId != null) 'siteId': siteId,
+      if (panelId != null) 'panelId': panelId,
       if (simNumber != null) 'simNumber': simNumber,
       if (phoneNo != null) 'phoneNo': phoneNo,
       if (deviceName != null) 'deviceName': deviceName,
@@ -238,6 +244,7 @@ class ScreenArgs extends Equatable {
         site,
         siteName,
         siteId,
+        panelId,
         simNumber,
         phoneNo,
         deviceName,

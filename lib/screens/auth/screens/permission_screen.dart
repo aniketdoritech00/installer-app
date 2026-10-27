@@ -704,12 +704,10 @@ class _BottomActionBar extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          AppButton(
-            text: isDone ? "LAUNCH SYSTEM" : "ACTIVATE SECURITY",
+          CommandGlassButton(
+            label: isDone ? "LAUNCH SYSTEM" : "ACTIVATE SECURITY",
             onPressed: onPrimaryAction,
-            // Enhanced visual presence for the main button
-            height: 60,
-            borderRadius: 20,
+            size: GlassButtonSize.large,
           ),
           16.verticalSpace,
           Material(

@@ -1,18 +1,16 @@
 import 'package:di_cqur/core/constants/dropdowns_list.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/data/models/settings_model/panel_user_model.dart';
-import 'package:di_cqur/domain/entities/command_status.dart';
 import 'package:di_cqur/screens/command_execution/cubits/command_cubit.dart';
-import 'package:di_cqur/screens/panel_users/cubits/panel_user_setting_cubit.dart';
-import 'package:di_cqur/screens/panel_users/screens/penal_user_screen.dart';
-import 'package:di_cqur/screens/panel_users/widgets/panel_admin_toggle_card.dart';
-import 'package:di_cqur/screens/panel_users/widgets/panel_group_view.dart';
-import 'package:di_cqur/screens/panel_users/widgets/panel_user_selector_widget.dart';
-import 'package:di_cqur/screens/panel_users/widgets/set_admin_bottom_sheet.dart';
+import 'package:di_cqur/screens/panel_users/panel_user_list/cubits/panel_user_list_cubit.dart';
+import 'package:di_cqur/screens/panel_users/panel_user_list/widgets/panel_admin_toggle_card.dart';
+import 'package:di_cqur/screens/panel_users/panel_user_list/widgets/panel_group_view.dart';
+import 'package:di_cqur/screens/panel_users/panel_user_list/widgets/panel_user_selector_widget.dart';
+import 'package:di_cqur/screens/panel_users/panel_user_list/widgets/set_admin_bottom_sheet.dart';
 
 export 'package:di_cqur/screens/panel_users/services/panel_user_update_service.dart';
 
-class ShowPanelUserList extends StatefulWidget {
+class ShowPanelUserList extends StatelessWidget {
   final ScreenArgs args;
 
   ShowPanelUserList({
@@ -23,32 +21,56 @@ class ShowPanelUserList extends StatefulWidget {
   }) : args = args ?? ScreenArgs(simNumber: simNumber, siteName: siteName);
 
   String get simNumber => args.effectiveSimNumber;
+
   String get siteName => args.effectiveSiteName;
 
   @override
-  State<ShowPanelUserList> createState() => _ShowPanelUserListState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (context) => PanelUserListCubit()
+        ..loadUsers(simNumber)
+        ..loadUpdatedGroups(simNumber)
+        ..watchUsers(simNumber),
+      child: _ShowPanelUserListView(
+        args: args,
+        simNumber: simNumber,
+        siteName: siteName,
+      ),
+    );
+  }
 }
 
-class _ShowPanelUserListState extends State<ShowPanelUserList>
+class _ShowPanelUserListView extends StatefulWidget {
+  final ScreenArgs args;
+  final String simNumber;
+  final String siteName;
+
+  const _ShowPanelUserListView({
+    required this.args,
+    required this.simNumber,
+    required this.siteName,
+  });
+
+  @override
+  State<_ShowPanelUserListView> createState() => _ShowPanelUserListViewState();
+}
+
+class _ShowPanelUserListViewState extends State<_ShowPanelUserListView>
     with WidgetsBindingObserver {
   int _selectedUser = 0;
 
-  PanelUserCubit get cubit => context.read<PanelUserCubit>();
+  PanelUserListCubit get cubit => context.read<PanelUserListCubit>();
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    cubit.loadUsers(widget.simNumber);
-    cubit.loadUpdatedGroups(widget.simNumber);
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      debugPrint(
-        "🚀 [ShowPanelUserList] Resumed - Refreshing updates from Cubit",
-      );
+      debugPrint("🚀 [ShowPanelUserList] Resumed - Refreshing updates");
       cubit.loadUsers(widget.simNumber);
       cubit.loadUpdatedGroups(widget.simNumber);
     }
@@ -60,30 +82,70 @@ class _ShowPanelUserListState extends State<ShowPanelUserList>
     super.dispose();
   }
 
-  Future<void> _showFetchDialog({
-    required bool fetchAll,
-    int panelId = 0,
-  }) async {
-    final commandCubit = context.read<CommandCubit>();
-    final activeCommand = commandCubit.state.activeCommand;
-    final isCommandActive =
-        commandCubit.state.isLoading ||
-        (activeCommand != null &&
-            (activeCommand.status == CommandStatus.waiting ||
-                activeCommand.status == CommandStatus.queued));
-
-    if (isCommandActive) {
+  void _openSetAdminBottomSheet(PanelUserModel? existingAdmin) {
+    final commandState = context.read<CommandCubit>().state;
+    if (cubit.isCommandActive(commandState)) {
       context.showError('A command is already in progress');
       return;
     }
 
-    final panelType = (widget.args.site?.panelType ?? '').toLowerCase();
-    final isGsm = panelType.contains('gsm') ||
-        (panelType.contains('guard') &&
-            !panelType.contains('ip') &&
-            !panelType.contains('fire'));
-    final displayId =
-        isGsm ? panelId.toString() : panelId.toString().padLeft(2, '0');
+    SetAdminBottomSheet.show(
+      context: context,
+      existingAdmin: existingAdmin,
+      onSubmit: (name, phone) {
+        cubit.setAdminUser(
+          simNumber: widget.simNumber,
+          name: name,
+          phone: phone,
+          panelId: widget.args.siteId,
+        );
+      },
+    );
+  }
+
+  Future<void> _confirmDisableAdmin(PanelUserModel? currentAdmin) async {
+    final commandState = context.read<CommandCubit>().state;
+    if (cubit.isCommandActive(commandState)) {
+      context.showError('A command is already in progress');
+      return;
+    }
+
+    final adminName = currentAdmin?.name?.trim().isNotEmpty == true
+        ? currentAdmin!.name!
+        : 'Installer User';
+
+    final confirmed = await showAppConfirmationDialog(
+      context: context,
+      title: "Disable Installer User",
+      message:
+          "Are you sure you want to disable installer permissions for $adminName? This will send an SMS to the device.",
+      okText: "Disable Now",
+      icon: Icons.no_accounts_rounded,
+      primaryColor: Colors.redAccent,
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    final targetSiteId = widget.args.siteId ?? widget.args.site?.id;
+    cubit.disableAdminUser(
+      simNumber: widget.simNumber,
+      name: currentAdmin?.name,
+      phone: currentAdmin?.phoneNo,
+      panelId: targetSiteId,
+    );
+  }
+
+  Future<void> _showFetchDialog({
+    required bool fetchAll,
+    int panelId = 0,
+  }) async {
+    final commandState = context.read<CommandCubit>().state;
+    if (cubit.isCommandActive(commandState)) {
+      context.showError('A command is already in progress');
+      return;
+    }
+
+    final displayId = cubit.getDisplayId(panelId, widget.args.site?.panelType);
     final confirmed = await showAppConfirmationDialog(
       context: context,
       title: fetchAll ? "Fetch All Users" : "Fetch User $displayId",
@@ -115,91 +177,15 @@ class _ShowPanelUserListState extends State<ShowPanelUserList>
   void _openUsers(int groupIndex) {
     cubit.markGroupOpened(simNumber: widget.simNumber, groupIndex: groupIndex);
 
-    context.pushScreen(
-      PenalUserScreen(panelId: groupIndex, simNumber: widget.simNumber),
-    );
-  }
-
-  PanelUserModel? _getAdminUser(PanelUserState state) {
-    if (state is PanelUserLoaded) {
-      for (final u in state.users) {
-        if (u.panelCode == 9) return u;
-      }
-    }
-    return null;
-  }
-
-  bool _isAdminActive(PanelUserModel? user) {
-    if (user == null) return false;
-    final role = (user.userType ?? '').toUpperCase();
-    return (role == 'ADMIN' || user.userTypeIndex == 1) &&
-        user.phoneNo.trim().isNotEmpty;
-  }
-
-  void _openSetAdminBottomSheet(PanelUserModel? existingAdmin) {
-    final commandCubit = context.read<CommandCubit>();
-    final activeCommand = commandCubit.state.activeCommand;
-    final isCommandActive =
-        commandCubit.state.isLoading ||
-        (activeCommand != null &&
-            (activeCommand.status == CommandStatus.waiting ||
-                activeCommand.status == CommandStatus.queued));
-
-    if (isCommandActive) {
-      context.showError('A command is already in progress');
-      return;
-    }
-
-    SetAdminBottomSheet.show(
-      context: context,
-      existingAdmin: existingAdmin,
-      onSubmit: (name, phone) {
-        cubit.setAdminUser(
-          simNumber: widget.simNumber,
-          name: name,
-          phone: phone,
-          panelId: widget.args.siteId,
-        );
-      },
-    );
-  }
-
-  Future<void> _confirmDisableAdmin(PanelUserModel? currentAdmin) async {
-    final commandCubit = context.read<CommandCubit>();
-    final activeCommand = commandCubit.state.activeCommand;
-    final isCommandActive =
-        commandCubit.state.isLoading ||
-        (activeCommand != null &&
-            (activeCommand.status == CommandStatus.waiting ||
-                activeCommand.status == CommandStatus.queued));
-
-    if (isCommandActive) {
-      context.showError('A command is already in progress');
-      return;
-    }
-
-    final adminName = currentAdmin?.name?.trim().isNotEmpty == true
-        ? currentAdmin!.name!
-        : 'Installer User';
-
-    final confirmed = await showAppConfirmationDialog(
-      context: context,
-      title: "Disable Installer User",
-      message:
-          "Are you sure you want to disable installer permissions for $adminName? This will send an SMS to the device.",
-      okText: "Disable Now",
-      icon: Icons.no_accounts_rounded,
-      primaryColor: Colors.redAccent,
-    );
-
-    if (confirmed != true || !mounted) return;
-
-    final targetSiteId = widget.args.siteId ?? widget.args.site?.id;
-    cubit.disableAdminUser(
-      simNumber: widget.simNumber,
-      name: currentAdmin?.name,
-      phone: currentAdmin?.phoneNo,
-      panelId: targetSiteId,
+    context.pushNamed(
+      AppRouteNames.penalUser,
+      extra: ScreenArgs(
+        simNumber: widget.simNumber,
+        siteName: widget.siteName,
+        siteId: widget.args.siteId ?? widget.args.site?.id,
+        site: widget.args.site,
+        panelId: groupIndex,
+      ),
     );
   }
 
@@ -208,12 +194,16 @@ class _ShowPanelUserListState extends State<ShowPanelUserList>
     return CustomScaffold(
       title: 'Panel Users',
       subtitle: widget.siteName,
-      body: BlocBuilder<PanelUserCubit, PanelUserState>(
+      body: BlocBuilder<PanelUserListCubit, PanelUserListState>(
         builder: (context, state) {
           final updatedGroups = state.updatedGroups;
           final updatedCount = updatedGroups.length;
-          final adminUser = _getAdminUser(state);
-          final isAdminActive = _isAdminActive(adminUser);
+
+          PanelUserModel? adminUser;
+          if (state is PanelUserListLoaded) {
+            adminUser = state.adminUser;
+          }
+          final isAdminActive = cubit.isAdminActive(adminUser);
 
           return CustomScrollView(
             physics: const BouncingScrollPhysics(
@@ -367,7 +357,6 @@ class _ShowPanelUserListState extends State<ShowPanelUserList>
                     final rawCode = DropdownsList.panelUserCodes[index];
                     final isLiveUpdated = updatedGroups.containsKey(rawCode);
                     final updateInfo = updatedGroups[rawCode];
-
                     return TweenAnimationBuilder<double>(
                       duration: Duration(milliseconds: 260 + (index * 40)),
                       tween: Tween<double>(begin: 0.0, end: 1.0),
@@ -440,7 +429,6 @@ class _PinnedHeaderDelegate extends SliverPersistentHeaderDelegate {
   @override
   bool shouldRebuild(covariant _PinnedHeaderDelegate oldDelegate) {
     return oldDelegate.child != child ||
-        oldDelegate.height != height ||
         oldDelegate.backgroundColor != backgroundColor;
   }
 }

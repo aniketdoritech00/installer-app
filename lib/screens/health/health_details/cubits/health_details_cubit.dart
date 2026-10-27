@@ -70,6 +70,11 @@ class HealthDetailsCubit extends Cubit<HealthDetailsState> {
       final site = await _siteRepository.getByPhone(phoneNo);
       if (site != null && site.id != null) {
         emit(state.copyWith(siteId: site.id));
+        try {
+          await sl<ZoneCubit>().loadZones(site.id!);
+        } catch (e) {
+          debugPrint("[HealthDetailsCubit] Error loading zones on init: $e");
+        }
       }
 
       await restorePendingLoaders();
@@ -380,9 +385,7 @@ class HealthDetailsCubit extends Cubit<HealthDetailsState> {
     if (_phoneNo == null) return;
     final cleanedTarget = AppPreferences.normalizePhone(_phoneNo!);
     final matches = list
-        .where(
-          (s) => AppPreferences.normalizePhone(s.phoneNo) == cleanedTarget,
-        )
+        .where((s) => AppPreferences.normalizePhone(s.phoneNo) == cleanedTarget)
         .toList();
     if (matches.isNotEmpty) {
       matches.sort((a, b) => b.receivedAt.compareTo(a.receivedAt));

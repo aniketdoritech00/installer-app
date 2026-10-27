@@ -183,6 +183,28 @@ class MainActivity: FlutterFragmentActivity() {
             }
         }
 
+        // 3.1 Trusted Clock Channel
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.doritech.di_cqur/trusted_clock").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "getElapsedRealtime" -> {
+                    result.success(android.os.SystemClock.elapsedRealtime())
+                }
+                "openDateSettings" -> {
+                    try {
+                        val intent = Intent(Settings.ACTION_DATE_SETTINGS).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                        }
+                        startActivity(intent)
+                        result.success(true)
+                    } catch (e: Exception) {
+                        android.util.Log.e("MainActivity", "Failed to open date settings: ${e.message}")
+                        result.error("SETTINGS_ERROR", e.message, null)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
+
         // 4. Permission Service Channel
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, PERMISSION_SERVICE_CHANNEL).apply {
             setMethodCallHandler { call, result ->

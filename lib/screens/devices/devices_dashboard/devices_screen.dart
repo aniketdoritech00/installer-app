@@ -89,7 +89,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
   }) {
     if (state.sites.isEmpty) {
       return DeviceEmptyState(
-        icon: Icons.devices_other_rounded,
+        icon: Icons.admin_panel_settings_outlined,
         title: 'No Devices Yet',
         subtitle:
             'Add your first device to start monitoring and controlling it.',

@@ -2,12 +2,12 @@ import 'package:di_cqur/core/constants/dropdowns_list.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/core/utils/input_formater.dart';
 import 'package:di_cqur/core/widgets/app_dropdown_input.dart';
+import 'package:di_cqur/core/widgets/bottom_nav_action_container.dart';
 import 'package:di_cqur/core/widgets/custom_image_load.dart';
 import 'package:di_cqur/data/models/common_model.dart';
 import 'package:di_cqur/data/models/create_site_model.dart';
 import 'package:di_cqur/screens/devices/add_device/cubits/add_device_cubit.dart';
 import 'package:di_cqur/screens/devices/add_device/widgets/add_device_header_banner.dart';
-import 'package:di_cqur/screens/devices/add_device/widgets/add_device_loading_overlay.dart';
 import 'package:di_cqur/screens/devices/add_device/widgets/add_device_section_card.dart';
 import 'package:di_cqur/screens/timing_and_protection/cubits/sync_time_cubit.dart';
 
@@ -64,6 +64,14 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
         title: widget.isEdit
             ? AppSingleton.editDeviceTitle
             : AppSingleton.addDeviceTitle,
+        bottomNavigationBar: BlocBuilder<AddDeviceCubit, AddDeviceState>(
+          builder: (context, deviceState) {
+            final cubit = context.read<AddDeviceCubit>();
+            return BottomNavActionContainer(
+              child: _buildActionButtons(context, scheme, cubit, deviceState),
+            );
+          },
+        ),
         body: BlocConsumer<AddDeviceCubit, AddDeviceState>(
           listener: (context, deviceState) {
             if (deviceState.status == AddDeviceStatus.success &&
@@ -71,7 +79,11 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
               context.showSuccess(deviceState.successMessage!);
               Future.delayed(const Duration(milliseconds: 450), () {
                 if (context.mounted) {
-                  Navigator.pop(context, true);
+                  if (Navigator.canPop(context)) {
+                    Navigator.pop(context, true);
+                  } else {
+                    context.goNamed(AppRouteNames.devices);
+                  }
                 }
               });
             } else if (deviceState.status == AddDeviceStatus.error &&
@@ -246,18 +258,20 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
                               AppFormField(
                                 label: 'Panel User ID',
                                 controller: cubit.panelUserId,
-                                hintText: AddDeviceCubit.isGsmPanel(
-                                          deviceState.selectedPanelType?.label ??
-                                              widget.initialPanelType,
-                                        )
+                                hintText:
+                                    AddDeviceCubit.isGsmPanel(
+                                      deviceState.selectedPanelType?.label ??
+                                          widget.initialPanelType,
+                                    )
                                     ? 'Enter 1-digit User ID'
                                     : 'Enter 2-digit User ID',
                                 prefixIcon: Icons.badge_outlined,
                                 keyboardType: TextInputType.number,
-                                maxLength: AddDeviceCubit.isGsmPanel(
-                                  deviceState.selectedPanelType?.label ??
-                                      widget.initialPanelType,
-                                )
+                                maxLength:
+                                    AddDeviceCubit.isGsmPanel(
+                                      deviceState.selectedPanelType?.label ??
+                                          widget.initialPanelType,
+                                    )
                                     ? 1
                                     : 2,
                                 margin: const EdgeInsets.only(bottom: 16),
@@ -266,9 +280,11 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
                                   FilteringTextInputFormatter.digitsOnly,
                                   LengthLimitingTextInputFormatter(
                                     AddDeviceCubit.isGsmPanel(
-                                      deviceState.selectedPanelType?.label ??
-                                          widget.initialPanelType,
-                                    )
+                                          deviceState
+                                                  .selectedPanelType
+                                                  ?.label ??
+                                              widget.initialPanelType,
+                                        )
                                         ? 1
                                         : 2,
                                   ),
@@ -380,22 +396,11 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
                               ),
                             ],
                           ),
-                          28.verticalSpace,
-                          _buildActionButtons(
-                            context,
-                            scheme,
-                            cubit,
-                            deviceState,
-                          ),
+                          // Action buttons moved to bottomNavigationBar
                         ],
                       ),
                     ),
                   ),
-                  if (deviceState.isSaving)
-                    AddDeviceLoadingOverlay(
-                      isSyncing: false,
-                      isEdit: widget.isEdit,
-                    ),
                 ],
               ),
             );
@@ -412,38 +417,20 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
     AddDeviceState deviceState,
   ) {
     if (widget.isEdit) {
-      return Row(
-        children: [
-          Expanded(
-            child: AppButton(
-              text: 'Delete',
-              icon: Icons.delete_outline_rounded,
-              style: AppButtonStyle.outlined,
-              foregroundColor: scheme.error,
-              backgroundColor: scheme.error,
-              onPressed: deviceState.isSaving
-                  ? null
-                  : () => _handleDelete(context, cubit),
-            ),
-          ),
-          14.horizontalSpace,
-          Expanded(
-            flex: 2,
-            child: AppButton(
-              text: 'Save Changes',
-              icon: Icons.check_circle_outline_rounded,
-              isLoading: deviceState.isSaving,
-              onPressed: () => _handleSave(context, cubit),
-            ),
-          ),
-        ],
+      return CommandGlassButton(
+        label: 'Save Changes',
+        icon: Icons.check_circle_outline_rounded,
+        loading: deviceState.isSaving,
+        onPressed: () => _handleSave(context, cubit),
       );
     }
 
-    return AppButton(
-      text: 'Add Device',
+    return CommandGlassButton(
+      label: 'Add Device',
       icon: Icons.add_rounded,
-      isLoading: deviceState.isSaving,
+      loading: deviceState.isSaving,
+      size: GlassButtonSize.medium,
+      variant: GlassButtonVariant.glass,
       onPressed: () => _handleSave(context, cubit),
     );
   }
@@ -467,26 +454,5 @@ class _AddDeviceFormState extends State<AddDeviceForm> {
       currentSite: widget.site,
       syncCubit: syncCubit,
     );
-  }
-
-  Future<void> _handleDelete(BuildContext context, AddDeviceCubit cubit) async {
-    if (widget.site?.id == null) return;
-    FocusScope.of(context).unfocus();
-
-    final confirm = await showAppConfirmationDialog(
-      context: context,
-      title: 'Delete Device',
-      message:
-          'Are you sure you want to delete this device? '
-          'This action cannot be undone.',
-      okText: 'Delete',
-      cancelText: 'Cancel',
-      icon: Icons.delete_forever_rounded,
-      primaryColor: Colors.red,
-    );
-
-    if (confirm == true && context.mounted) {
-      cubit.deleteSite(widget.site!.id!);
-    }
   }
 }
