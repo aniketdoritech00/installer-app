@@ -33,7 +33,7 @@ class PanelAdminToggleCard extends StatelessWidget {
                 (activeCommand.status == CommandStatus.waiting ||
                     activeCommand.status == CommandStatus.queued));
 
-        return Container(
+        return CommonContainer(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             color: colors.surface,
@@ -56,7 +56,7 @@ class PanelAdminToggleCard extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Container(
+              CommonContainer(
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
@@ -89,7 +89,7 @@ class PanelAdminToggleCard extends StatelessWidget {
                         ),
                         if (isAdminActive) ...[
                           6.horizontalSpace,
-                          Container(
+                          CommonContainer(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 6,
                               vertical: 2,

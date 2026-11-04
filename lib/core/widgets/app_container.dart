@@ -1,4 +1,5 @@
 import 'dart:ui';
+import 'package:di_cqur/core/widgets/common_container.dart';
 
 import 'package:flutter/material.dart';
 
@@ -96,7 +97,7 @@ class AppContainer extends StatelessWidget {
         break;
     }
 
-    final content = Container(
+    final content = CommonContainer(
       width: width,
       height: height,
       margin: margin,

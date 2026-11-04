@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:di_cqur/core/widgets/common_container.dart';
 import 'package:flutter/services.dart';
 import 'package:di_cqur/core/utils/extensions.dart';
 
@@ -174,7 +175,7 @@ class AppToggleSwitch extends StatelessWidget {
                                     color: effectiveActiveColor,
                                   ))
                               : (inactiveThumbIcon ??
-                                  Container(
+                                  CommonContainer(
                                     key: const ValueKey('app_toggle_off'),
                                     width: 6,
                                     height: 6,

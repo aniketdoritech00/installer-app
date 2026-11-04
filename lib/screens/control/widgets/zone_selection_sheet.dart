@@ -70,12 +70,12 @@ class _ZoneSelectionContentState extends State<ZoneSelectionContent> {
         AppSingleton.isFireGuard;
     final parsed = int.tryParse(widget.site.numberOfZone);
 
-    int count = 0;
-    if (_dbZones.isNotEmpty) {
-      count = _dbZones.length;
-    } else if (parsed != null && parsed > 0) {
-      count = parsed;
-    } else if (!isFire) {
+    var count = parsed ?? 0;
+    for (final zone in _dbZones) {
+      final zoneIndex = zone.zoneIndex ?? 0;
+      if (zoneIndex > count) count = zoneIndex;
+    }
+    if (count == 0 && !isFire) {
       count = 8;
     }
 
@@ -86,13 +86,14 @@ class _ZoneSelectionContentState extends State<ZoneSelectionContent> {
     }
 
     final List<_ZoneDisplayItem> list = [];
+    final zonesByIndex = {
+      for (final zone in _dbZones)
+        if (zone.zoneIndex != null) zone.zoneIndex!: zone,
+    };
 
     for (int i = 0; i < count; i++) {
       final zoneNum = i + 1;
-      ZoneMasterModel? dbZone;
-      if (i < _dbZones.length) {
-        dbZone = _dbZones[i];
-      }
+      final dbZone = zonesByIndex[zoneNum];
 
       String label = 'Zone $zoneNum';
       if (dbZone != null) {
@@ -139,7 +140,7 @@ class _ZoneSelectionContentState extends State<ZoneSelectionContent> {
       children: [
         Row(
           children: [
-            Container(
+            CommonContainer(
               width: 44,
               height: 44,
               decoration: BoxDecoration(
@@ -179,7 +180,7 @@ class _ZoneSelectionContentState extends State<ZoneSelectionContent> {
                         ),
                       ),
                       const Spacer(),
-                      Container(
+                      CommonContainer(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
                           vertical: 2,
@@ -266,7 +267,7 @@ class _ZoneSelectionContentState extends State<ZoneSelectionContent> {
         ),
         itemCount: 6,
         itemBuilder: (context, index) {
-          return Container(
+          return CommonContainer(
             decoration: BoxDecoration(
               color: colors.surfaceContainerHighest.commonOpacity(0.25),
               borderRadius: BorderRadius.circular(16),
@@ -392,10 +393,8 @@ class _HoldToFireZoneButtonState extends State<_HoldToFireZoneButton>
     activeZoneNotifier.addListener(_onActiveZoneChanged);
 
     // Hold controller
-    _holdController = AnimationController(
-      vsync: this,
-      duration: _holdDuration,
-    )..addListener(_onHoldProgressChanged);
+    _holdController = AnimationController(vsync: this, duration: _holdDuration)
+      ..addListener(_onHoldProgressChanged);
 
     // Ambient Idle Pulse
     _pulseController = AnimationController(
@@ -444,7 +443,10 @@ class _HoldToFireZoneButtonState extends State<_HoldToFireZoneButton>
   }
 
   void _startHold(PointerDownEvent event, bool isDisabled) {
-    if (isDisabled || _isHolding || _isAnotherZoneActive || _activePointerId != null) {
+    if (isDisabled ||
+        _isHolding ||
+        _isAnotherZoneActive ||
+        _activePointerId != null) {
       return;
     }
 
@@ -462,10 +464,13 @@ class _HoldToFireZoneButtonState extends State<_HoldToFireZoneButton>
 
     _holdController
       ..stop()
-      ..reset()
       ..forward();
 
-    _holdTimer = Timer(_holdDuration, () {
+    final remainingDuration = Duration(
+      milliseconds: (_holdDuration.inMilliseconds * (1 - _holdController.value))
+          .ceil(),
+    );
+    _holdTimer = Timer(remainingDuration, () {
       if (!mounted) return;
       if (_isHolding) {
         _completeAction();
@@ -546,6 +551,9 @@ class _HoldToFireZoneButtonState extends State<_HoldToFireZoneButton>
           ? 'FIRING!'
           : 'Hold ${remainingSec.toStringAsFixed(1)}s • ${(progress * 100).toInt()}%';
     }
+    if (progress > 0) {
+      return 'Progress fading • ${(progress * 100).toInt()}%';
+    }
     final zoneStr = widget.item.zoneNumber.toString();
     return 'Zone $zoneStr • Hold 3s';
   }
@@ -569,12 +577,9 @@ class _HoldToFireZoneButtonState extends State<_HoldToFireZoneButton>
       builder: (context, child) {
         final progress = _holdController.value;
 
-        final borderColor = _isHolding
-            ? Color.lerp(
-                accentColor.commonOpacity(0.4),
-                accentColor,
-                progress,
-              )!
+        final hasHoldProgress = progress > 0;
+        final borderColor = hasHoldProgress
+            ? Color.lerp(accentColor.commonOpacity(0.4), accentColor, progress)!
             : widget.colors.outlineVariant.commonOpacity(0.35);
 
         return Listener(
@@ -589,7 +594,7 @@ class _HoldToFireZoneButtonState extends State<_HoldToFireZoneButton>
             curve: Curves.easeOutCubic,
             child: Opacity(
               opacity: isDisabled ? 0.38 : 1.0,
-              child: Container(
+              child: CommonContainer(
                 decoration: BoxDecoration(
                   color: widget.dark
                       ? widget.colors.surface
@@ -614,14 +619,14 @@ class _HoldToFireZoneButtonState extends State<_HoldToFireZoneButton>
                   child: Stack(
                     children: [
                       // 1. Animated Horizontal Progress Fill Background
-                      if (_isHolding)
+                      if (hasHoldProgress)
                         Positioned.fill(
                           child: Align(
                             alignment: Alignment.centerLeft,
                             child: FractionallySizedBox(
                               widthFactor: progress.clamp(0.0, 1.0),
                               heightFactor: 1.0,
-                              child: Container(
+                              child: CommonContainer(
                                 decoration: BoxDecoration(
                                   gradient: LinearGradient(
                                     begin: Alignment.centerLeft,
@@ -638,7 +643,7 @@ class _HoldToFireZoneButtonState extends State<_HoldToFireZoneButton>
                         ),
 
                       // 2. Radial Glow when holding
-                      if (_isHolding)
+                      if (hasHoldProgress)
                         Positioned.fill(
                           child: Opacity(
                             opacity: (progress * 0.75).clamp(0.0, 0.75),
@@ -658,7 +663,7 @@ class _HoldToFireZoneButtonState extends State<_HoldToFireZoneButton>
                         ),
 
                       // 3. Glowing Bottom Accent Progress Bar
-                      if (_isHolding)
+                      if (hasHoldProgress)
                         Positioned(
                           bottom: 0,
                           left: 0,
@@ -667,14 +672,11 @@ class _HoldToFireZoneButtonState extends State<_HoldToFireZoneButton>
                             alignment: Alignment.centerLeft,
                             child: FractionallySizedBox(
                               widthFactor: progress.clamp(0.0, 1.0),
-                              child: Container(
+                              child: CommonContainer(
                                 height: 3.5,
                                 decoration: BoxDecoration(
                                   gradient: const LinearGradient(
-                                    colors: [
-                                      Colors.orangeAccent,
-                                      accentColor,
-                                    ],
+                                    colors: [Colors.orangeAccent, accentColor],
                                   ),
                                   boxShadow: [
                                     BoxShadow(
@@ -785,7 +787,7 @@ class _HoldToFireZoneButtonState extends State<_HoldToFireZoneButton>
           if (!_isHolding)
             ScaleTransition(
               scale: _pulseScale,
-              child: Container(
+              child: CommonContainer(
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
@@ -802,7 +804,7 @@ class _HoldToFireZoneButtonState extends State<_HoldToFireZoneButton>
           CustomPaint(
             size: const Size(44, 44),
             painter: _ZoneRingProgressPainter(
-              progress: _isHolding ? progress : 0.0,
+              progress: progress,
               color: color,
               trackColor: color.commonOpacity(0.12),
               isHolding: _isHolding,
@@ -812,7 +814,7 @@ class _HoldToFireZoneButtonState extends State<_HoldToFireZoneButton>
           // Inner Circle with Number
           Transform.scale(
             scale: badgeScale,
-            child: Container(
+            child: CommonContainer(
               width: 28,
               height: 28,
               alignment: Alignment.center,

@@ -1,6 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:di_cqur/domain/entities/audit_log_entity.dart';
-import 'package:di_cqur/domain/use_cases/settings/get_audit_logs_usecase.dart';
+import 'package:di_cqur/domain/use_cases/settings/get_audit_logs_use_case.dart';
 import 'package:di_cqur/core/di/injection_container.dart';
 import 'audit_log_state.dart';
 

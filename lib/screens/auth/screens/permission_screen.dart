@@ -191,7 +191,7 @@ class _PermissionScreenState extends State<PermissionScreen>
           body: Stack(
             children: [
               Positioned.fill(
-                child: Container(
+                child: CommonContainer(
                   decoration: BoxDecoration(
                     color: colors.surface,
                     gradient: LinearGradient(
@@ -246,7 +246,7 @@ class _PermissionScreenState extends State<PermissionScreen>
                                     children: [
                                       Hero(
                                         tag: 'permission_shield',
-                                        child: Container(
+                                        child: CommonContainer(
                                           padding: const EdgeInsets.all(16),
                                           decoration: BoxDecoration(
                                             color: colors.primary,
@@ -393,13 +393,13 @@ class _BlurCircle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return CommonContainer(
       width: size,
       height: size,
       decoration: BoxDecoration(color: color, shape: BoxShape.circle),
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 80, sigmaY: 80),
-        child: Container(color: Colors.transparent),
+        child: CommonContainer(color: Colors.transparent),
       ),
     );
   }
@@ -415,7 +415,7 @@ class _StatusBadge extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final isDone = progress == 1.0;
 
-    return Container(
+    return CommonContainer(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
         color: isDone
@@ -464,7 +464,7 @@ class _ModernProgressBar extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return Column(
       children: [
-        Container(
+        CommonContainer(
           height: 8,
           width: double.infinity,
           decoration: BoxDecoration(
@@ -563,7 +563,7 @@ class _InteractivePermissionTileState
               padding: const EdgeInsets.all(20),
               child: Row(
                 children: [
-                  Container(
+                  CommonContainer(
                     width: 52,
                     height: 52,
                     decoration: BoxDecoration(
@@ -688,7 +688,7 @@ class _BottomActionBar extends StatelessWidget {
     final colors = theme.colorScheme;
     final isDone = progress == 1.0;
 
-    return Container(
+    return CommonContainer(
       padding: const EdgeInsets.fromLTRB(28, 20, 28, 20),
       decoration: BoxDecoration(
         color: colors.surface.withValues(alpha: 0.9),
@@ -708,6 +708,7 @@ class _BottomActionBar extends StatelessWidget {
             label: isDone ? "LAUNCH SYSTEM" : "ACTIVATE SECURITY",
             onPressed: onPrimaryAction,
             size: GlassButtonSize.large,
+            expanded: true,
           ),
           16.verticalSpace,
           Material(

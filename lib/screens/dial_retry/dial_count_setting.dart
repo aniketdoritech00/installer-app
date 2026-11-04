@@ -3,7 +3,6 @@ import 'package:di_cqur/core/widgets/bottom_nav_action_container.dart';
 import 'package:di_cqur/screens/dial_retry/cubit/dial_count_cubit.dart';
 import 'package:di_cqur/screens/dial_retry/cubit/dial_count_state.dart';
 import 'package:di_cqur/screens/dial_retry/widgets/dial_empty_state_card.dart';
-import 'package:di_cqur/screens/dial_retry/widgets/dial_header_card.dart';
 import 'package:di_cqur/screens/dial_retry/widgets/dial_setting_card.dart';
 import 'package:di_cqur/screens/dial_retry/widgets/dial_summary_box.dart';
 import 'package:di_cqur/screens/timing_and_protection/cubits/sync_time_cubit.dart';
@@ -162,12 +161,6 @@ class _DialSettingsViewState extends State<_DialSettingsView>
                   parent: BouncingScrollPhysics(),
                 ),
                 children: [
-                  DialHeaderCard(
-                    siteName: widget.siteName,
-                    simNumber: widget.simNumber,
-                    syncStatus: syncStatus,
-                  ),
-                  16.verticalSpace,
                   if (!dialState.hasData)
                     DialEmptyStateCard(
                       isSyncing:

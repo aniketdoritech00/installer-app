@@ -56,7 +56,7 @@ class _StatusOverlayState extends State<StatusOverlay>
               borderRadius: BorderRadius.circular(28),
               child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                child: Container(
+                child: CommonContainer(
                   width: 220,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 24,
@@ -88,7 +88,7 @@ class _StatusOverlayState extends State<StatusOverlay>
                       // Pulsing Icon Container
                       ScaleTransition(
                         scale: _pulseAnimation,
-                        child: Container(
+                        child: CommonContainer(
                           height: 58,
                           width: 58,
                           padding: const EdgeInsets.all(14),

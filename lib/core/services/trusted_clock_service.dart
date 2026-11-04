@@ -47,7 +47,9 @@ class TrustedTimeResult {
 }
 
 class TrustedClockService {
-  static const MethodChannel _channel = MethodChannel('com.doritech.di_cqur/trusted_clock');
+  static const MethodChannel _channel = MethodChannel(
+    'com.doritech.di_cqur/trusted_clock',
+  );
 
   static const String _keyTrustedUtcMs = 'trusted_clock_utc_ms';
   static const String _keyTrustedElapsedMs = 'trusted_clock_elapsed_ms';
@@ -72,24 +74,24 @@ class TrustedClockService {
 
   /// Save trusted UTC time and current monotonic elapsed reference.
   Future<void> saveTrustedTime(DateTime utcTime) async {
-    final prefs = await SharedPreferences.getInstance();
+    final pref = await SharedPreferences.getInstance();
     final elapsedMs = await getElapsedRealtime();
     final nowMs = utcTime.toUtc().millisecondsSinceEpoch;
 
-    await prefs.setInt(_keyTrustedUtcMs, nowMs);
-    await prefs.setInt(_keyTrustedElapsedMs, elapsedMs);
-    await prefs.setInt(_keyLastSyncMs, DateTime.now().millisecondsSinceEpoch);
-    await prefs.setBool(_keyIsVerified, true);
+    await pref.setInt(_keyTrustedUtcMs, nowMs);
+    await pref.setInt(_keyTrustedElapsedMs, elapsedMs);
+    await pref.setInt(_keyLastSyncMs, DateTime.now().millisecondsSinceEpoch);
+    await pref.setBool(_keyIsVerified, true);
   }
 
   /// Computes the estimated current trusted time using monotonic elapsed duration.
   /// Detects device reboot if current elapsed realtime is less than saved elapsed realtime.
   Future<TrustedTimeResult> getTrustedTime({required bool isOnline}) async {
-    final prefs = await SharedPreferences.getInstance();
-    final savedUtcMs = prefs.getInt(_keyTrustedUtcMs);
-    final savedElapsedMs = prefs.getInt(_keyTrustedElapsedMs);
-    final lastSyncMs = prefs.getInt(_keyLastSyncMs);
-    final isVerified = prefs.getBool(_keyIsVerified) ?? false;
+    final pref = await SharedPreferences.getInstance();
+    final savedUtcMs = pref.getInt(_keyTrustedUtcMs);
+    final savedElapsedMs = pref.getInt(_keyTrustedElapsedMs);
+    final lastSyncMs = pref.getInt(_keyLastSyncMs);
+    final isVerified = pref.getBool(_keyIsVerified) ?? false;
 
     final currentElapsedMs = await getElapsedRealtime();
     final deviceWallTime = DateTime.now();
@@ -102,21 +104,25 @@ class TrustedClockService {
         deviceWallTime: deviceWallTime,
         differenceSeconds: 0,
         status: ClockVerificationStatus.timeNotVerified,
-        lastSuccessfulSync: lastSyncMs != null ? DateTime.fromMillisecondsSinceEpoch(lastSyncMs) : null,
+        lastSuccessfulSync: lastSyncMs != null
+            ? DateTime.fromMillisecondsSinceEpoch(lastSyncMs)
+            : null,
         isOnline: isOnline,
       );
     }
 
     // Reboot detection: monotonic clock reset or went backward
     if (currentElapsedMs < savedElapsedMs) {
-      await prefs.setBool(_keyIsVerified, false);
+      await pref.setBool(_keyIsVerified, false);
       return TrustedTimeResult(
         trustedUtcTime: deviceWallTime.toUtc(),
         trustedLocalTime: deviceWallTime,
         deviceWallTime: deviceWallTime,
         differenceSeconds: 0,
         status: ClockVerificationStatus.timeNotVerified,
-        lastSuccessfulSync: lastSyncMs != null ? DateTime.fromMillisecondsSinceEpoch(lastSyncMs) : null,
+        lastSuccessfulSync: lastSyncMs != null
+            ? DateTime.fromMillisecondsSinceEpoch(lastSyncMs)
+            : null,
         isOnline: isOnline,
       );
     }
@@ -124,11 +130,17 @@ class TrustedClockService {
     // Calculate estimated current time
     final elapsedDeltaMs = currentElapsedMs - savedElapsedMs;
     final estimatedUtcMs = savedUtcMs + elapsedDeltaMs;
-    final trustedUtcTime = DateTime.fromMillisecondsSinceEpoch(estimatedUtcMs, isUtc: true);
+    final trustedUtcTime = DateTime.fromMillisecondsSinceEpoch(
+      estimatedUtcMs,
+      isUtc: true,
+    );
     final trustedLocalTime = trustedUtcTime.toLocal();
 
     // Compare with device wall clock
-    final differenceSeconds = deviceWallTime.difference(trustedLocalTime).abs().inSeconds;
+    final differenceSeconds = deviceWallTime
+        .difference(trustedLocalTime)
+        .abs()
+        .inSeconds;
 
     ClockVerificationStatus status;
     if (differenceSeconds > maxAcceptableDifferenceSeconds) {
@@ -145,7 +157,9 @@ class TrustedClockService {
       deviceWallTime: deviceWallTime,
       differenceSeconds: differenceSeconds,
       status: status,
-      lastSuccessfulSync: lastSyncMs != null ? DateTime.fromMillisecondsSinceEpoch(lastSyncMs) : null,
+      lastSuccessfulSync: lastSyncMs != null
+          ? DateTime.fromMillisecondsSinceEpoch(lastSyncMs)
+          : null,
       isOnline: isOnline,
     );
   }
@@ -162,10 +176,10 @@ class TrustedClockService {
 
   /// Clears trusted time state (e.g. on manual reset or severe discrepancy).
   Future<void> clearTrustedTime() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_keyTrustedUtcMs);
-    await prefs.remove(_keyTrustedElapsedMs);
-    await prefs.remove(_keyLastSyncMs);
-    await prefs.setBool(_keyIsVerified, false);
+    final pref = await SharedPreferences.getInstance();
+    await pref.remove(_keyTrustedUtcMs);
+    await pref.remove(_keyTrustedElapsedMs);
+    await pref.remove(_keyLastSyncMs);
+    await pref.setBool(_keyIsVerified, false);
   }
 }

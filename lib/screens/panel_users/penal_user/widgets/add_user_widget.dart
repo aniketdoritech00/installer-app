@@ -51,7 +51,7 @@ class _AddUserWidgetState extends State<AddUserWidget> {
     final scheme = Theme.of(context).colorScheme;
     final accent = _accentColor();
 
-    return Container(
+    return CommonContainer(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
         color: scheme.surface,
@@ -147,7 +147,7 @@ class _AddUserWidgetState extends State<AddUserWidget> {
   }
 
   Widget _buildExpandIcon(Color accent) {
-    return Container(
+    return CommonContainer(
       height: 34,
       width: 34,
       decoration: BoxDecoration(
@@ -159,7 +159,7 @@ class _AddUserWidgetState extends State<AddUserWidget> {
   }
 
   Widget _buildAvatar(Color accent) {
-    return Container(
+    return CommonContainer(
       height: 46,
       width: 46,
       decoration: BoxDecoration(
@@ -191,7 +191,7 @@ class _AddUserWidgetState extends State<AddUserWidget> {
   }
 
   Widget _buildDivider(ColorScheme scheme) {
-    return Container(
+    return CommonContainer(
       height: 1,
       color: scheme.outlineVariant.withValues(alpha: 0.45),
     );
@@ -421,7 +421,7 @@ class _AddUserWidgetState extends State<AddUserWidget> {
   }
 
   Widget _buildPrimaryBadge(ColorScheme scheme) {
-    return Container(
+    return CommonContainer(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
       decoration: BoxDecoration(
         color: scheme.primary.withValues(alpha: 0.08),

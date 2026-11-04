@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:di_cqur/core/widgets/common_container.dart';
 
 class BottomNavActionContainer extends StatelessWidget {
   final Widget child;
@@ -12,7 +13,7 @@ class BottomNavActionContainer extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     
-    return Container(
+    return CommonContainer(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       decoration: BoxDecoration(
         color: colors.surface,

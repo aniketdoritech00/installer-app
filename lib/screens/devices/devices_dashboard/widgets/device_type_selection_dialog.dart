@@ -67,7 +67,7 @@ class _DeviceTypeSelectionDialogState extends State<DeviceTypeSelectionDialog>
           children: [
             Row(
               children: [
-                Container(
+                CommonContainer(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: colors.primary.commonOpacity(0.12),
@@ -217,7 +217,7 @@ class _DeviceTypeSelectionDialogState extends State<DeviceTypeSelectionDialog>
                             ),
                           ),
                           8.horizontalSpace,
-                          Container(
+                          CommonContainer(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 8,
                               vertical: 3,
@@ -251,7 +251,7 @@ class _DeviceTypeSelectionDialogState extends State<DeviceTypeSelectionDialog>
                   ),
                 ),
                 10.horizontalSpace,
-                Container(
+                CommonContainer(
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(

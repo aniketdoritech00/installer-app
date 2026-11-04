@@ -30,22 +30,30 @@ Future<void> processIncomingSms(
   bool isBackground = false,
 }) async {
   final upper = body.toUpperCase();
-  final isReset =
-      upper.contains("SYSTEM RESET") ||
-      (upper.contains("RESET") &&
-          (upper.contains("SYSTEM") ||
-              upper.contains("PANEL") ||
-              upper.contains("CQUR")));
+  final isReset = isSystemResetMessage(body);
 
   if (!upper.contains("DIGITALS ALERT") && !isReset) return;
 
   final clean = body
       .replaceAll(RegExp(r'DIGITALS\s+ALERT:?', caseSensitive: false), '')
       .trim();
-  final type = detectSmsCategory(clean);
+  final type = detectSmsCategory(body);
   debugPrint("Type of message detected: $type from $sender");
 
-  // Hook into CommandDispatcher for 90s auto-retry command matching
+  final bool isActionResponse =
+      (type == SmsCategory.systemStatus ||
+      type == SmsCategory.configurationChange ||
+      type == SmsCategory.alarmEvent);
+
+  final isSiteEnabled = await SiteLookup.isSiteEnabled(sender);
+  if (!isSiteEnabled) {
+    debugPrint(
+      "Ignoring SMS category $type from disabled or unknown site: $sender",
+    );
+    return;
+  }
+
+  // Only process panel responses after confirming that the sender is registered.
   try {
     await sl<CommandDispatcher>().handleIncomingSms(
       senderPhone: sender,
@@ -54,30 +62,6 @@ Future<void> processIncomingSms(
     );
   } catch (e) {
     debugPrint("[SmsRouter] CommandDispatcher error: $e");
-  }
-
-  final bool isActionResponse =
-      (type == SmsCategory.systemStatus ||
-      type == SmsCategory.configurationChange ||
-      type == SmsCategory.alarmEvent);
-
-  // For NEW/UPDATING sites, allow configuration changes even if site not yet in DB.
-  if (type != SmsCategory.configurationChange &&
-      type != SmsCategory.panelUserData) {
-    final isSiteEnabled = await SiteLookup.isSiteEnabled(sender);
-    if (!isSiteEnabled) {
-      debugPrint(
-        "Ignoring SMS category $type from disabled or unknown site: $sender",
-      );
-      await controlCubit?.addCommandLogs(
-        sender,
-        body,
-        "IGNORED",
-        1,
-        isAction: isActionResponse,
-      );
-      return;
-    }
   }
 
   // Log the received message (foreground or background)
@@ -94,7 +78,7 @@ Future<void> processIncomingSms(
   switch (type) {
     case SmsCategory.healthStatus:
       debugPrint("Save sms health called inside processIncoming sms");
-      sl<StatusSaveHelper>().healthStatus(
+      await sl<StatusSaveHelper>().healthStatus(
         body,
         sender,
         cubit: cubit,
@@ -110,8 +94,8 @@ Future<void> processIncomingSms(
       );
       break;
     case SmsCategory.alarmEvent:
-      sl<AlarmControl>().handleAlarm(
-        clean,
+      await sl<AlarmControl>().handleAlarm(
+        body,
         sender,
         controlCubit: controlCubit,
         isBackground: isBackground,
@@ -120,7 +104,7 @@ Future<void> processIncomingSms(
       );
       break;
     case SmsCategory.configurationChange:
-      ConfigurationStatusSaveHelper().configurationSave(
+      await ConfigurationStatusSaveHelper().configurationSave(
         clean,
         sender,
         controlCubit: controlCubit,
@@ -131,7 +115,7 @@ Future<void> processIncomingSms(
       );
       break;
     case SmsCategory.panelUserData:
-      PanelUserData().panelUserData(
+      await PanelUserData().panelUserData(
         clean,
         sender,
         panelUserCubit: panelUserCubit,

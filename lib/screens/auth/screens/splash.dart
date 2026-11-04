@@ -110,7 +110,7 @@ class _SplashScreenState extends State<SplashScreen>
     try {
       // Start background listener
       final smsService = SmsService();
-      smsService.startListening(
+      await smsService.startListening(
         context.read<SimDetailCubit>(),
         context.read<DeviceStatusCubit>(),
         context.read<ControlCubit>(),
@@ -190,11 +190,12 @@ class _SplashScreenState extends State<SplashScreen>
               if (ctx != null && ctx.mounted) {
                 if (isAlarmLaunch) {
                   ctx.read<AlarmDevicesCubit>().loadSiteSummaries(
-                        forceLoading: true,
-                      );
+                    forceLoading: true,
+                  );
                 } else if (isHealthLaunch) {
                   final sender = savedStatusMap?['sender']?.toString() ?? '';
-                  final siteName = savedStatusMap?['siteName']?.toString() ?? '';
+                  final siteName =
+                      savedStatusMap?['siteName']?.toString() ?? '';
                   AlertNotificationService.pushHealthDetailsForPanel(
                     ctx,
                     sender,

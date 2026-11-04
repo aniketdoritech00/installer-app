@@ -12,7 +12,7 @@ class PasscodeMatchIndicatorWidget extends StatelessWidget {
         ? (dark ? Colors.green.shade400 : Colors.green.shade700)
         : (dark ? Colors.red.shade400 : Colors.red.shade700);
 
-    return Container(
+    return CommonContainer(
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(

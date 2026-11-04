@@ -113,7 +113,7 @@ class _SimSelectionContentState extends State<SimSelectionContent>
       children: [
         Row(
           children: [
-            Container(
+            CommonContainer(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: colors.primary.commonOpacity(0.12),
@@ -183,7 +183,7 @@ class _SimSelectionContentState extends State<SimSelectionContent>
         if (widget.isInitial) ...[
           12.verticalSpace,
           Center(
-            child: Container(
+            child: CommonContainer(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
                 color: colors.surfaceContainerHighest.commonOpacity(0.5),
@@ -297,7 +297,7 @@ class _SimSelectionContentState extends State<SimSelectionContent>
             child: Row(
               children: [
                 // SIM Avatar Badge
-                Container(
+                CommonContainer(
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(
@@ -357,7 +357,7 @@ class _SimSelectionContentState extends State<SimSelectionContent>
                             ),
                           ),
                           8.horizontalSpace,
-                          Container(
+                          CommonContainer(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 7,
                               vertical: 2,
@@ -397,7 +397,7 @@ class _SimSelectionContentState extends State<SimSelectionContent>
                 8.horizontalSpace,
 
                 // Check Indicator
-                Container(
+                CommonContainer(
                   width: 32,
                   height: 32,
                   decoration: BoxDecoration(
@@ -447,7 +447,7 @@ class SimSelectionSheet extends StatelessWidget {
       children: [
         Row(
           children: [
-            Container(
+            CommonContainer(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: colors.primary.commonOpacity(0.12),

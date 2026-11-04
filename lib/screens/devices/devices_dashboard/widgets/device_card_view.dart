@@ -259,7 +259,7 @@ class _DeviceCardViewState extends State<DeviceCardView> {
     required IconData icon,
     required String text,
   }) {
-    return Container(
+    return CommonContainer(
       constraints: const BoxConstraints(maxWidth: 140),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
@@ -299,7 +299,7 @@ class _DeviceCardViewState extends State<DeviceCardView> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
+          CommonContainer(
             width: 4,
             height: 4,
             decoration: BoxDecoration(
@@ -337,7 +337,7 @@ class _DeviceCardViewState extends State<DeviceCardView> {
       borderRadius: BorderRadius.circular(30),
       elevation: 10,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Container(
+      child: CommonContainer(
         width: 34,
         height: 34,
         decoration: BoxDecoration(
@@ -403,7 +403,7 @@ class _DeviceCardViewState extends State<DeviceCardView> {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           5.horizontalSpace,
-          Container(
+          CommonContainer(
             width: 34,
             height: 34,
             decoration: BoxDecoration(

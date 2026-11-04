@@ -743,7 +743,7 @@ class _GlassFabState extends State<GlassFab> with TickerProviderStateMixin {
       duration: const Duration(milliseconds: 320),
       curve: Curves.easeOutCubic,
       alignment: Alignment.centerLeft,
-      child: Container(
+      child: CommonContainer(
         height: m.h,
         padding: EdgeInsetsDirectional.only(
           start: sidePad,
@@ -958,7 +958,7 @@ class _GlassFabState extends State<GlassFab> with TickerProviderStateMixin {
               scale: count > 0 ? 1 : 0,
               duration: const Duration(milliseconds: 350),
               curve: Curves.elasticOut,
-              child: Container(
+              child: CommonContainer(
                 constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
                 padding: const EdgeInsets.symmetric(horizontal: 5),
                 alignment: Alignment.center,
@@ -1109,7 +1109,7 @@ class _GlassFabMenuState extends State<GlassFabMenu>
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
+                        CommonContainer(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,
                             vertical: 7,

@@ -71,9 +71,8 @@ class _DeviceSettingsContentState extends State<DeviceSettingsContent>
 
     final selectedTheme = await showDialog<AppThemeMode>(
       context: context,
-      builder: (ctx) => _ThemeSelectionDialog(
-        currentThemeMode: currentThemeMode,
-      ),
+      builder: (ctx) =>
+          _ThemeSelectionDialog(currentThemeMode: currentThemeMode),
     );
 
     if (selectedTheme != null && context.mounted) {
@@ -167,8 +166,8 @@ class _DeviceSettingsContentState extends State<DeviceSettingsContent>
         final String themeSubtitle = isDark
             ? 'Dark theme active'
             : (themeMode == ThemeMode.light
-                ? 'Light theme active'
-                : 'Using system default theme');
+                  ? 'Light theme active'
+                  : 'Using system default theme');
 
         final IconData themeIcon = themeMode == ThemeMode.system
             ? Icons.brightness_auto_rounded
@@ -177,8 +176,8 @@ class _DeviceSettingsContentState extends State<DeviceSettingsContent>
         final Color themeColor = isDark
             ? Colors.indigo
             : (themeMode == ThemeMode.light
-                ? Colors.amber.shade700
-                : colors.primary);
+                  ? Colors.amber.shade700
+                  : colors.primary);
 
         final String badgeText = themeMode == ThemeMode.system
             ? 'SYSTEM'
@@ -243,58 +242,68 @@ class _QuickStatusBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+    return CommonContainer(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       decoration: BoxDecoration(
         color: colors.primaryContainer.commonOpacity(0.18),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: colors.primary.commonOpacity(0.18), width: 1),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
-          _StatusItem(
-            icon: isBiometricEnabled
-                ? Icons.check_circle_rounded
-                : Icons.shield_outlined,
-            iconColor: isBiometricEnabled
-                ? Colors.green.shade600
-                : colors.onSurfaceVariant,
-            label: isBiometricEnabled ? 'Biometric: On' : 'Biometric: Off',
+          Expanded(
+            child: _StatusItem(
+              icon: isBiometricEnabled
+                  ? Icons.check_circle_rounded
+                  : Icons.shield_outlined,
+              iconColor: isBiometricEnabled
+                  ? Colors.green.shade600
+                  : colors.onSurfaceVariant,
+              label: isBiometricEnabled ? 'Biometric: On' : 'Biometric: Off',
+            ),
           ),
+          5.horizontalSpace,
           _VerticalDivider(color: colors.outlineVariant.commonOpacity(0.5)),
-          BlocBuilder<SimDetailCubit, SimDetailState>(
-            builder: (context, state) {
-              final savedSim = state is SimDetailLoaded ? state.sims : null;
-              final carrierName = savedSim?.carrier ?? 'No SIM';
+          5.horizontalSpace,
+          Expanded(
+            child: BlocBuilder<SimDetailCubit, SimDetailState>(
+              builder: (context, state) {
+                final savedSim = state is SimDetailLoaded ? state.sims : null;
+                final carrierName = savedSim?.carrier ?? 'No SIM';
 
-              return _StatusItem(
-                icon: Icons.cell_tower_rounded,
-                iconColor: savedSim != null
-                    ? colors.primary
-                    : colors.onSurfaceVariant,
-                label: 'SIM: $carrierName',
-              );
-            },
+                return _StatusItem(
+                  icon: Icons.cell_tower_rounded,
+                  iconColor: savedSim != null
+                      ? colors.primary
+                      : colors.onSurfaceVariant,
+                  label: 'SIM: $carrierName',
+                );
+              },
+            ),
           ),
+          5.horizontalSpace,
           _VerticalDivider(color: colors.outlineVariant.commonOpacity(0.5)),
-          BlocBuilder<ThemeCubit, ThemeMode>(
-            builder: (context, themeMode) {
-              final isDark = themeMode == ThemeMode.dark;
-              final themeLabel = themeMode == ThemeMode.system
-                  ? 'System'
-                  : (isDark ? 'Dark' : 'Light');
+          5.horizontalSpace,
+          Expanded(
+            child: BlocBuilder<ThemeCubit, ThemeMode>(
+              builder: (context, themeMode) {
+                final isDark = themeMode == ThemeMode.dark;
+                final themeLabel = themeMode == ThemeMode.system
+                    ? 'System'
+                    : (isDark ? 'Dark' : 'Light');
 
-              return _StatusItem(
-                icon: themeMode == ThemeMode.system
-                    ? Icons.brightness_auto_rounded
-                    : (isDark
-                        ? Icons.dark_mode_rounded
-                        : Icons.light_mode_rounded),
-                iconColor: isDark ? Colors.indigo : Colors.amber.shade700,
-                label: 'Theme: $themeLabel',
-              );
-            },
+                return _StatusItem(
+                  icon: themeMode == ThemeMode.system
+                      ? Icons.brightness_auto_rounded
+                      : (isDark
+                            ? Icons.dark_mode_rounded
+                            : Icons.light_mode_rounded),
+                  iconColor: isDark ? Colors.indigo : Colors.amber.shade700,
+                  label: 'Theme: $themeLabel',
+                );
+              },
+            ),
           ),
         ],
       ),
@@ -319,16 +328,18 @@ class _StatusItem extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
 
     return Row(
-      mainAxisSize: MainAxisSize.min,
+      mainAxisSize: MainAxisSize.max,
       children: [
         Icon(icon, size: 16, color: iconColor),
         5.horizontalSpace,
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: colors.onSurface,
+        Expanded(
+          child: MarqueeTextView(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: colors.onSurface,
+            ),
           ),
         ),
       ],
@@ -344,11 +355,7 @@ class _VerticalDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 16,
-      width: 1,
-      color: color,
-    );
+    return CommonContainer(height: 16, width: 1, color: color);
   }
 }
 
@@ -425,7 +432,7 @@ class _AnimatedSettingsTileState extends State<_AnimatedSettingsTile> {
       scale: _isPressed ? 0.97 : 1.0,
       duration: const Duration(milliseconds: 120),
       curve: Curves.easeInOut,
-      child: Container(
+      child: CommonContainer(
         height: 76,
         decoration: BoxDecoration(
           color: tileBgColor,
@@ -454,7 +461,7 @@ class _AnimatedSettingsTileState extends State<_AnimatedSettingsTile> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
-                  Container(
+                  CommonContainer(
                     width: 46,
                     height: 46,
                     decoration: BoxDecoration(
@@ -467,16 +474,14 @@ class _AnimatedSettingsTileState extends State<_AnimatedSettingsTile> {
                       size: 23,
                     ),
                   ),
-                  14.horizontalSpace,
+                  10.horizontalSpace,
                   Expanded(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        MarqueeTextView(
                           widget.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w700,
                             fontSize: 14.5,
@@ -484,11 +489,8 @@ class _AnimatedSettingsTileState extends State<_AnimatedSettingsTile> {
                             letterSpacing: -0.2,
                           ),
                         ),
-                        3.verticalSpace,
-                        Text(
+                        MarqueeTextView(
                           widget.subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: colors.onSurfaceVariant,
                             fontWeight: FontWeight.w500,
@@ -500,7 +502,7 @@ class _AnimatedSettingsTileState extends State<_AnimatedSettingsTile> {
                   ),
                   if (widget.badgeText != null) ...[
                     8.horizontalSpace,
-                    Container(
+                    CommonContainer(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
                         vertical: 3,
@@ -528,7 +530,7 @@ class _AnimatedSettingsTileState extends State<_AnimatedSettingsTile> {
                   AnimatedSlide(
                     offset: Offset(_isPressed ? 0.15 : 0.0, 0.0),
                     duration: const Duration(milliseconds: 120),
-                    child: Container(
+                    child: CommonContainer(
                       width: 30,
                       height: 30,
                       decoration: BoxDecoration(
@@ -565,22 +567,16 @@ class _ThemeSelectionDialog extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
 
     return AlertDialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       title: Row(
         children: [
-          Container(
+          CommonContainer(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: colors.primary.commonOpacity(0.12),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(
-              Icons.palette_rounded,
-              color: colors.primary,
-              size: 22,
-            ),
+            child: Icon(Icons.palette_rounded, color: colors.primary, size: 22),
           ),
           12.horizontalSpace,
           const Text(
@@ -657,7 +653,7 @@ class _ThemeOptionTile extends StatelessWidget {
       child: InkWell(
         onTap: () => onSelected(value),
         borderRadius: BorderRadius.circular(14),
-        child: Container(
+        child: CommonContainer(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
             color: isSelected
@@ -701,9 +697,7 @@ class _ThemeOptionTile extends StatelessWidget {
                   ],
                 ),
               ),
-              Radio<AppThemeMode>(
-                value: value,
-              ),
+              Radio<AppThemeMode>(value: value),
             ],
           ),
         ),
@@ -762,7 +756,7 @@ class __AnimatedSettingsHeaderIconState
       children: [
         ScaleTransition(
           scale: _pulseAnimation,
-          child: Container(
+          child: CommonContainer(
             width: 84,
             height: 84,
             decoration: BoxDecoration(
@@ -778,7 +772,7 @@ class __AnimatedSettingsHeaderIconState
         ),
         RotationTransition(
           turns: _rotateController,
-          child: Container(
+          child: CommonContainer(
             width: 66,
             height: 66,
             decoration: BoxDecoration(
@@ -790,7 +784,7 @@ class __AnimatedSettingsHeaderIconState
             ),
           ),
         ),
-        Container(
+        CommonContainer(
           width: 60,
           height: 60,
           decoration: BoxDecoration(

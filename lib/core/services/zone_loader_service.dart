@@ -1,3 +1,4 @@
+import 'package:di_cqur/core/preferences/app_preferences.dart';
 import 'package:di_cqur/screens/devices/repositories/devices_repo.dart';
 import 'package:di_cqur/screens/zones/repositories/zone_label_repo.dart';
 import 'package:flutter/material.dart';
@@ -13,56 +14,47 @@ class ZoneLoaderService {
 
       if (site == null) {
         debugPrint("Site not found for: $siteId");
-        final fallbackZones = await ZoneService().getAllZonesBySiteId(siteId);
-        return fallbackZones;
+        return [];
       }
 
       debugPrint("Site found: ${site.siteName}");
 
-      var zoneCount = int.tryParse(site.numberOfZone.toString()) ?? 0;
-      if (zoneCount <= 0) {
-        zoneCount = 8;
-      }
-      debugPrint("Zone Count: $zoneCount");
-
-
       /// Fetch Zones from DB
-      final zonesFromDb = await ZoneService().getAllZonesBySiteId(siteId);
+      final zonesFromDb = await ZoneService().getAllZonesBySiteId(siteId)
+        ..sort((a, b) => (a.zoneIndex ?? 0).compareTo(b.zoneIndex ?? 0));
       debugPrint("Zones from DB: ${zonesFromDb.length}");
 
-      /// Convert DB list to Map for fast lookup
-      final Map<int, ZoneMasterModel> zoneMapFromDb = {
-        for (var z in zonesFromDb)
-          if (z.zoneIndex != null) z.zoneIndex!: z,
-      };
+      final lastSyncTime =
+          await AppPreferences.get('lastZoneSyncTime_$siteId', '') as String;
+      final hasSyncedZones = lastSyncTime.isNotEmpty;
 
-      // Clean up any excess rows in DB if DB has more than zoneCount
-      if (zonesFromDb.any((z) => (z.zoneIndex ?? 0) > zoneCount)) {
-        await ZoneService().deleteZonesBeyondIndex(siteId, zoneCount);
+      if (hasSyncedZones) {
+        return zonesFromDb;
       }
 
-      /// Strictly return exactly zoneCount zones (1..zoneCount)
-      final finalZones = List.generate(zoneCount, (i) {
+      final selectedZoneCount = int.tryParse(site.numberOfZone) ?? 0;
+      if (selectedZoneCount <= 0) {
+        return zonesFromDb;
+      }
+
+      final persistedByIndex = {
+        for (final zone in zonesFromDb)
+          if (zone.zoneIndex != null) zone.zoneIndex!: zone,
+      };
+      final zones = List.generate(selectedZoneCount, (i) {
         final index = i + 1;
-        final dbZone = zoneMapFromDb[index];
-
-        return ZoneMasterModel(
-          id: dbZone?.id,
-          siteId: siteId,
-          zoneIndex: index,
-          zoneName: (dbZone?.zoneLabel?.isNotEmpty ?? false)
-              ? dbZone!.zoneLabel
-              : (dbZone?.zoneName ?? "Zone $index"),
-          zoneLabel: dbZone?.zoneLabel,
-          zoneRfLabel: dbZone?.zoneRfLabel,
-          zoneMessage: dbZone?.zoneMessage,
-          isActive: dbZone?.isActive ?? true,
-          isRfActive: dbZone?.isRfActive ?? true,
-        );
+        return persistedByIndex.remove(index) ??
+            ZoneMasterModel(
+              siteId: siteId,
+              zoneIndex: index,
+              zoneName: 'Zone $index',
+              isActive: true,
+              isRfActive: true,
+            );
       });
-
-      debugPrint("Final Zones Ready: ${finalZones.length}");
-      return finalZones;
+      zones.addAll(persistedByIndex.values);
+      zones.sort((a, b) => (a.zoneIndex ?? 0).compareTo(b.zoneIndex ?? 0));
+      return zones;
     } catch (e, stack) {
       debugPrint("ZoneLoaderService ERROR: $e");
       debugPrint("StackTrace: $stack");

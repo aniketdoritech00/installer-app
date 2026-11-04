@@ -27,6 +27,23 @@ class SimSmsService {
     });
   }
 
+  static Future<List<Map<String, dynamic>>> getPendingIncomingSms() async {
+    final dynamic result = await _channel.invokeMethod('getPendingIncomingSms');
+    if (result is! List) {
+      throw const FormatException('Native SMS inbox response is not a list');
+    }
+    return result
+        .map((item) => Map<String, dynamic>.from(item as Map))
+        .toList();
+  }
+
+  static Future<bool> acknowledgeIncomingSms(int id) async {
+    final result = await _channel.invokeMethod<bool>('acknowledgeIncomingSms', {
+      'id': id,
+    });
+    return result == true;
+  }
+
   /// Fetches active SIMs from native side and returns them as a list of [SimInfoModel].
   static Future<List<SimInfoModel>> getSimList() async {
     try {
@@ -69,7 +86,9 @@ class SimSmsService {
         final sims = await getSimList();
         if (sims.isNotEmpty) {
           resolvedSubId = sims.first.subId;
-          debugPrint('[SimSmsService] Fallback to first active SIM subId: $resolvedSubId');
+          debugPrint(
+            '[SimSmsService] Fallback to first active SIM subId: $resolvedSubId',
+          );
         } else {
           resolvedSubId = -1;
         }
@@ -84,8 +103,13 @@ class SimSmsService {
       _listeners[messageId] = statusListener;
     }
 
-    final cleanPhone = phoneNumber.trim().replaceAll(' ', '').replaceAll('-', '');
-    debugPrint('[SimSmsService] Sending SMS to: $cleanPhone with subId: $resolvedSubId, msg: $message');
+    final cleanPhone = phoneNumber
+        .trim()
+        .replaceAll(' ', '')
+        .replaceAll('-', '');
+    debugPrint(
+      '[SimSmsService] Sending SMS to: $cleanPhone with subId: $resolvedSubId, msg: $message',
+    );
 
     final bool result = await _channel.invokeMethod('sendSms', {
       'phoneNumber': cleanPhone,
@@ -102,11 +126,10 @@ class SimSmsService {
     required int deadlineAt,
   }) async {
     try {
-      final dynamic result = await _channel.invokeMethod('scheduleCommandTimeout', {
-        'commandId': commandId,
-        'panelId': panelId,
-        'deadlineAt': deadlineAt,
-      });
+      final dynamic result = await _channel.invokeMethod(
+        'scheduleCommandTimeout',
+        {'commandId': commandId, 'panelId': panelId, 'deadlineAt': deadlineAt},
+      );
       return result == true;
     } catch (e) {
       debugPrint('[SimSmsService] scheduleCommandTimeout error: $e');
@@ -116,9 +139,10 @@ class SimSmsService {
 
   static Future<bool> cancelCommandTimeout(int panelId) async {
     try {
-      final dynamic result = await _channel.invokeMethod('cancelCommandTimeout', {
-        'panelId': panelId,
-      });
+      final dynamic result = await _channel.invokeMethod(
+        'cancelCommandTimeout',
+        {'panelId': panelId},
+      );
       return result == true;
     } catch (e) {
       debugPrint('[SimSmsService] cancelCommandTimeout error: $e');

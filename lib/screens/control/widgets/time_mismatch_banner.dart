@@ -16,12 +16,14 @@ class TimeMismatchBanner extends StatefulWidget {
 
   /// The target phone number (SIM number) associated with the active panel.
   final String phoneNo;
+  final bool compact;
 
   /// Creates a [TimeMismatchBanner] instance.
   const TimeMismatchBanner({
     super.key,
     required this.mismatchEvent,
     required this.phoneNo,
+    this.compact = false,
   });
 
   @override
@@ -83,6 +85,7 @@ class _TimeMismatchBannerState extends State<TimeMismatchBanner> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final warningColors = colors;
     final dateTimeFormat = DateFormat('dd-MM-yyyy HH:mm:ss');
     final liveDiffSecs = _liveDifferenceSeconds;
     final formattedDiff = _formatDuration(liveDiffSecs);
@@ -95,20 +98,30 @@ class _TimeMismatchBannerState extends State<TimeMismatchBanner> {
       return const SizedBox.shrink();
     }
 
-    return Container(
+    if (widget.compact) {
+      return _buildCompactBanner(
+        context,
+        colors: colors,
+        warningColors: warningColors,
+        dateTimeFormat: dateTimeFormat,
+        formattedDiff: formattedDiff,
+      );
+    }
+
+    return CommonContainer(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: colors.errorContainer.withValues(alpha: 0.28),
+        color: warningColors.primaryContainer,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: colors.error.withValues(alpha: 0.4),
-          width: 1.5,
+          color: warningColors.primary.withValues(alpha: 0.6),
+          width: 1.6,
         ),
         boxShadow: [
           BoxShadow(
-            color: colors.error.withValues(alpha: 0.12),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
+            color: warningColors.primary.withValues(alpha: 0.18),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
@@ -117,15 +130,15 @@ class _TimeMismatchBannerState extends State<TimeMismatchBanner> {
         children: [
           Row(
             children: [
-              Container(
+              CommonContainer(
                 padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
                 decoration: BoxDecoration(
-                  color: colors.error.withValues(alpha: 0.18),
+                  color: warningColors.primary.withValues(alpha: 0.18),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   Icons.warning_rounded,
-                  color: colors.error,
+                  color: warningColors.error,
                   size: 22,
                 ),
               ),
@@ -139,7 +152,7 @@ class _TimeMismatchBannerState extends State<TimeMismatchBanner> {
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 16,
-                        color: colors.error,
+                        color: warningColors.error,
                       ),
                     ),
                     Text(
@@ -148,7 +161,7 @@ class _TimeMismatchBannerState extends State<TimeMismatchBanner> {
                         fontSize: 12,
                         fontWeight: FontWeight.w400,
                         fontStyle: FontStyle.italic,
-                        color: colors.onSurface.withValues(alpha: 0.75),
+                        color: colors.error.withValues(alpha: 0.75),
                       ),
                     ),
                   ],
@@ -157,7 +170,7 @@ class _TimeMismatchBannerState extends State<TimeMismatchBanner> {
             ],
           ),
           16.verticalSpace,
-          Container(
+          CommonContainer(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: colors.surface.withValues(alpha: 0.7),
@@ -173,7 +186,7 @@ class _TimeMismatchBannerState extends State<TimeMismatchBanner> {
                   icon: Icons.access_time_rounded,
                   label: 'Panel Alarm Time',
                   value: dateTimeFormat.format(widget.mismatchEvent.alarmTime),
-                  valueColor: colors.error,
+                  valueColor: warningColors.primary,
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 10),
@@ -215,7 +228,7 @@ class _TimeMismatchBannerState extends State<TimeMismatchBanner> {
                   icon: Icons.timer_off_rounded,
                   label: 'Time Difference',
                   value: formattedDiff,
-                  valueColor: colors.error,
+                  valueColor: warningColors.primary,
                 ),
               ],
             ),
@@ -240,8 +253,8 @@ class _TimeMismatchBannerState extends State<TimeMismatchBanner> {
                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: colors.error,
-                foregroundColor: colors.onError,
+                backgroundColor: warningColors.primary,
+                foregroundColor: warningColors.onPrimary,
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
@@ -255,8 +268,159 @@ class _TimeMismatchBannerState extends State<TimeMismatchBanner> {
     );
   }
 
-  /// Builds a metric row displaying a given [label] with an [icon]
-  /// and its formatted [value].
+  Widget _buildCompactBanner(
+    BuildContext context, {
+    required ColorScheme colors,
+    required ColorScheme warningColors,
+    required DateFormat dateTimeFormat,
+    required String formattedDiff,
+  }) {
+    return CommonContainer(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: warningColors.primaryContainer,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: warningColors.primary.withValues(alpha: 0.6),
+          width: 1.4,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: warningColors.primary.withValues(alpha: 0.12),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              5.horizontalSpace,
+              Icon(Icons.warning_rounded, color: warningColors.error, size: 18),
+              8.horizontalSpace,
+              Expanded(
+                child: Text(
+                  'Panel Time Mismatch',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    color: warningColors.error,
+                  ),
+                ),
+              ),
+              CommonContainer(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.surface.withValues(alpha: 0.7),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: colors.outlineVariant.withValues(alpha: 0.2),
+                  ),
+                ),
+                child: Text(
+                  formattedDiff,
+                  style: TextStyle(
+                    fontSize: 9,
+                    fontWeight: FontWeight.w700,
+                    color: warningColors.error,
+                  ),
+                ),
+              ),
+              5.horizontalSpace,
+            ],
+          ),
+          8.verticalSpace,
+          _buildCompactMetric(
+            colors,
+            label: 'Panel alarm',
+            value: dateTimeFormat.format(widget.mismatchEvent.alarmTime),
+            valueColor: warningColors.primary,
+          ),
+          4.verticalSpace,
+          _buildCompactMetric(
+            colors,
+            label: 'Device time',
+            value: dateTimeFormat.format(widget.mismatchEvent.deviceTime),
+            valueColor: colors.onSurface,
+          ),
+          8.verticalSpace,
+          SizedBox(
+            width: double.infinity,
+            height: 36,
+            child: ElevatedButton.icon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => SyncTimeScreen(
+                      args: ScreenArgs(simNumber: widget.phoneNo),
+                    ),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.sync_rounded, size: 14),
+              label: const Text(
+                'Update Time & Sync Panel',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: warningColors.primary,
+                foregroundColor: warningColors.onPrimary,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCompactMetric(
+    ColorScheme colors, {
+    required String label,
+    required String value,
+    required Color valueColor,
+  }) {
+    return CommonContainer(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: colors.surface.withValues(alpha: 0.7),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.2)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 10,
+                color: colors.onSurface.withValues(alpha: 0.7),
+              ),
+            ),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              color: valueColor,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildMetricRow(
     BuildContext context, {
     required IconData icon,

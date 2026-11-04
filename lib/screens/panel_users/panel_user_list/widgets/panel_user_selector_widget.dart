@@ -35,7 +35,7 @@ class PanelUserSelectorWidget extends StatelessWidget {
                 activeCommand.command.toUpperCase().startsWith('TESTUSP'));
         final bool isFetchLoading = isCommandActive && isFetchCommand;
 
-        return Container(
+        return CommonContainer(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             color: colors.surface,
@@ -78,7 +78,7 @@ class PanelUserSelectorWidget extends StatelessWidget {
                 children: [
                   Expanded(
                     flex: 5,
-                    child: Container(
+                    child: CommonContainer(
                       height: 48,
                       decoration: BoxDecoration(
                         color: colors.surfaceContainerHighest.commonOpacity(
@@ -98,7 +98,7 @@ class PanelUserSelectorWidget extends StatelessWidget {
                           isExpanded: true,
                           icon: const Icon(Icons.keyboard_arrow_down_rounded),
                           borderRadius: BorderRadius.circular(16),
-                          items: List.generate(47, (index) {
+                          items: List.generate(46, (index) {
                             final padded = index.toString().padLeft(2, '0');
                             return DropdownMenuItem(
                               value: index,

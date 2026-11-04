@@ -143,13 +143,13 @@ class _DisabledDevicesState extends State<DisabledDevices> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
+            CommonContainer(
               padding: const EdgeInsets.all(28),
               decoration: BoxDecoration(
                 color: iconColor.commonOpacity(0.08),
                 shape: BoxShape.circle,
               ),
-              child: Container(
+              child: CommonContainer(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   color: iconColor.commonOpacity(0.15),
@@ -216,7 +216,7 @@ class _DisabledDeviceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
 
-    return Container(
+    return CommonContainer(
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(20),
@@ -252,7 +252,7 @@ class _DisabledDeviceCard extends StatelessWidget {
             padding: const EdgeInsets.all(16.0),
             child: Row(
               children: [
-                Container(
+                CommonContainer(
                   width: 56,
                   height: 56,
                   decoration: BoxDecoration(
@@ -289,7 +289,7 @@ class _DisabledDeviceCard extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          Container(
+                          CommonContainer(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 8,
                               vertical: 4,
@@ -301,7 +301,7 @@ class _DisabledDeviceCard extends StatelessWidget {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Container(
+                                CommonContainer(
                                   width: 6,
                                   height: 6,
                                   decoration: const BoxDecoration(
@@ -367,7 +367,7 @@ class _DisabledDeviceCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
-        child: Container(
+        child: CommonContainer(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: color.commonOpacity(0.12),

@@ -179,8 +179,6 @@ class PanelCommandService {
     );
   }
 
-  // ─── Internal ─────────────────────────────────────────────────────────────
-
   Future<PendingCommand?> _enqueue(
     String phoneNo,
     String rawCommand,

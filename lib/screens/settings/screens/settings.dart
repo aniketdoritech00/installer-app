@@ -185,7 +185,7 @@ class _SettingsState extends State<Settings> {
       }
     }
 
-    return Container(
+    return CommonContainer(
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(16),
@@ -456,7 +456,7 @@ class _CustomTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
-            Container(
+            CommonContainer(
               width: 40,
               height: 40,
               decoration: BoxDecoration(
@@ -516,7 +516,7 @@ class _TileShimmer extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
-            Container(
+            CommonContainer(
               width: 40,
               height: 40,
               decoration: BoxDecoration(
@@ -529,9 +529,9 @@ class _TileShimmer extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(height: 14, width: 140, color: Colors.white),
+                  CommonContainer(height: 14, width: 140, color: Colors.white),
                   const SizedBox(height: 8),
-                  Container(height: 12, width: 100, color: Colors.white),
+                  CommonContainer(height: 12, width: 100, color: Colors.white),
                 ],
               ),
             ),

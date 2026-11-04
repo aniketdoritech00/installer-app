@@ -27,7 +27,7 @@ class TimeMetricsCard extends StatelessWidget {
           child: Opacity(opacity: value, child: child),
         );
       },
-      child: Container(
+      child: CommonContainer(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           color: colors.surfaceContainerLow,
@@ -126,7 +126,7 @@ class TimeMetricsCard extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return Row(
       children: [
-        Container(
+        CommonContainer(
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
             color: colors.primary.withValues(alpha: 0.08),
@@ -136,7 +136,7 @@ class TimeMetricsCard extends StatelessWidget {
         ),
         5.horizontalSpace,
         Expanded(
-          child: Container(
+          child: CommonContainer(
             padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 10),
             decoration: BoxDecoration(
               color: colors.primary.withValues(alpha: 0.08),

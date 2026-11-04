@@ -140,7 +140,7 @@ class _ToggleViewState extends State<ToggleView> {
             final bool isHoldActive = activeAction != null;
             final bool isBusy = isCommandActive || isHoldActive;
 
-            return Container(
+            return CommonContainer(
               decoration: BoxDecoration(
                 color: widget.colors.surface,
                 borderRadius: BorderRadius.circular(18),
@@ -289,7 +289,7 @@ class _ToggleViewState extends State<ToggleView> {
     required bool isLoading,
     int remainingSeconds = 0,
   }) {
-    return Container(
+    return CommonContainer(
       width: 40,
       height: 40,
       decoration: BoxDecoration(

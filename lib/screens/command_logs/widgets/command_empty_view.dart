@@ -20,13 +20,13 @@ class CommandEmptyView extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
+            CommonContainer(
               padding: const EdgeInsets.all(28),
               decoration: BoxDecoration(
                 color: colors.primary.commonOpacity(0.08),
                 shape: BoxShape.circle,
               ),
-              child: Container(
+              child: CommonContainer(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   color: colors.primary.commonOpacity(0.15),

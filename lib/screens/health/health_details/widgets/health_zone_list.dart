@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:di_cqur/core/widgets/common_container.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:di_cqur/core/constants/app_singleton.dart';
 import 'package:di_cqur/data/models/device_status_model.dart';
@@ -50,7 +51,7 @@ class HealthZoneList extends StatelessWidget {
             );
           }
 
-          return Container(
+          return CommonContainer(
             decoration: BoxDecoration(
               color: scheme.surface,
               borderRadius: BorderRadius.circular(20),

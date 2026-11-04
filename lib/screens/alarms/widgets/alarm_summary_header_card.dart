@@ -11,7 +11,7 @@ class AlarmSummaryHeaderCard extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final hasActiveAlarms = state.totalActiveAlarms > 0;
 
-    return Container(
+    return CommonContainer(
       padding: const EdgeInsets.all(16),
       margin: EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
@@ -28,7 +28,7 @@ class AlarmSummaryHeaderCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
+          CommonContainer(
             width: 48,
             height: 48,
             decoration: BoxDecoration(
@@ -76,7 +76,7 @@ class AlarmSummaryHeaderCard extends StatelessWidget {
             ),
           ),
           10.horizontalSpace,
-          Container(
+          CommonContainer(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
               color: hasActiveAlarms ? colors.error : Colors.green,

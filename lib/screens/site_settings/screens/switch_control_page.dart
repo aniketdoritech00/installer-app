@@ -319,7 +319,7 @@ class _AutoSwitchControlPageState extends State<AutoSwitchControlPage> {
 
     return GestureDetector(
       onTap: () => onChanged(!value),
-      child: Container(
+      child: CommonContainer(
         width: 40,
         height: 40,
         decoration: BoxDecoration(
@@ -377,7 +377,7 @@ class _AutoSwitchControlPageState extends State<AutoSwitchControlPage> {
                   padding: const EdgeInsets.all(20),
                   child: Row(
                     children: [
-                      Container(
+                      CommonContainer(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
@@ -446,7 +446,7 @@ class _AutoSwitchControlPageState extends State<AutoSwitchControlPage> {
                     borderRadius: BorderRadius.circular(20),
                     side: BorderSide(color: Colors.grey.shade200, width: 1),
                   ),
-                  child: Container(
+                  child: CommonContainer(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
@@ -546,7 +546,7 @@ class _AutoSwitchControlPageState extends State<AutoSwitchControlPage> {
                             ),
                           ),
                           const SizedBox(height: 16),
-                          Container(
+                          CommonContainer(
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
                               color: colorScheme.surfaceContainerHighest,
@@ -691,7 +691,7 @@ class _AutoSwitchControlPageState extends State<AutoSwitchControlPage> {
                             ),
                           ),
                           const SizedBox(width: 12),
-                          Container(
+                          CommonContainer(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 12,
                               vertical: 4,
@@ -726,7 +726,7 @@ class _AutoSwitchControlPageState extends State<AutoSwitchControlPage> {
                     borderRadius: BorderRadius.circular(20),
                     side: BorderSide(color: Colors.grey.shade200, width: 1),
                   ),
-                  child: Container(
+                  child: CommonContainer(
                     width: double.infinity,
                     padding: const EdgeInsets.all(40),
                     decoration: BoxDecoration(
@@ -742,7 +742,7 @@ class _AutoSwitchControlPageState extends State<AutoSwitchControlPage> {
                     ),
                     child: Column(
                       children: [
-                        Container(
+                        CommonContainer(
                           padding: const EdgeInsets.all(24),
                           decoration: BoxDecoration(
                             color: Colors.grey.shade100,
@@ -822,7 +822,7 @@ class _AutoSwitchControlPageState extends State<AutoSwitchControlPage> {
   }) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
+      child: CommonContainer(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
@@ -844,7 +844,7 @@ class _AutoSwitchControlPageState extends State<AutoSwitchControlPage> {
           children: [
             Row(
               children: [
-                Container(
+                CommonContainer(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
                     color: iconColor.commonOpacity(0.1),
@@ -905,7 +905,7 @@ class _AutoSwitchControlPageState extends State<AutoSwitchControlPage> {
       margin: const EdgeInsets.only(bottom: 12),
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Container(
+      child: CommonContainer(
         decoration: BoxDecoration(
           color: schedule['isActive']
               ? colorScheme.surface
@@ -969,7 +969,7 @@ class _AutoSwitchControlPageState extends State<AutoSwitchControlPage> {
               const SizedBox(height: 12),
               Row(
                 children: [
-                  Container(
+                  CommonContainer(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 6,
@@ -1003,7 +1003,7 @@ class _AutoSwitchControlPageState extends State<AutoSwitchControlPage> {
                     color: Colors.grey.shade400,
                   ),
                   const SizedBox(width: 8),
-                  Container(
+                  CommonContainer(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 6,
@@ -1038,7 +1038,7 @@ class _AutoSwitchControlPageState extends State<AutoSwitchControlPage> {
                 spacing: 8,
                 runSpacing: 8,
                 children: (schedule['days'] as List<String>).map((day) {
-                  return Container(
+                  return CommonContainer(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
                       vertical: 4,

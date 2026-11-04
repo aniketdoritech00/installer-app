@@ -27,7 +27,7 @@ class PenalUserAddButton extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Container(
+              CommonContainer(
                 height: 30,
                 width: 30,
                 decoration: BoxDecoration(

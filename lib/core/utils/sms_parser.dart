@@ -1,4 +1,4 @@
-﻿import 'package:di_cqur/data/models/device_status_model.dart';
+import 'package:di_cqur/data/models/device_status_model.dart';
 
 class SmsParser {
   SmsParser._();
@@ -7,26 +7,31 @@ class SmsParser {
   ///
   /// Supports multi-line key:value format produced by the alarm panel:
   ///   Mains Power: Yes / Battery: Charging / Signal: Strong / Silence: Off / Hooter: Normal / Wired Zone: \n NNNN ...
-  static DeviceStatus parseSmsResponse(int userId, String phoneNo, String body) {
+  static DeviceStatus parseSmsResponse(
+    int userId,
+    String phoneNo,
+    String body,
+  ) {
     final upperBody = body.toUpperCase().trim();
 
-    // Special System Reset Handler: System Reset sets panel status to Normal & Healthy
+    // Reset messages update Hooter only; other health values remain unchanged.
     if (upperBody.contains('SYSTEM RESET')) {
       return DeviceStatus(
         userId: userId,
         phoneNo: phoneNo,
-        mainsPower: 'YES',
+        mainsPower: '',
         solarPower: '',
         battery: '',
         signal: '',
-        systemStatus: 'Normal',
+        systemStatus: '',
         silenceStatus: '',
-        hooterStatus: '',
-        fireSystem: 'Normal',
-        wiredZone: 'NNNN',
-        rfZone: 'NNNNNNNN',
-        wiredStatus: 'Normal',
-        rfStatus: 'Normal',
+        hooterStatus: 'Normal',
+        hooterStatusReportedAt: DateTime.now().toIso8601String(),
+        fireSystem: '',
+        wiredZone: '',
+        rfZone: '',
+        wiredStatus: '',
+        rfStatus: '',
         wiredAlarm: '',
         rfAlarm: '',
         extAlarm: '',
@@ -53,6 +58,11 @@ class SmsParser {
       'rf alarm': '',
       'ext alarm': '',
     };
+
+    final hooterMatch = RegExp(
+      r'\b(?:OPEN)?HOOTER\s*:?\s*(?:->\s*)?(OPEN|CLOSE|CLOSED|NORMAL|ON|OFF)\b',
+      caseSensitive: false,
+    ).firstMatch(body);
 
     for (int i = 0; i < lines.length; i++) {
       var line = lines[i].trim();
@@ -118,6 +128,10 @@ class SmsParser {
       }
     }
 
+    if (hooterMatch != null) {
+      data['hooter'] = hooterMatch.group(1)!;
+    }
+
     var systemVal = data['system'] ?? '';
     var wiredS = data['wired status'] ?? '';
     var rfS = data['rf status'] ?? '';
@@ -127,12 +141,14 @@ class SmsParser {
       for (var p in systemVal.split(',')) {
         final up = p.trim().toUpperCase();
         if (up.contains('WIRED')) {
-          wiredS = p.trim()
+          wiredS = p
+              .trim()
               .replaceFirst(RegExp(r'WIRED', caseSensitive: false), '')
               .replaceFirst(':', '')
               .trim();
         } else if (up.contains('RF')) {
-          rfS = p.trim()
+          rfS = p
+              .trim()
               .replaceFirst(RegExp(r'RF', caseSensitive: false), '')
               .replaceFirst(':', '')
               .trim();

@@ -12,6 +12,7 @@ import 'package:di_cqur/domain/repositories/command_repository.dart';
 import 'package:di_cqur/domain/use_cases/command/cancel_panel_commands_use_case.dart';
 import 'package:di_cqur/domain/use_cases/command/enqueue_command_use_case.dart';
 import 'package:di_cqur/domain/use_cases/command/watch_command_use_case.dart';
+import 'package:di_cqur/domain/use_cases/user/verify_passcode_use_case.dart';
 import 'package:di_cqur/screens/command_execution/cubits/command_cubit.dart';
 import 'package:di_cqur/data/data_sources/local/alarm_local_datasource.dart';
 import 'package:di_cqur/data/data_sources/local/control_local_datasource.dart';
@@ -39,22 +40,21 @@ import 'package:di_cqur/domain/repositories/user_repository.dart'
 import 'package:di_cqur/domain/repositories/zone_repository.dart';
 import 'package:di_cqur/domain/use_cases/alarm/acknowledge_alarm_use_case.dart';
 import 'package:di_cqur/domain/use_cases/alarm/get_alarms_use_case.dart';
-import 'package:di_cqur/domain/use_cases/control/get_device_status_usecase.dart';
-import 'package:di_cqur/domain/use_cases/control/send_arm_command_usecase.dart';
-import 'package:di_cqur/domain/use_cases/control/send_disarm_command_usecase.dart';
-import 'package:di_cqur/domain/use_cases/panel_user/get_panel_users_usecase.dart';
-import 'package:di_cqur/domain/use_cases/panel_user/save_panel_user_usecase.dart';
-import 'package:di_cqur/domain/use_cases/settings/get_audit_logs_usecase.dart';
-import 'package:di_cqur/domain/use_cases/settings/get_command_logs_usecase.dart';
-import 'package:di_cqur/domain/use_cases/settings/get_sim_details_usecase.dart';
-import 'package:di_cqur/domain/use_cases/settings/manage_app_settings_usecase.dart';
-import 'package:di_cqur/domain/use_cases/site/add_site_usecase.dart';
+import 'package:di_cqur/domain/use_cases/control/get_device_status_use_case.dart';
+import 'package:di_cqur/domain/use_cases/control/send_arm_command_use_case.dart';
+import 'package:di_cqur/domain/use_cases/control/send_disarm_command_use_case.dart';
+import 'package:di_cqur/domain/use_cases/panel_user/get_panel_users_use_case.dart';
+import 'package:di_cqur/domain/use_cases/panel_user/save_panel_user_use_case.dart';
+import 'package:di_cqur/domain/use_cases/settings/get_audit_logs_use_case.dart';
+import 'package:di_cqur/domain/use_cases/settings/get_command_logs_use_case.dart';
+import 'package:di_cqur/domain/use_cases/settings/get_sim_details_use_case.dart';
+import 'package:di_cqur/domain/use_cases/settings/manage_app_settings_use_case.dart';
+import 'package:di_cqur/domain/use_cases/site/add_site_use_case.dart';
 // Use Cases
-import 'package:di_cqur/domain/use_cases/site/get_sites_usecase.dart';
-import 'package:di_cqur/domain/use_cases/site/toggle_device_status_usecase.dart';
-import 'package:di_cqur/domain/use_cases/user/get_user_usecase.dart';
-import 'package:di_cqur/domain/use_cases/user/save_user_usecase.dart';
-import 'package:di_cqur/domain/use_cases/user/verify_passcode_usecase.dart';
+import 'package:di_cqur/domain/use_cases/site/get_sites_use_case.dart';
+import 'package:di_cqur/domain/use_cases/site/toggle_device_status_use_case.dart';
+import 'package:di_cqur/domain/use_cases/user/get_user_use_case.dart';
+import 'package:di_cqur/domain/use_cases/user/save_user_use_case.dart';
 import 'package:di_cqur/domain/use_cases/zone/get_zones_use_case.dart';
 import 'package:di_cqur/domain/use_cases/zone/update_zone_use_case.dart';
 import 'package:di_cqur/screens/alarms/cubits/alarm_cubit.dart';
@@ -294,7 +294,9 @@ Future<void> initDependencies() async {
   );
 
   // Command Engine Data Source, Repo, UseCases & Dispatcher
-  sl.registerLazySingleton<CommandLocalDataSource>(() => CommandLocalDataSource());
+  sl.registerLazySingleton<CommandLocalDataSource>(
+    () => CommandLocalDataSource(),
+  );
   sl.registerLazySingleton<ICommandRepository>(
     () => CommandRepositoryImpl(sl<CommandLocalDataSource>()),
   );

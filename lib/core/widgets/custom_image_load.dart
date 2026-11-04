@@ -73,7 +73,7 @@ class CustomImageLoadWidget extends StatelessWidget {
   /// Placeholder widget: shows a custom asset image if [placeholder] is
   /// given, otherwise falls back to a plain icon — no external asset
   /// or color dependency required.
-  Widget _buildPlaceholder() => Container(
+  Widget _buildPlaceholder() => CommonContainer(
     height: height,
     width: width,
     decoration: BoxDecoration(
@@ -171,7 +171,7 @@ class CustomImageLoadWidget extends StatelessWidget {
     return InkWell(
       onTap: () => isFullView ? _handleTap(context) : null,
       borderRadius: BorderRadius.circular(borderRadius ?? 0),
-      child: Container(
+      child: CommonContainer(
         height: height,
         width: width,
         decoration: BoxDecoration(

@@ -19,10 +19,10 @@ class AddDeviceLoadingOverlay extends StatelessWidget {
       child: AbsorbPointer(
         child: BackdropFilter(
           filter: ui.ImageFilter.blur(sigmaX: 5, sigmaY: 5),
-          child: Container(
+          child: CommonContainer(
             color: Colors.black.withValues(alpha: 0.35),
             alignment: Alignment.center,
-            child: Container(
+            child: CommonContainer(
               padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
               decoration: BoxDecoration(
                 color: scheme.surface,

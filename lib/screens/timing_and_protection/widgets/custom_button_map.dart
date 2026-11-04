@@ -68,7 +68,7 @@ class _CustomButtonMapState extends State<CustomButtonMap>
       onTapCancel: () => _controller.reverse(),
       child: ScaleTransition(
         scale: _scaleAnimation,
-        child: Container(
+        child: CommonContainer(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             gradient: LinearGradient(

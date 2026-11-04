@@ -28,7 +28,7 @@ class PasscodeDots extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: List.generate(_passcodeLength, (index) {
             final isFilled = index < enteredPasscode.length;
-            return Container(
+            return CommonContainer(
               margin: const EdgeInsets.symmetric(horizontal: 8),
               width: 24,
               height: 24,
@@ -85,7 +85,7 @@ class PasscodeDots extends StatelessWidget {
           child: InkWell(
             borderRadius: BorderRadius.circular(20),
             onTap: isLocked ? null : onToggleObscure,
-            child: Container(
+            child: CommonContainer(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),

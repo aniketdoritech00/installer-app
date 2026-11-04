@@ -1,4 +1,5 @@
 import 'package:di_cqur/core/utils/extensions.dart';
+import 'package:di_cqur/core/widgets/common_container.dart';
 import 'package:flutter/material.dart';
 
 class CustomBottomSheet extends StatelessWidget {
@@ -65,7 +66,7 @@ class CustomBottomSheet extends StatelessWidget {
               children: [
                 // Drag Handle
                 if (showDragHandle)
-                  Container(
+                  CommonContainer(
                     width: 42,
                     height: 5,
                     decoration: BoxDecoration(
@@ -96,7 +97,7 @@ class CustomBottomSheet extends StatelessWidget {
                           }
                         },
                         borderRadius: BorderRadius.circular(20),
-                        child: Container(
+                        child: CommonContainer(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
                             color: Colors.black.commonOpacity(0.38),
@@ -120,7 +121,7 @@ class CustomBottomSheet extends StatelessWidget {
           ),
 
         // Main Sheet Content Container
-        Container(
+        CommonContainer(
           decoration: BoxDecoration(
             color: backgroundColor ?? colors.surface,
             borderRadius: borderRadius ??

@@ -25,21 +25,22 @@ class SmsReceiver : BroadcastReceiver() {
             val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
             wakeLock = pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "DiCqur:SmsReceiverWakeLock")
             wakeLock?.acquire(15000)
-        } catch (_: Exception) {
-            Log.e(TAG, "Failed to acquire WakeLock")
+        } catch (error: Exception) {
+            Log.e(TAG, "Failed to acquire WakeLock", error)
         }
 
         executor.execute {
             try {
                 processIntent(context, intent)
-            } catch (_: Exception) {
-                Log.e(TAG, "Exception during SMS processing")
+            } catch (error: Exception) {
+                Log.e(TAG, "Exception during SMS processing", error)
             } finally {
                 try {
                     wakeLock?.let {
                         if (it.isHeld) it.release()
                     }
-                } catch (_: Exception) {
+                } catch (error: Exception) {
+                    Log.e(TAG, "Failed to release WakeLock", error)
                 }
                 pendingResult.finish()
             }
@@ -49,8 +50,8 @@ class SmsReceiver : BroadcastReceiver() {
     private fun processIntent(context: Context, intent: Intent) {
         val messages = try {
             Telephony.Sms.Intents.getMessagesFromIntent(intent)
-        } catch (_: Exception) {
-            Log.e(TAG, "Failed to extract messages from intent")
+        } catch (error: Exception) {
+            Log.e(TAG, "Failed to extract messages from intent", error)
             null
         }
 

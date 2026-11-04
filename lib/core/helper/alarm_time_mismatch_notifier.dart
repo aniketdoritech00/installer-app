@@ -62,7 +62,9 @@ class AlarmTimeMismatchNotifier {
         _latestMismatches[norm] = event;
         return event;
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint("Failed to retrieve latest alarm time mismatch for phone: $e");
+    }
 
     return null;
   }

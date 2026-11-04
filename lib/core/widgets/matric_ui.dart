@@ -10,7 +10,7 @@ Widget metric({
   final cs = Theme.of(context).colorScheme;
   final displayValue = value.trim().isEmpty ? "-" : value;
 
-  return Container(
+  return CommonContainer(
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: cs.surfaceContainerHighest,
@@ -21,7 +21,7 @@ Widget metric({
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisAlignment: MainAxisAlignment.start,
       children: [
-        Container(
+        CommonContainer(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
             color: color.commonOpacity(0.15),

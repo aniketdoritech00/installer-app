@@ -50,7 +50,7 @@ class LastSyncCard extends StatelessWidget {
           child: Opacity(opacity: value, child: child),
         );
       },
-      child: Container(
+      child: CommonContainer(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           color: colors.surfaceContainerLow,
@@ -168,7 +168,7 @@ class _DetailItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
 
-    return Container(
+    return CommonContainer(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: colors.surface,

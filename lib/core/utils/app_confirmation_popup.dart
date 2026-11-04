@@ -112,13 +112,13 @@ class _ConfirmationDialogState extends State<_ConfirmationDialog> {
         // Block hardware Back button if barrierDismissible is false
       },
       child: Center(
-        child: Container(
+        child: CommonContainer(
           margin: const EdgeInsets.symmetric(horizontal: 40),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(28),
             child: BackdropFilter(
               filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-              child: Container(
+              child: CommonContainer(
                 constraints: const BoxConstraints(maxWidth: 380),
                 padding: const EdgeInsets.fromLTRB(24, 24, 20, 16),
                 decoration: BoxDecoration(
@@ -143,7 +143,7 @@ class _ConfirmationDialogState extends State<_ConfirmationDialog> {
                       if (widget.icon != null) ...[
                         Align(
                           alignment: Alignment.center,
-                          child: Container(
+                          child: CommonContainer(
                             width: 60,
                             height: 60,
                             decoration: BoxDecoration(
@@ -230,7 +230,7 @@ class _CompactButton extends StatelessWidget {
     return InkWell(
       onTap: onPressed,
       borderRadius: BorderRadius.circular(20),
-      child: Container(
+      child: CommonContainer(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
         decoration: BoxDecoration(
           color: isPrimary ? color.commonOpacity(0.12) : Colors.transparent,
@@ -277,7 +277,7 @@ Future<List<ZoneSetting>?> showZoneSettingBottomSheet({
     builder: (context) {
       final colors = Theme.of(context).colorScheme;
 
-      return Container(
+      return CommonContainer(
         constraints: BoxConstraints(
           maxHeight: MediaQuery.sizeOf(context).height * 0.85,
         ),
@@ -291,7 +291,7 @@ Future<List<ZoneSetting>?> showZoneSettingBottomSheet({
             return Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
+                CommonContainer(
                   width: 40,
                   height: 5,
                   margin: const EdgeInsets.only(bottom: 18),
@@ -380,7 +380,7 @@ Future<List<ZoneSetting>?> showZoneSettingBottomSheet({
                             horizontal: 4,
                             vertical: 3,
                           ),
-                          leading: Container(
+                          leading: CommonContainer(
                             width: 42,
                             height: 42,
                             alignment: Alignment.center,

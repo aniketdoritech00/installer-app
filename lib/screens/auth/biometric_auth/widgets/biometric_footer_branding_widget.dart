@@ -11,7 +11,7 @@ class BiometricFooterBrandingWidget extends StatelessWidget {
 
     return Column(
       children: [
-        Container(
+        CommonContainer(
           padding: const EdgeInsets.symmetric(
             horizontal: 20,
             vertical: 10,
@@ -35,7 +35,7 @@ class BiometricFooterBrandingWidget extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
+              CommonContainer(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
                   color: colorScheme.primary.commonOpacity(0.12),

@@ -389,13 +389,13 @@ class _AnimatedSnackBarContentState extends State<_AnimatedSnackBarContent>
       position: _containerSlide,
       child: ScaleTransition(
         scale: _containerScale,
-        child: Container(
+        child: CommonContainer(
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(20)),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(20),
             child: BackdropFilter(
               filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-              child: Container(
+              child: CommonContainer(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 14,
@@ -463,7 +463,7 @@ class _SnackBarIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return CommonContainer(
       width: 42,
       height: 42,
       decoration: BoxDecoration(
@@ -539,7 +539,7 @@ class _SnackBarAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return CommonContainer(
       decoration: BoxDecoration(
         color: color.commonOpacity(0.1),
         borderRadius: BorderRadius.circular(20),

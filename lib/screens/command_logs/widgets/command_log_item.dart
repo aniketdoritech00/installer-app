@@ -140,7 +140,7 @@ class _LogTileState extends State<LogTile> {
     final shortTime = _formatShortDate(widget.log.sentAt);
     final fullTime = _formatFullDate(widget.log.sentAt);
 
-    return Container(
+    return CommonContainer(
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(18),
@@ -182,7 +182,7 @@ class _LogTileState extends State<LogTile> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Container(
+                    CommonContainer(
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
@@ -240,7 +240,7 @@ class _LogTileState extends State<LogTile> {
                       ),
                     ),
                     8.horizontalSpace,
-                    Container(
+                    CommonContainer(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
                         vertical: 4,
@@ -256,7 +256,7 @@ class _LogTileState extends State<LogTile> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Container(
+                          CommonContainer(
                             width: 6,
                             height: 6,
                             decoration: BoxDecoration(
@@ -291,7 +291,7 @@ class _LogTileState extends State<LogTile> {
                 ),
 
                 12.verticalSpace,
-                Container(
+                CommonContainer(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,

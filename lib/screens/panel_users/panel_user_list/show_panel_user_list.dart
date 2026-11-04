@@ -158,6 +158,8 @@ class _ShowPanelUserListViewState extends State<_ShowPanelUserListView>
 
     if (confirmed != true || !mounted) return;
 
+    await cubit.beginUserFetch(widget.simNumber);
+
     final targetSiteId = widget.args.siteId ?? widget.args.site?.id;
 
     if (fetchAll) {
@@ -168,7 +170,7 @@ class _ShowPanelUserListViewState extends State<_ShowPanelUserListView>
     } else {
       cubit.sendTestUSPForCode(
         simNumber: widget.simNumber,
-        code: panelId.toString(),
+        code: displayId,
         panelId: targetSiteId,
       );
     }
@@ -301,7 +303,7 @@ class _ShowPanelUserListViewState extends State<_ShowPanelUserListView>
                             );
                           },
                           child: updatedCount > 0
-                              ? Container(
+                              ? CommonContainer(
                                   key: ValueKey<int>(updatedCount),
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 10,
@@ -321,7 +323,7 @@ class _ShowPanelUserListViewState extends State<_ShowPanelUserListView>
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Container(
+                                      CommonContainer(
                                         width: 6,
                                         height: 6,
                                         decoration: const BoxDecoration(
@@ -418,7 +420,7 @@ class _PinnedHeaderDelegate extends SliverPersistentHeaderDelegate {
     double shrinkOffset,
     bool overlapsContent,
   ) {
-    return Container(
+    return CommonContainer(
       height: height,
       color: backgroundColor,
       alignment: Alignment.centerLeft,

@@ -12,8 +12,8 @@ object DatabaseFactory {
     private const val TAG = "DatabaseFactory"
 
     fun getDatabase(context: Context, readOnly: Boolean = false): SQLiteDatabase? {
+        val dbPath = context.getDatabasePath(NativeConstants.DB_NAME).path
         return try {
-            val dbPath = context.getDatabasePath(NativeConstants.DB_NAME).path
             val dbFile = File(dbPath)
             if (dbFile.parentFile?.exists() == false && readOnly.not()) {
                 dbFile.parentFile?.mkdirs()
@@ -30,8 +30,8 @@ object DatabaseFactory {
                 Log.w(TAG, "Failed to configure WAL/PRAGMA busy_timeout")
             }
             db
-        } catch (_: Exception) {
-            Log.e(TAG, "Failed to open SQLite database")
+        } catch (error: Exception) {
+            Log.e(TAG, "Failed to open SQLite database at $dbPath", error)
             null
         }
     }

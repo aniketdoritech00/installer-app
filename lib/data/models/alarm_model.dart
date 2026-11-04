@@ -48,7 +48,7 @@ class DigitalAlertModel {
     const alertType = 'DIGITALS ALERT';
     DateTime dateTime = DateTime.now();
 
-    // 2. Extract Date & Time
+    // 2. Extract Date & Time and select the actual alarm event line.
     String? eventLine;
     final dateRegex = RegExp(r'(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})');
     final timeRegex = RegExp(r'(\d{1,2}):(\d{2})(?::(\d{2}))?');
@@ -87,9 +87,8 @@ class DigitalAlertModel {
         } catch (_) {}
       }
 
-      if (line.contains('->') || line.contains(':')) {
-        eventLine = line;
-      } else if (eventLine == null && line.isNotEmpty) {
+      if (eventLine == null &&
+          RegExp(r'\bALARM\b', caseSensitive: false).hasMatch(line)) {
         eventLine = line;
       }
     }
@@ -101,12 +100,46 @@ class DigitalAlertModel {
     String message = '';
 
     if (eventLine.isNotEmpty) {
-      if (eventLine.contains('->')) {
+      final externalTelemetry = RegExp(
+        r'\bEXT\.?\s*ZONE\s*:?\s*(\d+)\s*/\s*(\d+)',
+        caseSensitive: false,
+      ).firstMatch(eventLine);
+      if (externalTelemetry != null) {
+        operator = 'Zone ${int.parse(externalTelemetry.group(1)!)}';
+        eventType = 'ALARM';
+        message =
+            'External Zone ${int.parse(externalTelemetry.group(2)!)} alarm';
+      } else if (eventLine.contains('->')) {
         final arrowIndex = eventLine.indexOf('->');
         final beforeArrow = eventLine.substring(0, arrowIndex).trim();
         final afterArrow = eventLine.substring(arrowIndex + 2).trim();
 
-        if (beforeArrow.contains(':')) {
+        final externalPair = RegExp(
+          r'^EXT\s+(\d+)\s*/\s*(\d+)$',
+          caseSensitive: false,
+        ).firstMatch(beforeArrow.substring(0, !beforeArrow.contains(':')
+            ? beforeArrow.length
+            : beforeArrow.indexOf(':')).trim());
+        final externalZone = RegExp(
+          r'^EXTZONE\s*(\d+)$',
+          caseSensitive: false,
+        ).firstMatch(beforeArrow.substring(0, !beforeArrow.contains(':')
+            ? beforeArrow.length
+            : beforeArrow.indexOf(':')).trim());
+        if (externalPair != null) {
+          operator = 'Zone ${int.parse(externalPair.group(1)!)}';
+          eventType = beforeArrow.contains(':')
+              ? beforeArrow.substring(beforeArrow.indexOf(':') + 1).trim()
+              : 'ALARM';
+          message =
+              'External Zone ${int.parse(externalPair.group(2)!)}: $afterArrow';
+        } else if (externalZone != null) {
+          operator = 'Zone${externalZone.group(1)}';
+          eventType = beforeArrow.contains(':')
+              ? beforeArrow.substring(beforeArrow.indexOf(':') + 1).trim()
+              : 'ALARM';
+          message = afterArrow;
+        } else if (beforeArrow.contains(':')) {
           final colonIndex = beforeArrow.indexOf(':');
           operator = beforeArrow.substring(0, colonIndex).trim();
           eventType = beforeArrow.substring(colonIndex + 1).trim();
@@ -114,7 +147,9 @@ class DigitalAlertModel {
           operator = beforeArrow;
           eventType = 'ALARM';
         }
-        message = afterArrow;
+        if (externalPair == null && externalZone == null) {
+          message = afterArrow;
+        }
       } else if (eventLine.contains(':')) {
         final colonIndex = eventLine.indexOf(':');
         operator = eventLine.substring(0, colonIndex).trim();

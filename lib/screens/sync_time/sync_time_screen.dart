@@ -1,4 +1,3 @@
-import 'package:di_cqur/core/services/trusted_clock_service.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/core/widgets/bottom_nav_action_container.dart';
 import 'package:di_cqur/screens/sync_time/widgets/current_time_card.dart';
@@ -6,7 +5,6 @@ import 'package:di_cqur/screens/sync_time/widgets/last_sync_card.dart';
 import 'package:di_cqur/screens/sync_time/widgets/sync_button.dart';
 import 'package:di_cqur/screens/sync_time/widgets/sync_illustration.dart';
 import 'package:di_cqur/screens/sync_time/widgets/time_metrics_card.dart';
-import 'package:di_cqur/screens/sync_time/widgets/time_warning_banner.dart';
 import 'package:di_cqur/screens/timing_and_protection/cubits/sync_time_cubit.dart';
 import 'package:intl/intl.dart';
 
@@ -87,13 +85,6 @@ class _SyncTimeScreenState extends State<SyncTimeScreen>
       context.showSuccess('Trusted time synchronized via Online successfully.');
     } else {
       context.showError('NTP Sync failed: ${state.ntpError}');
-    }
-  }
-
-  Future<void> _openSettings() async {
-    final success = await context.read<SyncTimeCubit>().openDateSettings();
-    if (!success && mounted) {
-      context.showError('Could not open Date & Settings.');
     }
   }
 
@@ -187,17 +178,17 @@ class _SyncTimeScreenState extends State<SyncTimeScreen>
                 ),
                 child: Column(
                   children: [
-                    TimeWarningBanner(
-                      trustedResult: trustedResult,
-                      onOpenSettings: _openSettings,
-                    ),
-                    if (trustedResult != null &&
-                        (trustedResult.differenceSeconds >
-                                TrustedClockService
-                                    .maxAcceptableDifferenceSeconds ||
-                            trustedResult.status ==
-                                ClockVerificationStatus.timeNotVerified))
-                      20.verticalSpace,
+                    // TimeWarningBanner(
+                    //   trustedResult: trustedResult,
+                    //   onOpenSettings: _openSettings,
+                    // ),
+                    // if (trustedResult != null &&
+                    //     (trustedResult.differenceSeconds >
+                    //             TrustedClockService
+                    //                 .maxAcceptableDifferenceSeconds ||
+                    //         trustedResult.status ==
+                    //             ClockVerificationStatus.timeNotVerified))
+                    20.verticalSpace,
                     SyncIllustration(
                       color: colors.primary,
                       isSyncing: isSyncing,

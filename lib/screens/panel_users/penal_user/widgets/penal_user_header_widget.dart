@@ -14,7 +14,7 @@ class PenalUserHeaderWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
 
-    return Container(
+    return CommonContainer(
       padding: const EdgeInsets.all(17),
       decoration: BoxDecoration(
         color: scheme.surface,
@@ -32,7 +32,7 @@ class PenalUserHeaderWidget extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
+          CommonContainer(
             height: 50,
             width: 50,
             decoration: BoxDecoration(
@@ -66,7 +66,7 @@ class PenalUserHeaderWidget extends StatelessWidget {
               ],
             ),
           ),
-          Container(
+          CommonContainer(
             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
             decoration: BoxDecoration(
               color: scheme.primary.withValues(alpha: 0.10),

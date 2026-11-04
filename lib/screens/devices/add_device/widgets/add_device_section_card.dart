@@ -20,7 +20,7 @@ class AddDeviceSectionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
 
-    return Container(
+    return CommonContainer(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: scheme.surface,
@@ -39,7 +39,7 @@ class AddDeviceSectionCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
+              CommonContainer(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   color: badgeColor.withValues(alpha: 0.12),

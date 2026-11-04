@@ -16,7 +16,6 @@ class _MarqueeTextViewState extends State<MarqueeTextView>
 
   bool _shouldScroll = false;
   bool _isScrolling = false;
-
   int _runId = 0;
 
   @override

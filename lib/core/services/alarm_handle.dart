@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 class NativeAlarmService {
   static const platform = MethodChannel('com.doritech.di_cqur/alarm');
 
-  /// Stops sound, finishes lockscreen activity, and clears notifications
+  /// Stops sound, finishes lock screen activity, and clears notifications
   static Future<void> stopActiveAlarm() async {
     try {
       await platform.invokeMethod('stopActiveAlarm');

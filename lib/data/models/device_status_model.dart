@@ -9,6 +9,7 @@ class DeviceStatus {
   final String systemStatus;
   final String silenceStatus;
   final String hooterStatus;
+  final String hooterStatusReportedAt;
   final String fireSystem;
   final String wiredZone;
   final String rfZone;
@@ -29,6 +30,7 @@ class DeviceStatus {
     required this.systemStatus,
     this.silenceStatus = '',
     this.hooterStatus = '',
+    this.hooterStatusReportedAt = '',
     this.fireSystem = '',
     this.wiredZone = '',
     this.rfZone = '',
@@ -51,6 +53,7 @@ class DeviceStatus {
       systemStatus: map['system_status'] ?? '',
       silenceStatus: map['silence_status'] ?? '',
       hooterStatus: map['hooter_status'] ?? '',
+      hooterStatusReportedAt: map['hooter_status_reported_at'] ?? '',
       fireSystem: map['fire_system'] ?? '',
       wiredZone: map['wired_zone'] ?? '',
       rfZone: map['rf_zone'] ?? '',
@@ -93,6 +96,7 @@ class DeviceStatus {
         'system_status': systemStatus,
         'silence_status': silenceStatus,
         'hooter_status': hooterStatus,
+        'hooter_status_reported_at': hooterStatusReportedAt,
         'fire_system': fireSystem,
         'wired_zone': wiredZone,
         'rf_zone': rfZone,
@@ -114,6 +118,7 @@ class DeviceStatus {
     String? systemStatus,
     String? silenceStatus,
     String? hooterStatus,
+    String? hooterStatusReportedAt,
     String? fireSystem,
     String? wiredZone,
     String? rfZone,
@@ -134,6 +139,8 @@ class DeviceStatus {
       systemStatus: systemStatus ?? this.systemStatus,
       silenceStatus: silenceStatus ?? this.silenceStatus,
       hooterStatus: hooterStatus ?? this.hooterStatus,
+      hooterStatusReportedAt:
+          hooterStatusReportedAt ?? this.hooterStatusReportedAt,
       fireSystem: fireSystem ?? this.fireSystem,
       wiredZone: wiredZone ?? this.wiredZone,
       rfZone: rfZone ?? this.rfZone,
@@ -159,6 +166,7 @@ class DeviceStatus {
         other.systemStatus == systemStatus &&
         other.silenceStatus == silenceStatus &&
         other.hooterStatus == hooterStatus &&
+        other.hooterStatusReportedAt == hooterStatusReportedAt &&
         other.fireSystem == fireSystem &&
         other.wiredZone == wiredZone &&
         other.rfZone == rfZone &&
@@ -181,6 +189,7 @@ class DeviceStatus {
         systemStatus,
         silenceStatus,
         hooterStatus,
+        hooterStatusReportedAt,
         fireSystem,
         wiredZone,
         rfZone,

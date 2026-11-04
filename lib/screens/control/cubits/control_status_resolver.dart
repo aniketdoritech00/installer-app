@@ -1,4 +1,4 @@
-import 'package:di_cqur/core/preferences/control_status_prefs.dart';
+import 'package:di_cqur/core/preferences/control_status_pref.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/data/models/device_status_model.dart';
 import 'package:di_cqur/screens/health/repositories/device_status_log.dart';
@@ -38,13 +38,13 @@ class ControlStatusResolver {
   Future<ControlStatusResult> resolve({
     required String phoneNo,
     required Future<void> Function(String normalizedPhone, bool pending)
-        saveArmDisarmPending,
+    saveArmDisarmPending,
     required Future<void> Function(String normalizedPhone, bool pending)
-        saveSilentPending,
+    saveSilentPending,
     required void Function(String phoneNo, int remainingSeconds)
-        restartArmDisarmTimer,
+    restartArmDisarmTimer,
     required void Function(String phoneNo, int remainingSeconds)
-        restartSilentTimer,
+    restartSilentTimer,
     required void Function() cancelArmDisarmTimer,
     required void Function() cancelSilentTimer,
     // Manual overrides (for SMS-response callbacks)
@@ -58,7 +58,7 @@ class ControlStatusResolver {
 
     // ── 1. Raw status string (for misc UI) ────────────────────────────────────
     final String statusString =
-        await ControlStatusPrefs.instance.getString() ?? '';
+        await ControlStatusPref.instance.getString() ?? '';
 
     // ── 2. Arm/Disarm state ───────────────────────────────────────────────────
     bool isArmed;
@@ -101,8 +101,9 @@ class ControlStatusResolver {
     }
 
     // ── 4. DB fallback ────────────────────────────────────────────────────────
-    DeviceStatus? deviceStatus =
-        await deviceStatusRepository.getLatestByPhone(phoneNo);
+    DeviceStatus? deviceStatus = await deviceStatusRepository.getLatestByPhone(
+      phoneNo,
+    );
 
     if (manualIsArmed == null &&
         deviceStatus != null &&
@@ -159,8 +160,7 @@ class ControlStatusResolver {
 
     // Fallback DeviceStatus when DB has no record or empty systemStatus
     if (deviceStatus == null || deviceStatus.systemStatus.isEmpty) {
-      final fallbackStatus =
-          await AppPreferences.getSystemStatus(normalized);
+      final fallbackStatus = await AppPreferences.getSystemStatus(normalized);
       final hasRealDbRecord = deviceStatus != null;
       deviceStatus = DeviceStatus(
         phoneNo: phoneNo,
@@ -175,12 +175,14 @@ class ControlStatusResolver {
         rfAlarm: deviceStatus?.rfAlarm ?? '',
         extAlarm: deviceStatus?.extAlarm ?? '',
         receivedAt:
-            deviceStatus?.receivedAt ?? (hasRealDbRecord ? DateTime.now().toIso8601String() : 'NA'),
+            deviceStatus?.receivedAt ??
+            (hasRealDbRecord ? DateTime.now().toIso8601String() : 'NA'),
       );
     }
 
     // ── 5. Arm/Disarm pending / still-loading ─────────────────────────────────
-    bool isPending = manualIsPending ??
+    bool isPending =
+        manualIsPending ??
         await AppPreferences.get(
           '${PreferenceKeys.armDisarmPending}_$normalized',
           false,
@@ -217,14 +219,16 @@ class ControlStatusResolver {
     if (!stillLoading) cancelArmDisarmTimer();
 
     // ── 6. Failure state ──────────────────────────────────────────────────────
-    final bool hasFailed = manualHasFailed ??
+    final bool hasFailed =
+        manualHasFailed ??
         await AppPreferences.get(
           '${PreferenceKeys.armDisarmLastAttemptFailed}_$normalized',
           false,
         );
 
     // ── 7. Silent Mode pending ────────────────────────────────────────────────
-    bool isSilentPending = manualIsSilentLoading ??
+    bool isSilentPending =
+        manualIsSilentLoading ??
         await AppPreferences.get(
           '${PreferenceKeys.silentModePending}_$normalized',
           false,

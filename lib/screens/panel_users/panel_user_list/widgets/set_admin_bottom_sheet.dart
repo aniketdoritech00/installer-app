@@ -77,7 +77,7 @@ class _SetAdminBottomSheetState extends State<SetAdminBottomSheet> {
             children: [
               Row(
                 children: [
-                  Container(
+                  CommonContainer(
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(

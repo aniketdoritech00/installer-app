@@ -41,8 +41,10 @@ class AlarmRepository {
           isOnline: false,
         );
         final deviceNow = trustedResult.trustedLocalTime;
-        final diffSeconds =
-            deviceNow.difference(alert.dateTime).abs().inSeconds;
+        final diffSeconds = deviceNow
+            .difference(alert.dateTime)
+            .abs()
+            .inSeconds;
 
         if (diffSeconds > 15) {
           debugPrint(
@@ -246,7 +248,7 @@ class AlarmRepository {
     return result;
   }
 
-  static Future<int> updateAlertAknowledgedByPhone(String phone) async {
+  static Future<int> updateAlertAcknowledgedByPhone(String phone) async {
     final db = await AppDatabase.instance.database;
     final cleanPhone = normalizePhone(phone);
     final last10 = cleanPhone.length >= 10
@@ -331,7 +333,9 @@ class AlarmRepository {
       debugPrint("⚠️ [AlarmRepository] Secondary matching error: $e");
     }
 
-    debugPrint("🟢 [AlarmRepository] Reset $result alerts for $phone ($last10)");
+    debugPrint(
+      "🟢 [AlarmRepository] Reset $result alerts for $phone ($last10)",
+    );
     AlarmEventNotifier.notifyAlarmEvent();
     return result;
   }

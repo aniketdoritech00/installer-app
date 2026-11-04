@@ -91,7 +91,13 @@
         <service
             android:name=".sms.CommandRetryService"
             android:enabled="true"
-            android:exported="false" />
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:stopWithTask="false">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps user-requested panel SMS command retries running while the app is not visible." />
+        </service>
 
         <receiver
             android:name=".sms.CommandRetryReceiver"

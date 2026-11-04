@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:di_cqur/core/widgets/common_container.dart';
 import 'package:shimmer/shimmer.dart';
 
 Widget buildShimmerTile({bool isFirst = false, bool isLast = false}) {
   return Shimmer.fromColors(
     baseColor: Colors.grey.shade300,
     highlightColor: Colors.grey.shade100,
-    child: Container(
+    child: CommonContainer(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -17,7 +18,7 @@ Widget buildShimmerTile({bool isFirst = false, bool isLast = false}) {
       child: Row(
         children: [
           // Icon Placeholder
-          Container(
+          CommonContainer(
             width: 40,
             height: 40,
             decoration: BoxDecoration(
@@ -33,7 +34,7 @@ Widget buildShimmerTile({bool isFirst = false, bool isLast = false}) {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
+                CommonContainer(
                   width: 120, // Title length
                   height: 14,
                   decoration: BoxDecoration(
@@ -42,7 +43,7 @@ Widget buildShimmerTile({bool isFirst = false, bool isLast = false}) {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Container(
+                CommonContainer(
                   width: double.infinity, // Subtitle length
                   height: 12,
                   decoration: BoxDecoration(
@@ -57,7 +58,7 @@ Widget buildShimmerTile({bool isFirst = false, bool isLast = false}) {
           const SizedBox(width: 12),
 
           // Trailing Placeholder (e.g., the chevron or switch)
-          Container(
+          CommonContainer(
             width: 20,
             height: 20,
             decoration: const BoxDecoration(

@@ -16,6 +16,7 @@ class PanelUserListCubit extends Cubit<PanelUserListState> {
   final Map<int, Map<String, dynamic>> _updatedPanelGroups = {};
   StreamSubscription<PanelUserUpdateEvent>? _liveUpdateSubscription;
   StreamSubscription<List<PanelUserModel>>? _userStreamSubscription;
+  String? _activeSimNumber;
 
   PanelUserListCubit({
     PanelUserRepository? repository,
@@ -33,6 +34,12 @@ class PanelUserListCubit extends Cubit<PanelUserListState> {
   }
 
   void _onLiveUserUpdated(PanelUserUpdateEvent event) async {
+    if (_activeSimNumber == null ||
+        AppPreferences.normalizePhone(event.simNumber) !=
+            AppPreferences.normalizePhone(_activeSimNumber!)) {
+      return;
+    }
+
     _updatedPanelGroups[event.groupIndex] = {
       'time': event.updatedTime,
       'lastUserIndex': event.userIndex,
@@ -75,8 +82,11 @@ class PanelUserListCubit extends Cubit<PanelUserListState> {
 
   Future<void> loadUsers(String simNumber) async {
     try {
+      _activeSimNumber = simNumber;
       if (state is! PanelUserListLoaded) {
-        emit(PanelUserListLoading(updatedGroups: Map.from(_updatedPanelGroups)));
+        emit(
+          PanelUserListLoading(updatedGroups: Map.from(_updatedPanelGroups)),
+        );
       }
       final users = await repository.getAllUsersBySimNumber(simNumber);
       PanelUserModel? admin;
@@ -104,23 +114,26 @@ class PanelUserListCubit extends Cubit<PanelUserListState> {
   }
 
   void watchUsers(String simNumber) {
+    _activeSimNumber = simNumber;
     _userStreamSubscription?.cancel();
-    _userStreamSubscription = repository.watchUsersBySimNumber(simNumber).listen((users) {
-      PanelUserModel? admin;
-      for (final u in users) {
-        if (u.panelCode == 9) {
-          admin = u;
-          break;
-        }
-      }
-      emit(
-        PanelUserListLoaded(
-          users: users,
-          adminUser: admin,
-          updatedGroups: Map.from(_updatedPanelGroups),
-        ),
-      );
-    });
+    _userStreamSubscription = repository
+        .watchUsersBySimNumber(simNumber)
+        .listen((users) {
+          PanelUserModel? admin;
+          for (final u in users) {
+            if (u.panelCode == 9) {
+              admin = u;
+              break;
+            }
+          }
+          emit(
+            PanelUserListLoaded(
+              users: users,
+              adminUser: admin,
+              updatedGroups: Map.from(_updatedPanelGroups),
+            ),
+          );
+        });
   }
 
   Future<void> markGroupOpened({
@@ -132,6 +145,11 @@ class PanelUserListCubit extends Cubit<PanelUserListState> {
       await _saveUpdatedGroupsToPrefs(simNumber);
       _emitStateWithUsers(simNumber);
     }
+  }
+
+  Future<void> beginUserFetch(String simNumber) async {
+    _activeSimNumber = simNumber;
+    _emitStateWithUsers(simNumber);
   }
 
   void _emitStateWithUsers(String simNumber) {
@@ -152,8 +170,7 @@ class PanelUserListCubit extends Cubit<PanelUserListState> {
   bool isAdminActive(PanelUserModel? user) {
     if (user == null || user.panelCode != 9) return false;
     final role = (user.userType ?? '').toUpperCase();
-    if (role == 'DISABLE' || user.userTypeIndex == 0) return false;
-    return true;
+    return role == 'ADMIN' || user.userTypeIndex == 1;
   }
 
   Future<void> sendTestUSPForAllCodes({
@@ -206,8 +223,11 @@ class PanelUserListCubit extends Cubit<PanelUserListState> {
 
   String getDisplayId(int panelId, String? panelType) {
     final type = (panelType ?? '').toLowerCase();
-    final isGsm = type.contains('gsm') ||
-        (type.contains('guard') && !type.contains('ip') && !type.contains('fire'));
+    final isGsm =
+        type.contains('gsm') ||
+        (type.contains('guard') &&
+            !type.contains('ip') &&
+            !type.contains('fire'));
     return isGsm ? panelId.toString() : panelId.toString().padLeft(2, '0');
   }
 

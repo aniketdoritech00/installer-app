@@ -166,7 +166,7 @@ class _ZonePropertySettingPageState extends State<ZonePropertySettingPage> {
         centerTitle: true,
       ),
       body: SafeArea(
-        child: Container(
+        child: CommonContainer(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
@@ -231,7 +231,7 @@ class _ZonePropertySettingPageState extends State<ZonePropertySettingPage> {
                       padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
                       child: _HeaderCard(zoneCount: activeZones.length),
                     ),
-                    Container(
+                    CommonContainer(
                       margin: const EdgeInsets.symmetric(horizontal: 16),
                       padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
@@ -405,7 +405,7 @@ class _HeaderCard extends StatelessWidget {
         padding: const EdgeInsets.all(20),
         child: Row(
           children: [
-            Container(
+            CommonContainer(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: scheme.primary.commonOpacity(0.12),
@@ -501,7 +501,7 @@ class _ZoneRow extends StatelessWidget {
         collapsedShape: const Border(),
         tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        leading: Container(
+        leading: CommonContainer(
           width: 30,
           height: 30,
           alignment: Alignment.center,

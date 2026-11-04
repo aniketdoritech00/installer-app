@@ -94,14 +94,30 @@ class HealthDetailsCubit extends Cubit<HealthDetailsState> {
       0,
     );
     if (healthStartMs > 0) {
-      final int elapsed =
-          (DateTime.now().millisecondsSinceEpoch - healthStartMs) ~/ 1000;
-      if (elapsed < totalTimeout) {
-        final remaining = totalTimeout - elapsed;
-        _healthRequestTime = DateTime.fromMillisecondsSinceEpoch(healthStartMs);
-        _startHealthCountdown(remaining);
-      } else {
+      final requestTime = DateTime.fromMillisecondsSinceEpoch(healthStartMs);
+      final latestStatus = state.device;
+      if (latestStatus != null &&
+          _isHealthStatusAfterRequest(latestStatus, requestTime)) {
+        _healthTimer?.cancel();
+        _healthRequestTime = null;
         await AppPreferences.put('health_req_start_$normalized', 0);
+        emit(
+          state.copyWith(
+            isHealthLoading: false,
+            remainingHealthSeconds: 0,
+            actionSuccess: 'Health status updated successfully.',
+          ),
+        );
+      } else {
+        final int elapsed =
+            (DateTime.now().millisecondsSinceEpoch - healthStartMs) ~/ 1000;
+        if (elapsed < totalTimeout) {
+          final remaining = totalTimeout - elapsed;
+          _healthRequestTime = requestTime;
+          _startHealthCountdown(remaining);
+        } else {
+          await AppPreferences.put('health_req_start_$normalized', 0);
+        }
       }
     }
     final int zoneStartMs = await AppPreferences.get(
@@ -292,39 +308,38 @@ class HealthDetailsCubit extends Cubit<HealthDetailsState> {
 
     if (cleanedTarget != cleanedIncoming) return;
 
-    final isPanicStatus =
-        updatedDevice.systemStatus.toUpperCase() == 'PANIC' ||
-        updatedDevice.wiredStatus.toUpperCase() == 'PANIC' ||
-        updatedDevice.rfStatus.toUpperCase() == 'PANIC' ||
-        updatedDevice.fireSystem.toUpperCase() == 'ALARM';
-
-    if (state.isHealthLoading && !isPanicStatus) {
-      bool isUpdated = false;
-      if (_healthRequestTime != null) {
-        final receivedAt = DateTime.tryParse(updatedDevice.receivedAt);
-        if (receivedAt != null && receivedAt.isAfter(_healthRequestTime!)) {
-          isUpdated = true;
-        }
-      } else {
-        isUpdated = true;
-      }
-
-      if (isUpdated) {
-        _healthTimer?.cancel();
-        await AppPreferences.put('health_req_start_$cleanedTarget', 0);
-        emit(
-          state.copyWith(
-            isHealthLoading: false,
-            remainingHealthSeconds: 0,
-            device: updatedDevice,
-            actionSuccess: 'Health status updated successfully.',
-          ),
-        );
-        return;
-      }
+    if (state.isHealthLoading &&
+        !_isPanicStatus(updatedDevice) &&
+        (_healthRequestTime == null ||
+            _isHealthStatusAfterRequest(updatedDevice, _healthRequestTime!))) {
+      _healthTimer?.cancel();
+      await AppPreferences.put('health_req_start_$cleanedTarget', 0);
+      emit(
+        state.copyWith(
+          isHealthLoading: false,
+          remainingHealthSeconds: 0,
+          device: updatedDevice,
+          actionSuccess: 'Health status updated successfully.',
+        ),
+      );
+      return;
     }
 
     emit(state.copyWith(device: updatedDevice));
+  }
+
+  bool _isHealthStatusAfterRequest(DeviceStatus device, DateTime requestTime) {
+    final receivedAt = DateTime.tryParse(device.receivedAt);
+    return !_isPanicStatus(device) &&
+        receivedAt != null &&
+        receivedAt.isAfter(requestTime);
+  }
+
+  bool _isPanicStatus(DeviceStatus device) {
+    return device.systemStatus.toUpperCase() == 'PANIC' ||
+        device.wiredStatus.toUpperCase() == 'PANIC' ||
+        device.rfStatus.toUpperCase() == 'PANIC' ||
+        device.fireSystem.toUpperCase() == 'ALARM';
   }
 
   Future<void> handleIncomingZoneSync({

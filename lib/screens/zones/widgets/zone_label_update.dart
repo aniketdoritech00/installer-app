@@ -107,7 +107,7 @@ class _UpdateZoneLabelPageState extends State<UpdateZoneLabelPage> {
               final match = activeZones.where((z) => z.id == selectedZone?.id);
               selectedZone = match.isNotEmpty ? match.first : null;
             }
-            return Container(
+            return CommonContainer(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
@@ -150,7 +150,7 @@ class _UpdateZoneLabelPageState extends State<UpdateZoneLabelPage> {
                                         });
                                       }
                                     : null,
-                                child: Container(
+                                child: CommonContainer(
                                   padding: const EdgeInsets.all(12),
                                   decoration: BoxDecoration(
                                     color: isSelected

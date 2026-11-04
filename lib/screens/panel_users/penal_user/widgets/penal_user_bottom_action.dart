@@ -30,7 +30,7 @@ class PenalUserBottomActionWidget extends StatelessWidget {
           borderRadius: BorderRadius.circular(22),
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-            child: Container(
+            child: CommonContainer(
               height: 74,
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
@@ -54,7 +54,7 @@ class PenalUserBottomActionWidget extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Container(
+                  CommonContainer(
                     height: 52,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
@@ -67,7 +67,7 @@ class PenalUserBottomActionWidget extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
+                        CommonContainer(
                           height: 34,
                           width: 34,
                           decoration: BoxDecoration(

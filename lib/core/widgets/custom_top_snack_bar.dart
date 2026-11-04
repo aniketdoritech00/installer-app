@@ -119,7 +119,7 @@ class _TopSnackBarState extends State<_TopSnackBar>
           position: animation,
           child: Material(
             color: Colors.transparent,
-            child: Container(
+            child: CommonContainer(
               margin: const EdgeInsets.all(16),
               padding: const EdgeInsets.symmetric(
                 horizontal: 18,

@@ -29,7 +29,7 @@ class PermissionState extends Equatable {
   final Permission? currentPermission;
   final Map<PermissionStep, PermissionStatus> permissionStatuses;
   final String? errorMessage;
-  final bool isSideloaded;
+  final bool isSideLoaded;
   final bool isRestricted;
   final String? installerSource;
 
@@ -39,7 +39,7 @@ class PermissionState extends Equatable {
     this.currentPermission,
     this.permissionStatuses = const {},
     this.errorMessage,
-    this.isSideloaded = false,
+    this.isSideLoaded = false,
     this.isRestricted = false,
     this.installerSource,
   });
@@ -49,7 +49,7 @@ class PermissionState extends Equatable {
       step: PermissionStep.sms,
       status: PermissionFlowStatus.initial,
       permissionStatuses: {},
-      isSideloaded: false,
+      isSideLoaded: false,
       isRestricted: false,
     );
   }
@@ -63,7 +63,7 @@ class PermissionState extends Equatable {
     Permission? currentPermission,
     Map<PermissionStep, PermissionStatus>? permissionStatuses,
     String? errorMessage,
-    bool? isSideloaded,
+    bool? isSideLoaded,
     bool? isRestricted,
     String? installerSource,
     bool clearPermission = false,
@@ -77,7 +77,7 @@ class PermissionState extends Equatable {
           : currentPermission ?? this.currentPermission,
       permissionStatuses: permissionStatuses ?? this.permissionStatuses,
       errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
-      isSideloaded: isSideloaded ?? this.isSideloaded,
+      isSideLoaded: isSideLoaded ?? this.isSideLoaded,
       isRestricted: isRestricted ?? this.isRestricted,
       installerSource: installerSource ?? this.installerSource,
     );
@@ -90,7 +90,7 @@ class PermissionState extends Equatable {
     currentPermission,
     permissionStatuses,
     errorMessage,
-    isSideloaded,
+    isSideLoaded,
     isRestricted,
     installerSource,
   ];

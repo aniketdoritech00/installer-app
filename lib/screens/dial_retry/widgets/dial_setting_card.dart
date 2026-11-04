@@ -33,7 +33,7 @@ class DialSettingCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    return Container(
+    return CommonContainer(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: colors.surface,
@@ -55,7 +55,7 @@ class DialSettingCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
+              CommonContainer(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   color: accentColor.commonOpacity(0.12),
@@ -93,7 +93,7 @@ class DialSettingCard extends StatelessWidget {
           20.verticalSpace,
 
           // Stepper Controls
-          Container(
+          CommonContainer(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
               color: colors.surfaceContainerHighest.commonOpacity(0.3),

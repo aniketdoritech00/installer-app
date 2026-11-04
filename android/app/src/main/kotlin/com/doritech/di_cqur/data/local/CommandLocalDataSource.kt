@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.util.Log
 import com.doritech.di_cqur.core.DatabaseFactory
+import com.doritech.di_cqur.domain.parser.AlarmMessageFormat
 import com.doritech.di_cqur.sms.PendingCommandNative
 
 /**
@@ -80,38 +81,63 @@ object CommandLocalDataSource {
                     )
 
                     if (updatedRows > 0) {
+                        armDisarmState(commandKeyStr, rawSms)?.let { isArmed ->
+                            updatePanelArmStatus(database, panelId, isArmed)
+                        }
                         Log.i(TAG, "Resolved command id=$id key=$commandKeyStr natively to success")
                         resolvedCommandId = id
                     }
                 }
             }
             resolvedCommandId
-        } catch (_: Exception) {
-            Log.e(TAG, "Failed in matchAndResolvePendingCommand")
+        } catch (error: Exception) {
+            Log.e(TAG, "Failed in matchAndResolvePendingCommand", error)
             null
         }
     }
 
-    private fun matchesResponse(commandKey: String, rawSms: String): Boolean {
+    internal fun matchesResponse(commandKey: String, rawSms: String): Boolean {
         val cleanUpper = rawSms.uppercase()
         val key = commandKey.lowercase().trim()
 
         return when (key) {
-            "arm", "sendarmcommand" -> cleanUpper.contains("ARMED") || cleanUpper.contains("MODE 1") || cleanUpper.contains(
-                "ARM OK"
-            ) || cleanUpper.contains("OK")
+            "arm", "sendarmcommand" -> {
+                if (Regex("""\bDISARMED\b""").containsMatchIn(cleanUpper)) {
+                    false
+                } else {
+                    Regex("""\bARMED\b""").containsMatchIn(cleanUpper) ||
+                        Regex("""\bMODE\s*1\b""").containsMatchIn(cleanUpper) ||
+                        Regex("""\bARM\s+(?:OK|SUCCESS|ACCEPTED|DONE)\b""")
+                            .containsMatchIn(cleanUpper) ||
+                        isGenericPositiveAcknowledgement(cleanUpper)
+                }
+            }
 
-            "disarm", "senddisarmcommand" -> cleanUpper.contains("DISARMED") || cleanUpper.contains(
-                "MODE 0"
-            ) || cleanUpper.contains("DISARM OK") || cleanUpper.contains("OK")
+            "disarm", "senddisarmcommand" -> {
+                if (Regex("""\bARMED\b""").containsMatchIn(cleanUpper) &&
+                    !Regex("""\bDISARMED\b""").containsMatchIn(cleanUpper)
+                ) {
+                    false
+                } else {
+                    Regex("""\bDISARMED\b""").containsMatchIn(cleanUpper) ||
+                        Regex("""\bMODE\s*0\b""").containsMatchIn(cleanUpper) ||
+                        Regex("""\bDISARM\s+(?:OK|SUCCESS|ACCEPTED|DONE)\b""")
+                            .containsMatchIn(cleanUpper) ||
+                        isGenericPositiveAcknowledgement(cleanUpper)
+                }
+            }
 
             "reset" -> cleanUpper.contains("RESET") || cleanUpper.contains("OK") || cleanUpper.contains(
                 "NORMAL"
             )
 
-            "panic" -> cleanUpper.contains("PANIC") || cleanUpper.contains("EMERGENCY") || cleanUpper.contains(
-                "OK"
-            )
+            "panic" -> cleanUpper.contains("PANIC") ||
+                cleanUpper.contains("EMERGENCY") ||
+                Regex("""^\s*(?:OK|SUCCESS|ACCEPTED|DONE)\s*[.!]?\s*$""")
+                    .matches(cleanUpper) ||
+                Regex("""\bFIRE\s+(?:OK|SUCCESS|ACCEPTED|DONE)\b""")
+                    .containsMatchIn(cleanUpper) ||
+                AlarmMessageFormat.isFormattedAlarm(rawSms)
 
             "synctime", "sync_time" -> cleanUpper.contains("TIME") || cleanUpper.contains("OK") || cleanUpper.contains(
                 "SET"
@@ -130,6 +156,114 @@ object CommandLocalDataSource {
             else -> cleanUpper.contains("OK") || cleanUpper.contains("SUCCESS") || cleanUpper.contains(
                 "SET"
             ) || cleanUpper.contains("DIGITALS ALERT")
+        }
+    }
+
+    private fun isGenericPositiveAcknowledgement(body: String): Boolean {
+        return Regex("""\b(?:OK|SUCCESS|ACCEPTED|DONE)\b""").containsMatchIn(body) &&
+            !Regex("""\b(?:NOT\s+OK|FAIL(?:ED)?|ERROR|DENIED|REJECTED)\b""")
+                .containsMatchIn(body) &&
+            !Regex("""\b(?:ARM|DISARM)\b""").containsMatchIn(body)
+    }
+
+    private fun armDisarmState(commandKey: String, response: String): Boolean? {
+        val key = commandKey.lowercase().trim()
+        val body = response.uppercase()
+        val responseIsDisarmed = Regex("""\bDISARMED\b""").containsMatchIn(body) ||
+            Regex("""\bMODE\s*0\b""").containsMatchIn(body)
+        val responseIsArmed = Regex("""\bARMED\b""").containsMatchIn(body) ||
+            Regex("""\bMODE\s*1\b""").containsMatchIn(body)
+
+        return when (key) {
+            "arm", "sendarmcommand" -> {
+                when {
+                    responseIsDisarmed -> null
+                    responseIsArmed -> true
+                    Regex("""\bARM\s+(?:OK|SUCCESS|ACCEPTED|DONE)\b""")
+                        .containsMatchIn(body) -> true
+                    isGenericPositiveAcknowledgement(body) -> true
+                    else -> null
+                }
+            }
+            "disarm", "senddisarmcommand" -> {
+                when {
+                    responseIsArmed && !responseIsDisarmed -> null
+                    responseIsDisarmed -> false
+                    Regex("""\bDISARM\s+(?:OK|SUCCESS|ACCEPTED|DONE)\b""")
+                        .containsMatchIn(body) -> false
+                    isGenericPositiveAcknowledgement(body) -> false
+                    else -> null
+                }
+            }
+            else -> null
+        }
+    }
+
+    private fun updatePanelArmStatus(
+        database: android.database.sqlite.SQLiteDatabase,
+        panelId: Long,
+        isArmed: Boolean
+    ) {
+        val panelPhone = database.query(
+            "site_master",
+            arrayOf("sim_number"),
+            "id = ?",
+            arrayOf(panelId.toString()),
+            null,
+            null,
+            null,
+            "1"
+        ).use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        } ?: return
+
+        val normalizedPhone = SiteLocalDataSource.normalizePhone(panelPhone)
+        if (normalizedPhone.isEmpty()) return
+
+        val latestStatusId = database.query(
+            "device_status",
+            arrayOf("id", "phone_no"),
+            null,
+            null,
+            null,
+            null,
+            "id DESC"
+        ).use { cursor ->
+            var matchedId: Long? = null
+            while (cursor.moveToNext()) {
+                val storedPhone = cursor.getString(1)
+                if (SiteLocalDataSource.normalizePhone(storedPhone) == normalizedPhone) {
+                    matchedId = cursor.getLong(0)
+                    break
+                }
+            }
+            matchedId
+        }
+
+        val receivedAt = java.text.SimpleDateFormat(
+            "yyyy-MM-dd'T'HH:mm:ss.SSS",
+            java.util.Locale.US
+        ).format(java.util.Date())
+        val values = ContentValues().apply {
+            put("system_status", if (isArmed) "Armed" else "Disarmed")
+            put("received_at", receivedAt)
+        }
+
+        if (latestStatusId != null) {
+            val updatedRows = database.update(
+                "device_status",
+                values,
+                "id = ?",
+                arrayOf(latestStatusId.toString())
+            )
+            if (updatedRows == 0) {
+                Log.e(TAG, "Failed to update arm status for panel $panelId")
+            }
+        } else {
+            values.put("phone_no", panelPhone)
+            if (database.insert("device_status", null, values) == -1L) {
+                Log.e(TAG, "Failed to insert arm status for panel $panelId")
+            }
         }
     }
 

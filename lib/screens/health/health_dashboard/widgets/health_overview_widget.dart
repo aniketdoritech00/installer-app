@@ -256,10 +256,10 @@ class _HealthOverviewWidgetState extends State<HealthOverviewWidget> {
         label: val.isNotEmpty ? _formatTitleCase(val) : 'Open',
       );
     }
-    return const MetricUIConfig(
+    return MetricUIConfig(
       icon: Icons.campaign_outlined,
       color: Colors.green,
-      label: 'Normal',
+      label: _formatTitleCase(val),
     );
   }
 
@@ -458,14 +458,15 @@ class _HealthOverviewWidgetState extends State<HealthOverviewWidget> {
           displayValue: silenceUI.label,
           accent: silenceUI.color,
         ),
-        _buildMetricCard(
-          scheme: widget.scheme,
-          icon: hooterUI.icon,
-          title: 'Hooter',
-          rawValue: widget.device.hooterStatus,
-          displayValue: hooterUI.label,
-          accent: hooterUI.color,
-        ),
+        if (_isFieldReceived(widget.device.hooterStatus))
+          _buildMetricCard(
+            scheme: widget.scheme,
+            icon: hooterUI.icon,
+            title: 'Hooter',
+            rawValue: widget.device.hooterStatus,
+            displayValue: hooterUI.label,
+            accent: hooterUI.color,
+          ),
         _buildMetricCard(
           scheme: widget.scheme,
           icon: wiredZoneUI.icon,
@@ -508,7 +509,7 @@ class _HealthOverviewWidgetState extends State<HealthOverviewWidget> {
             imageFilter: ImageFilter.blur(sigmaX: 3.5, sigmaY: 3.5),
             child: Opacity(opacity: 0.35, child: contentGrid),
           ),
-          Container(
+          CommonContainer(
             width: double.infinity,
             margin: const EdgeInsets.symmetric(horizontal: 12),
             padding: const EdgeInsets.all(16),
@@ -530,7 +531,7 @@ class _HealthOverviewWidgetState extends State<HealthOverviewWidget> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
+                CommonContainer(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 9,
                     vertical: 3,
@@ -647,9 +648,9 @@ class _HealthOverviewWidgetState extends State<HealthOverviewWidget> {
           ),
           child: Row(
             children: [
-              Container(
-                height: 34,
-                width: 34,
+              CommonContainer(
+                height: 30,
+                width: 30,
                 decoration: BoxDecoration(
                   color: fieldReceived
                       ? cardAccent.commonOpacity(0.14)
@@ -661,7 +662,7 @@ class _HealthOverviewWidgetState extends State<HealthOverviewWidget> {
                   color: fieldReceived
                       ? cardAccent
                       : scheme.onSurfaceVariant.commonOpacity(0.50),
-                  size: 17,
+                  size: 14,
                 ),
               ),
               10.horizontalSpace,
@@ -670,26 +671,21 @@ class _HealthOverviewWidgetState extends State<HealthOverviewWidget> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(
+                    MarqueeTextView(
                       title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         fontSize: 10,
                         color: scheme.onSurfaceVariant.commonOpacity(0.80),
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    2.verticalSpace,
-                    Text(
+                    MarqueeTextView(
                       finalValue,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         fontWeight: fieldReceived
                             ? FontWeight.w800
                             : FontWeight.w500,
-                        fontSize: 11,
+                        fontSize: 10,
                         color: fieldReceived
                             ? (dark
                                   ? scheme.onSurface
@@ -715,7 +711,7 @@ class _HealthOverviewWidgetState extends State<HealthOverviewWidget> {
     Color accentColor,
   ) {
     if (!fieldReceived) {
-      return Container(
+      return CommonContainer(
         width: 8,
         height: 8,
         decoration: BoxDecoration(
@@ -728,13 +724,13 @@ class _HealthOverviewWidgetState extends State<HealthOverviewWidget> {
       );
     }
 
-    return Container(
+    return CommonContainer(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: accentColor.commonOpacity(0.14),
         shape: BoxShape.circle,
       ),
-      child: Container(
+      child: CommonContainer(
         height: 6,
         width: 6,
         decoration: BoxDecoration(

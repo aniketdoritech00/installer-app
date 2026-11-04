@@ -69,7 +69,7 @@ class _SiteDetailsCardState extends State<SiteDetailsCard>
       onTapCancel: () => _controller.reverse(),
       child: ScaleTransition(
         scale: _scaleAnimation,
-        child: Container(
+        child: CommonContainer(
           width: double.infinity,
           decoration: BoxDecoration(
             color: widget.colors.surface,
@@ -118,7 +118,7 @@ class _SiteDetailsCardState extends State<SiteDetailsCard>
                       left: 0,
                       top: 0,
                       bottom: 0,
-                      child: Container(
+                      child: CommonContainer(
                         width: 6,
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
@@ -157,7 +157,7 @@ class _SiteDetailsCardState extends State<SiteDetailsCard>
                                   ),
                                 ),
                                 8.horizontalSpace,
-                                Container(
+                                CommonContainer(
                                   width: 28,
                                   height: 28,
                                   decoration: BoxDecoration(
@@ -247,7 +247,7 @@ class _SiteDetailsCardState extends State<SiteDetailsCard>
   }
 
   Widget _buildModernBadge(String label, IconData icon, Color color) {
-    return Container(
+    return CommonContainer(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: color.commonOpacity(0.08),

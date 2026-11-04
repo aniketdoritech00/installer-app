@@ -96,7 +96,7 @@ class _BiometricAuthViewState extends State<_BiometricAuthView>
           final biometricText = state.biometricLabel;
           final biometricIcon = state.biometricIcon;
 
-          return Container(
+          return CommonContainer(
             width: double.infinity,
             height: double.infinity,
             decoration: BoxDecoration(
@@ -137,7 +137,7 @@ class _BiometricAuthViewState extends State<_BiometricAuthView>
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         // Main Modern Glass Card
-                        Container(
+                        CommonContainer(
                           width: double.infinity,
                           constraints: const BoxConstraints(maxWidth: 420),
                           padding: const EdgeInsets.all(28),
@@ -167,7 +167,7 @@ class _BiometricAuthViewState extends State<_BiometricAuthView>
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               // Top Tag Badge
-                              Container(
+                              CommonContainer(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 10,
                                   vertical: 4,

@@ -1,12 +1,14 @@
+import 'package:di_cqur/core/helper/alarm_time_mismatch_notifier.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/data/models/alarm_model.dart';
 import 'package:di_cqur/data/models/create_site_model.dart';
 import 'package:di_cqur/screens/alarms/cubits/alarm_cubit.dart';
-import 'package:di_cqur/screens/alarms_devices/widgets/alerts_card_view.dart';
 import 'package:di_cqur/screens/alarms_devices/cubit/alarm_devices_cubit.dart';
 import 'package:di_cqur/screens/alarms_devices/cubit/alarm_devices_state.dart';
+import 'package:di_cqur/screens/alarms_devices/widgets/alerts_card_view.dart';
 import 'package:di_cqur/screens/alarms_devices/widgets/empty_site_alerts_view.dart';
 import 'package:di_cqur/screens/alarms_devices/widgets/site_alarm_header_card.dart';
+import 'package:di_cqur/screens/control/widgets/time_mismatch_banner.dart';
 
 class AlarmDevicesScreen extends StatefulWidget {
   final ScreenArgs args;
@@ -20,10 +22,44 @@ class AlarmDevicesScreen extends StatefulWidget {
 }
 
 class _AlarmDevicesScreenState extends State<AlarmDevicesScreen> {
+  StreamSubscription<AlarmTimeMismatchEvent?>? _mismatchSub;
+  AlarmTimeMismatchEvent? _mismatchEvent;
+  int _mismatchLoadVersion = 0;
+
   @override
   void initState() {
     super.initState();
+    _mismatchSub = AlarmTimeMismatchNotifier.onMismatchStream.listen((event) {
+      if (!mounted) return;
+      _mismatchLoadVersion++;
+      setState(() {
+        if (event == null ||
+            AlarmTimeMismatchNotifier.phonesMatch(
+              event.phone,
+              widget.site?.simNumber ?? '',
+            )) {
+          _mismatchEvent = event;
+        }
+      });
+    });
+    _loadMismatch();
     _loadData();
+  }
+
+  @override
+  void dispose() {
+    _mismatchSub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _loadMismatch() async {
+    final phone = widget.site?.simNumber ?? '';
+    final loadVersion = _mismatchLoadVersion;
+    final mismatch = await AlarmTimeMismatchNotifier.getLatest(phone);
+    if (!mounted || loadVersion != _mismatchLoadVersion) return;
+    setState(() {
+      _mismatchEvent = mismatch;
+    });
   }
 
   void _loadData() {
@@ -55,6 +91,21 @@ class _AlarmDevicesScreenState extends State<AlarmDevicesScreen> {
                 activeCount: activeCount,
                 totalCount: siteAlerts.length,
               ),
+              if (_mismatchEvent != null &&
+                  AlarmTimeMismatchNotifier.phonesMatch(
+                    _mismatchEvent!.phone,
+                    simNumber,
+                  )) ...[
+                12.verticalSpace,
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: TimeMismatchBanner(
+                    mismatchEvent: _mismatchEvent!,
+                    phoneNo: simNumber,
+                    compact: true,
+                  ),
+                ),
+              ],
               5.verticalSpace,
               Expanded(
                 child: siteAlerts.isEmpty

@@ -1,4 +1,5 @@
 import 'package:di_cqur/core/services/zone_loader_service.dart';
+import 'package:di_cqur/data/models/settings_model/external_zone_model.dart';
 import 'package:di_cqur/data/models/settings_model/zone_master_model.dart';
 import 'package:di_cqur/screens/zones/repositories/zone_label_repo.dart';
 import 'package:flutter/material.dart';
@@ -25,10 +26,19 @@ class ZoneCubit extends Cubit<ZoneState> {
       }
 
       final zones = await ZoneLoaderService.loadZones(siteId);
+      await _zoneService.syncExternalZonesFromAlerts(siteId);
+      final externalZones = await _zoneService.getExternalZonesBySiteId(siteId);
 
       debugPrint("Loaded zones count: ${zones.length}");
 
-      emit(ZoneLoaded(zones, siteId: siteId, isFromSms: isFromSms));
+      emit(
+        ZoneLoaded(
+          zones,
+          externalZones: externalZones,
+          siteId: siteId,
+          isFromSms: isFromSms,
+        ),
+      );
     } catch (e) {
       debugPrint(" loadZones ERROR: $e");
       if (state is! ZoneLoaded) {
@@ -52,7 +62,13 @@ class ZoneCubit extends Cubit<ZoneState> {
 
     current[index] = updatedZone;
 
-    emit(ZoneLoaded(List.from(current), siteId: siteId));
+    emit(
+      ZoneLoaded(
+        List.from(current),
+        externalZones: (state as ZoneLoaded).externalZones,
+        siteId: siteId,
+      ),
+    );
   }
 
   Future<void> enableAll() async {
@@ -65,7 +81,13 @@ class ZoneCubit extends Cubit<ZoneState> {
 
     await _zoneService.upsertZones(updatedZones);
 
-    emit(ZoneLoaded(updatedZones, siteId: siteId));
+    emit(
+      ZoneLoaded(
+        updatedZones,
+        externalZones: (state as ZoneLoaded).externalZones,
+        siteId: siteId,
+      ),
+    );
   }
 
   Future<void> disableAll() async {
@@ -78,7 +100,13 @@ class ZoneCubit extends Cubit<ZoneState> {
 
     await _zoneService.upsertZones(updatedZones);
 
-    emit(ZoneLoaded(updatedZones, siteId: siteId));
+    emit(
+      ZoneLoaded(
+        updatedZones,
+        externalZones: (state as ZoneLoaded).externalZones,
+        siteId: siteId,
+      ),
+    );
   }
 
   Future<void> updateLabel({required int zoneId, required String label}) async {
@@ -109,7 +137,13 @@ class ZoneCubit extends Cubit<ZoneState> {
 
       debugPrint("✅ UI state updated");
 
-      emit(ZoneLoaded(updatedList, siteId: siteId));
+      emit(
+        ZoneLoaded(
+          updatedList,
+          externalZones: (state as ZoneLoaded).externalZones,
+          siteId: siteId,
+        ),
+      );
     } catch (e, stack) {
       debugPrint("❌ updateLabel ERROR: $e");
       debugPrint("👉 Stack: $stack");
@@ -149,7 +183,13 @@ class ZoneCubit extends Cubit<ZoneState> {
 
       debugPrint("✅ UI state updated");
 
-      emit(ZoneLoaded(updatedList, siteId: siteId));
+      emit(
+        ZoneLoaded(
+          updatedList,
+          externalZones: (state as ZoneLoaded).externalZones,
+          siteId: siteId,
+        ),
+      );
     } catch (e, stack) {
       debugPrint("❌ updateLabel ERROR: $e");
       debugPrint("👉 Stack: $stack");

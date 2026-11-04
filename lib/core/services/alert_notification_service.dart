@@ -93,7 +93,9 @@ class AlertNotificationService {
         if (navState != null) {
           try {
             navState.popUntil((route) => route.isFirst);
-          } catch (_) {}
+          } catch (ce) {
+            safePrint('Error popping to root route: $ce');
+          }
         }
 
         coldStartStatusPayload = null;
@@ -109,7 +111,11 @@ class AlertNotificationService {
             appRouter.go(AppRoutePaths.devices);
             final currentCtx = navigatorKey.currentContext;
             if (currentCtx != null && currentCtx.mounted) {
-              await pushHealthDetailsForPanel(currentCtx, senderPhone, siteName);
+              await pushHealthDetailsForPanel(
+                currentCtx,
+                senderPhone,
+                siteName,
+              );
             }
           } catch (e) {
             debugPrint('Error pushing HealthDetails: $e');
@@ -156,7 +162,8 @@ class AlertNotificationService {
       for (var s in sites) {
         final sPhone = AppUtils.cleanPhoneNumber(s.simNumber);
         if ((cleanPhone.isNotEmpty && sPhone == cleanPhone) ||
-            (siteName.isNotEmpty && s.siteName.toLowerCase() == siteName.toLowerCase())) {
+            (siteName.isNotEmpty &&
+                s.siteName.toLowerCase() == siteName.toLowerCase())) {
           matchedSite = s;
           break;
         }
@@ -186,6 +193,11 @@ class AlertNotificationService {
       final userRepository = UserRepository();
       final user = await userRepository.getFirstUser();
       final userId = user?.id ?? 0;
+      AppSingleton.isFireGuard =
+          (await SiteRepository().getByPhone(
+            senderPhone,
+          ))?.panelType.toLowerCase().contains('fire guard') ==
+          true;
 
       if (context.mounted) {
         context.pushScreen(

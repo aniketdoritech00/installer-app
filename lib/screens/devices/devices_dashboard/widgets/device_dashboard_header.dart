@@ -1,4 +1,5 @@
 import 'package:di_cqur/core/utils/extensions.dart';
+import 'package:di_cqur/core/widgets/common_container.dart';
 import 'package:flutter/material.dart';
 
 class DeviceDashboardHeader extends StatelessWidget {
@@ -40,7 +41,7 @@ class DeviceDashboardHeader extends StatelessWidget {
             ],
           ),
         ),
-        Container(
+        CommonContainer(
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
           decoration: BoxDecoration(
             color: colors.primaryContainer.withValues(alpha: 0.55),

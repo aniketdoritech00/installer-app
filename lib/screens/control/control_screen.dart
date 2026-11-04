@@ -2,7 +2,9 @@ import 'package:di_cqur/core/helper/alarm_time_mismatch_notifier.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/data/data_sources/local/db/database_helper.dart';
 import 'package:di_cqur/data/models/create_site_model.dart';
+import 'package:di_cqur/data/models/settings_model/zone_master_model.dart';
 import 'package:di_cqur/data/models/settings_model/zone_status_check.dart';
+import 'package:di_cqur/screens/alarms/repositories/alarm_repository.dart';
 import 'package:di_cqur/domain/entities/command_status.dart';
 import 'package:di_cqur/screens/auth/repositories/user_repo.dart';
 import 'package:di_cqur/screens/command_execution/cubits/command_cubit.dart';
@@ -12,7 +14,9 @@ import 'package:di_cqur/screens/control/widgets/hold_action_button.dart';
 import 'package:di_cqur/screens/control/widgets/site_details_card.dart';
 import 'package:di_cqur/screens/control/widgets/time_mismatch_banner.dart';
 import 'package:di_cqur/screens/control/widgets/toggle_view.dart';
+import 'package:di_cqur/screens/control/widgets/zone_fault_status.dart';
 import 'package:di_cqur/screens/control/widgets/zone_selection_sheet.dart';
+import 'package:di_cqur/screens/zones/repositories/zone_label_repo.dart';
 import 'package:di_cqur/screens/zones/repositories/zone_status_repo.dart';
 
 class ControlScreen extends StatefulWidget {
@@ -50,9 +54,11 @@ class _ControlScreenState extends State<ControlScreen>
   static const Duration _resetDuration = Duration(seconds: 3);
 
   List<ZoneSetting> zones = [];
+  List<ZoneMasterModel> _panelZones = [];
 
   Timer? _panicTimer;
   Timer? _resetTimer;
+  StreamSubscription<void>? _alarmSubscription;
 
   late final AnimationController _panicController;
   late final AnimationController _resetController;
@@ -75,14 +81,50 @@ class _ControlScreenState extends State<ControlScreen>
     );
 
     initialLoad();
+    _alarmSubscription = AlarmEventNotifier.onAlarmEvent.listen((_) {
+      _refreshPanelDetails();
+    });
   }
 
   Future<void> initialLoad() async {
     context.read<ControlCubit>().loadStatus(phoneNo: widget.phoneNo);
+    await _loadPanelZones();
+  }
+
+  Future<void> _refreshPanelDetails() async {
+    if (!mounted) return;
+    try {
+      await _loadPanelZones();
+      if (mounted) {
+        await context.read<ControlCubit>().loadStatus(phoneNo: widget.phoneNo);
+      }
+    } catch (error) {
+      debugPrint('[ControlScreen] Failed to refresh panel details: $error');
+    }
+  }
+
+  Future<void> _loadPanelZones() async {
+    final siteId = widget.site.id;
+    if (siteId == null) return;
+
+    try {
+      final panelZones = await ZoneService().getAllZonesBySiteId(siteId);
+      panelZones.sort(
+        (first, second) =>
+            (first.zoneIndex ?? 0).compareTo(second.zoneIndex ?? 0),
+      );
+      if (mounted) setState(() => _panelZones = panelZones);
+    } catch (error, stackTrace) {
+      debugPrint(
+        '[ControlScreen] Failed to load zones for site $siteId: '
+        '$error\n$stackTrace',
+      );
+    }
   }
 
   @override
   void dispose() {
+    _alarmSubscription?.cancel();
     _panicTimer?.cancel();
     _resetTimer?.cancel();
     _panicController.dispose();
@@ -179,6 +221,7 @@ class _ControlScreenState extends State<ControlScreen>
                   TimeMismatchBanner(
                     mismatchEvent: state.timeMismatchEvent!,
                     phoneNo: widget.phoneNo,
+                    compact: true,
                   ),
                   20.verticalSpace,
                 ],
@@ -188,6 +231,7 @@ class _ControlScreenState extends State<ControlScreen>
                   deviceName: widget.deviceName,
                   deviceStatus: state.deviceStatus,
                 ),
+                ZoneFaultStatus(zones: _panelZones),
                 20.verticalSpace,
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -217,7 +261,7 @@ class _ControlScreenState extends State<ControlScreen>
     ControlState state,
     ControlCubit cubit,
   ) {
-    return Container(
+    return CommonContainer(
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(22),
@@ -314,7 +358,7 @@ class _ControlScreenState extends State<ControlScreen>
                     borderRadius: BorderRadius.circular(20),
                     child: Opacity(
                       opacity: isDisabled ? 0.38 : 1.0,
-                      child: Container(
+                      child: CommonContainer(
                         height: 148,
                         width: double.infinity,
                         decoration: BoxDecoration(
@@ -338,7 +382,7 @@ class _ControlScreenState extends State<ControlScreen>
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Container(
+                              CommonContainer(
                                 width: 58,
                                 height: 58,
                                 alignment: Alignment.center,
@@ -416,7 +460,7 @@ class _ControlScreenState extends State<ControlScreen>
       padding: const EdgeInsets.only(left: 4, bottom: 12),
       child: Row(
         children: [
-          Container(
+          CommonContainer(
             width: 3,
             height: 14,
             decoration: BoxDecoration(

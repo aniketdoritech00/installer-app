@@ -36,20 +36,20 @@ class ForegroundSyncObserver with WidgetsBindingObserver {
       await AppPreferences.reload();
 
       // 1. Refresh Device Cards / Dashboard
-      sl<DeviceStatusCubit>().loadAll(silent: true);
+      await sl<DeviceStatusCubit>().loadAll(silent: true);
 
       // 2. Refresh Alarm History (pulls killed-state persisted alerts)
-      sl<AlarmCubit>().loadAlerts();
+      await sl<AlarmCubit>().loadAlerts();
 
       // 3. Refresh Site List
-      sl<DevicesDashboardCubit>().loadSites();
+      await sl<DevicesDashboardCubit>().loadSites();
 
       // 4. Refresh Active Control Screen if phone is set
       final controlCubit = sl<ControlCubit>();
       final String? currentPhone =
           controlCubit.state.lastUpdatedPhone ?? controlCubit.phoneNumber;
       if (currentPhone != null && currentPhone.isNotEmpty) {
-        controlCubit.loadStatus(phoneNo: currentPhone);
+        await controlCubit.loadStatus(phoneNo: currentPhone);
       }
 
       // 5. Refresh Active Zones
@@ -57,7 +57,7 @@ class ForegroundSyncObserver with WidgetsBindingObserver {
       if (zoneCubit.state is ZoneLoaded) {
         final siteId = (zoneCubit.state as ZoneLoaded).siteId;
         if (siteId != null) {
-          zoneCubit.loadZones(siteId, silent: true);
+          await zoneCubit.loadZones(siteId, silent: true);
         }
       }
 
@@ -65,14 +65,14 @@ class ForegroundSyncObserver with WidgetsBindingObserver {
       final panelUserCubit = sl<PanelUserCubit>();
       final panelPhone = panelUserCubit.state.lastUpdatedPhone;
       if (panelPhone != null && panelPhone.isNotEmpty) {
-        panelUserCubit.loadUsers(panelPhone);
+        await panelUserCubit.loadUsers(panelPhone);
       }
 
       // 7. Refresh Sync Statuses
       if (currentPhone != null && currentPhone.isNotEmpty) {
         final syncCubit = sl<SyncTimeCubit>();
         for (final type in ConfigType.values) {
-          syncCubit.checkStatus(currentPhone, type);
+          await syncCubit.checkStatus(currentPhone, type);
         }
       }
 

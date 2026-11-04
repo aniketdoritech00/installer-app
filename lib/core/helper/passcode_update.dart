@@ -284,19 +284,22 @@ class ConfigurationUpdate {
       }
 
       if (zonesToUpdate.isNotEmpty) {
-        await ZoneService().upsertZones(zonesToUpdate);
+        final zoneService = ZoneService();
+        if (isFullSync) {
+          await zoneService.replaceSyncedZones(
+            siteId: site.id!,
+            zones: zonesToUpdate,
+            validIndices: targetIndices,
+          );
+        } else {
+          await zoneService.upsertZones(zonesToUpdate);
+        }
         debugPrint(
           "Successfully upserted ${zonesToUpdate.length} zone labels for site ${site.id}",
         );
 
         if (site.id != null) {
           if (isFullSync) {
-            // Delete any extra zones in DB that were NOT in the message!
-            await ZoneService().deleteZonesNotInIndices(
-              site.id!,
-              targetIndices,
-            );
-
             await SiteRepository().updateZoneCount(
               site.id!,
               zonesToUpdate.length.toString(),

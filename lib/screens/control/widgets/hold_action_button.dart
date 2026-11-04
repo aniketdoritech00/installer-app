@@ -157,10 +157,14 @@ class _HoldActionButtonState extends State<HoldActionButton>
 
     _holdController
       ..stop()
-      ..reset()
       ..forward();
 
-    _holdTimer = Timer(widget.holdDuration, () {
+    final remainingDuration = Duration(
+      milliseconds:
+          (widget.holdDuration.inMilliseconds * (1 - _holdController.value))
+              .ceil(),
+    );
+    _holdTimer = Timer(remainingDuration, () {
       if (!mounted) return;
       if (_isHolding && !_isSending) {
         _completeAction();
@@ -279,9 +283,12 @@ class _HoldActionButtonState extends State<HoldActionButton>
     return widget.title;
   }
 
-  String _subtitle() {
+  String _subtitle(double progress) {
     if (_isSending) return widget.sendingSubtitle;
     if (_isHolding) return widget.holdingSubtitle;
+    if (progress > 0) {
+      return 'Hold again to continue • ${(progress * 100).round()}%';
+    }
     return widget.idleSubtitle;
   }
 
@@ -311,9 +318,10 @@ class _HoldActionButtonState extends State<HoldActionButton>
             final progress = _holdController.value;
             final effectiveColor = _isSending ? Colors.orange : widget.color;
 
+            final hasHoldProgress = progress > 0;
             final borderColor = _isSending
                 ? Colors.orange.commonOpacity(0.5)
-                : (_isHolding
+                : (hasHoldProgress
                       ? Color.lerp(
                           widget.color.commonOpacity(0.4),
                           widget.color,
@@ -339,7 +347,7 @@ class _HoldActionButtonState extends State<HoldActionButton>
                   opacity: isCommandActive
                       ? 0.45
                       : (isAnotherButtonActive ? 0.38 : 1.0),
-                  child: Container(
+                  child: CommonContainer(
                     height: 148,
                     width: double.infinity,
                     decoration: BoxDecoration(
@@ -366,14 +374,14 @@ class _HoldActionButtonState extends State<HoldActionButton>
                       borderRadius: BorderRadius.circular(22),
                       child: Stack(
                         children: [
-                          if (_isHolding)
+                          if (hasHoldProgress)
                             Positioned.fill(
                               child: Align(
                                 alignment: Alignment.bottomCenter,
                                 child: FractionallySizedBox(
                                   heightFactor: progress,
                                   widthFactor: 1.0,
-                                  child: Container(
+                                  child: CommonContainer(
                                     decoration: BoxDecoration(
                                       gradient: LinearGradient(
                                         begin: Alignment.bottomCenter,
@@ -389,7 +397,7 @@ class _HoldActionButtonState extends State<HoldActionButton>
                               ),
                             ),
 
-                          if (_isHolding)
+                          if (hasHoldProgress)
                             Positioned.fill(
                               child: Opacity(
                                 opacity: (progress * 0.9).clamp(0.0, 0.9),
@@ -462,8 +470,10 @@ class _HoldActionButtonState extends State<HoldActionButton>
                                       );
                                     },
                                     child: Text(
-                                      _subtitle(),
-                                      key: ValueKey<String>(_subtitle()),
+                                      _subtitle(progress),
+                                      key: ValueKey<String>(
+                                        _subtitle(progress),
+                                      ),
                                       style: TextStyle(
                                         fontSize: 10.5,
                                         fontWeight: FontWeight.w600,
@@ -504,7 +514,7 @@ class _HoldActionButtonState extends State<HoldActionButton>
           if (!_isHolding && !_isSending)
             ScaleTransition(
               scale: _pulseScale,
-              child: Container(
+              child: CommonContainer(
                 width: 50,
                 height: 50,
                 decoration: BoxDecoration(
@@ -520,7 +530,7 @@ class _HoldActionButtonState extends State<HoldActionButton>
           CustomPaint(
             size: const Size(58, 58),
             painter: _RingProgressPainter(
-              progress: _isHolding ? progress : 0.0,
+              progress: progress,
               color: color,
               trackColor: color.commonOpacity(0.12),
               isHolding: _isHolding,
@@ -528,7 +538,7 @@ class _HoldActionButtonState extends State<HoldActionButton>
           ),
           Transform.scale(
             scale: iconScale,
-            child: Container(
+            child: CommonContainer(
               width: 44,
               height: 44,
               alignment: Alignment.center,

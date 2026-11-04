@@ -43,7 +43,7 @@ class _AlertsCardViewState extends State<AlertsCardView> {
       "Codinates ==> ${alert.siteData?.latitude}${alert.siteData?.longitude},",
     );
 
-    return Container(
+    return CommonContainer(
       margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
       decoration: BoxDecoration(
         color: colorScheme.surfaceContainerLow.commonOpacity(0.2),
@@ -77,7 +77,7 @@ class _AlertsCardViewState extends State<AlertsCardView> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Container(
+                    CommonContainer(
                       width: 4,
                       height: 16,
                       decoration: BoxDecoration(
@@ -101,7 +101,7 @@ class _AlertsCardViewState extends State<AlertsCardView> {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
+                        CommonContainer(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
                             vertical: 4,
@@ -136,7 +136,7 @@ class _AlertsCardViewState extends State<AlertsCardView> {
 
                 if (statusMessage.isNotEmpty) ...[
                   10.verticalSpace,
-                  Container(
+                  CommonContainer(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
@@ -251,7 +251,7 @@ class _InfoRow extends StatelessWidget {
     final content = Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Container(
+        CommonContainer(
           padding: const EdgeInsets.all(5),
           decoration: BoxDecoration(
             color: iconColor.commonOpacity(0.08),
@@ -261,7 +261,7 @@ class _InfoRow extends StatelessWidget {
         ),
         8.horizontalSpace,
         Expanded(
-          child: Container(
+          child: CommonContainer(
             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
             decoration: BoxDecoration(
               color: colorScheme.outlineVariant.commonOpacity(0.2),

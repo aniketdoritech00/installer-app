@@ -1,4 +1,5 @@
-import 'package:di_cqur/core/widgets/common_appbar.dart';
+import 'package:di_cqur/core/widgets/common_app_bar.dart';
+import 'package:di_cqur/core/widgets/common_container.dart';
 import 'package:di_cqur/core/widgets/global_command_overlay.dart'
     as di_cqur_overlay;
 import 'package:flutter/material.dart';
@@ -126,7 +127,7 @@ class CustomScaffold extends StatelessWidget {
         content,
         if (isLoading)
           Positioned.fill(
-            child: Container(
+            child: CommonContainer(
               color: colors.scrim.withValues(alpha: 0.25),
               child: Center(
                 child: loadingWidget ?? _buildDefaultLoader(colors),
@@ -145,7 +146,7 @@ class CustomScaffold extends StatelessWidget {
   }
 
   Widget _buildDefaultLoader(ColorScheme colors) {
-    return Container(
+    return CommonContainer(
       width: 58,
       height: 58,
       padding: const EdgeInsets.all(16),

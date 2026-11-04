@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:di_cqur/core/widgets/common_container.dart';
 
 Widget tile({
   required BuildContext context,
@@ -12,7 +13,7 @@ Widget tile({
   final theme = Theme.of(context);
   final colorScheme = theme.colorScheme;
 
-  return Container(
+  return CommonContainer(
     margin: const EdgeInsets.only(bottom: 12),
     decoration: BoxDecoration(
       color: colorScheme.surface,
@@ -34,7 +35,7 @@ Widget tile({
       borderRadius: BorderRadius.circular(16),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        leading: Container(
+        leading: CommonContainer(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             color: colorScheme.primary.withValues(alpha: 0.1),

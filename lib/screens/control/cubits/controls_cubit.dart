@@ -1,5 +1,5 @@
 import 'package:di_cqur/core/helper/alarm_time_mismatch_notifier.dart';
-import 'package:di_cqur/core/preferences/control_status_prefs.dart';
+import 'package:di_cqur/core/preferences/control_status_pref.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/data/models/command_log_model.dart';
 import 'package:di_cqur/data/models/device_status_model.dart';
@@ -19,11 +19,11 @@ part 'controls_state.dart';
 /// Responsibilities:
 ///   - ARM / DISARM flow with pending timers and failure tracking.
 ///   - Silent (hooter) toggle flow with pending timers.
-///   - Loading status from DB / prefs and emitting [ControlState].
+///   - Loading status from DB / pref and emitting [ControlState].
 ///
 /// Delegates internally:
 ///   - SMS command formatting  -> [ControlCommandFormatter]
-///   - Timer + prefs           -> [ControlTimerManager]
+///   - Timer + pref         -> [ControlTimerManager]
 ///   - Status resolution       -> [ControlStatusResolver]
 class ControlCubit extends Cubit<ControlState> {
   final UserRepository userRepository;
@@ -356,20 +356,19 @@ class ControlCubit extends Cubit<ControlState> {
   }
 
   Future<void> loadPropertyChange() async {
-    final value = await ControlStatusPrefs.instance.getPropertyString() ?? '';
-    final type =
-        await ControlStatusPrefs.instance.getPropertyTypeString() ?? '';
+    final value = await ControlStatusPref.instance.getPropertyString() ?? '';
+    final type = await ControlStatusPref.instance.getPropertyTypeString() ?? '';
     final systemStatus = await loadHooterStatus();
     emit(state.copyWith(isArmed: systemStatus, status: '$value:$type'));
   }
 
   Future<void> savePropertyTypeChange(String value) async {
-    await ControlStatusPrefs.instance.savePropertyTypeString(value);
+    await ControlStatusPref.instance.savePropertyTypeString(value);
   }
 
   Future<void> loadPropertyTypeChange() async {
     final value =
-        await ControlStatusPrefs.instance.getPropertyTypeString() ?? '';
+        await ControlStatusPref.instance.getPropertyTypeString() ?? '';
     emit(state.copyWith(status: value));
   }
 

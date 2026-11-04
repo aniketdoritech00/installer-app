@@ -115,7 +115,7 @@ class _PanelGroupViewState extends State<PanelGroupView> {
                               ),
                               if (widget.isHighlighted) ...[
                                 8.horizontalSpace,
-                                Container(
+                                CommonContainer(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 6,
                                     vertical: 2,

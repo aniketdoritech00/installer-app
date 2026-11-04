@@ -16,6 +16,11 @@ Categories:
 4. **configurationChange**: contains PASSCODE CHANGED, LABEL:, DELAY TIME CHANGED, etc.
 5. **alarmEvent**: contains ALARM or RESET.
 
+On Android, the native SMS receiver persists panel replies even when the Flutter process is not
+running. Status fields are merged into the latest status row for the normalized sender number, and
+the raw reply is recorded in `command_logs`. Native receive timestamps use ISO-8601 ordering so
+the Flutter app displays the most recently received values after it resumes.
+
 ---
 
 ## 2. Outgoing Command Builder

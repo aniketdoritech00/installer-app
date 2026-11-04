@@ -127,7 +127,7 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar>
                 borderRadius: BorderRadius.circular(_radius),
                 child: BackdropFilter(
                   filter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
-                  child: Container(
+                  child: CommonContainer(
                     padding: const EdgeInsets.all(_pad),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(_radius),
@@ -241,7 +241,7 @@ class _LiquidPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return CommonContainer(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(30),
         gradient: LinearGradient(
@@ -261,7 +261,7 @@ class _LiquidPill extends StatelessWidget {
         alignment: Alignment.topCenter,
         child: FractionallySizedBox(
           widthFactor: 0.6,
-          child: Container(
+          child: CommonContainer(
             height: 1.5,
             margin: const EdgeInsets.only(top: 3),
             decoration: BoxDecoration(

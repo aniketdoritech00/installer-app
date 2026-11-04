@@ -33,7 +33,7 @@ class _ShowUserDetailsState extends State<ShowUserDetails> {
     final group = widget.user.receiverValue;
     final isDisabled = role == 'DISABLE';
 
-    return Container(
+    return CommonContainer(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(16),
@@ -127,7 +127,7 @@ class _ShowUserDetailsState extends State<ShowUserDetails> {
         Stack(
           clipBehavior: Clip.none,
           children: [
-            Container(
+            CommonContainer(
               height: 48,
               width: 48,
               decoration: BoxDecoration(
@@ -161,7 +161,7 @@ class _ShowUserDetailsState extends State<ShowUserDetails> {
             Positioned(
               right: -2,
               bottom: -2,
-              child: Container(
+              child: CommonContainer(
                 width: 13,
                 height: 13,
                 decoration: BoxDecoration(
@@ -192,7 +192,7 @@ class _ShowUserDetailsState extends State<ShowUserDetails> {
               4.verticalSpace,
               Row(
                 children: [
-                  Container(
+                  CommonContainer(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 6.5,
                       vertical: 2,
@@ -260,7 +260,7 @@ class _ShowUserDetailsState extends State<ShowUserDetails> {
         ),
         8.horizontalSpace,
         if (isPrimary)
-          Container(
+          CommonContainer(
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
             decoration: BoxDecoration(
               color: scheme.primary.commonOpacity(0.1),
@@ -288,7 +288,7 @@ class _ShowUserDetailsState extends State<ShowUserDetails> {
             ),
           )
         else
-          Container(
+          CommonContainer(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
             decoration: BoxDecoration(
               color: isDisabled
@@ -329,7 +329,7 @@ class _ShowUserDetailsState extends State<ShowUserDetails> {
     required Color accent,
     required ColorScheme scheme,
   }) {
-    return Container(
+    return CommonContainer(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest.commonOpacity(0.3),
@@ -341,7 +341,7 @@ class _ShowUserDetailsState extends State<ShowUserDetails> {
       ),
       child: Row(
         children: [
-          Container(
+          CommonContainer(
             height: 34,
             width: 34,
             decoration: BoxDecoration(
@@ -384,7 +384,7 @@ class _ShowUserDetailsState extends State<ShowUserDetails> {
   }
 
   Widget _buildPrimaryBadge(ColorScheme scheme) {
-    return Container(
+    return CommonContainer(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(
@@ -412,7 +412,7 @@ class _ShowUserDetailsState extends State<ShowUserDetails> {
   }
 
   Widget _buildDisabledNotice(ColorScheme scheme) {
-    return Container(
+    return CommonContainer(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(

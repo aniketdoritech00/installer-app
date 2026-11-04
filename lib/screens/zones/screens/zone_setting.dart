@@ -48,7 +48,7 @@ class _ZoneSettingsState extends State<ZoneSettings> {
       borderRadius: BorderRadius.circular(20),
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-        child: Container(
+        child: CommonContainer(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: isDark
@@ -220,7 +220,7 @@ class _ZoneSettingsState extends State<ZoneSettings> {
           ),
           body: SafeArea(
             top: false,
-            child: Container(
+            child: CommonContainer(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: isDark

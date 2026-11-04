@@ -1,4 +1,4 @@
-import 'package:di_cqur/core/preferences/control_status_prefs.dart';
+import 'package:di_cqur/core/preferences/control_status_pref.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/data/models/device_status_model.dart';
 import 'package:di_cqur/screens/control/cubits/controls_cubit.dart';
@@ -10,7 +10,7 @@ class DeviceControl {
   final DeviceStatusRepository _statusRepo;
 
   DeviceControl({DeviceStatusRepository? statusRepo})
-      : _statusRepo = statusRepo ?? DeviceStatusRepository();
+    : _statusRepo = statusRepo ?? DeviceStatusRepository();
 
   Future<void> deviceControlFun(
     String body,
@@ -19,8 +19,7 @@ class DeviceControl {
   }) async {
     final normalizedPhone = AppPreferences.normalizePhone(phone);
     await AppPreferences.setSystemStatus(normalizedPhone, body);
-    await ControlStatusPrefs.instance.saveString(body);
-
+    await ControlStatusPref.instance.saveString(body);
     final bool isPending = await AppPreferences.get(
       "${PreferenceKeys.armDisarmPending}_$normalizedPhone",
       false,
@@ -28,7 +27,6 @@ class DeviceControl {
     final upperBody = body.toUpperCase();
     bool isArmedDisarmedMsg = false;
     bool? newIsArmed;
-
     if (upperBody.contains("WIRED ARMED")) {
       await AppPreferences.put(
         '${PreferenceKeys.isArmDisarm}${normalizedPhone}_wired',
@@ -59,61 +57,44 @@ class DeviceControl {
     String finalBody = body;
     final String cleanStatus = AppUtils.cleanSystemStatusBody(body);
 
-    final bool isFireGuardPanel = AppSingleton.isFireGuard ||
-        (await SiteRepository().getByPhone(phone))
-                ?.panelType
-                .toLowerCase()
-                .contains('fire guard') ==
+    final bool isFireGuardPanel =
+        AppSingleton.isFireGuard ||
+        (await SiteRepository().getByPhone(
+              phone,
+            ))?.panelType.toLowerCase().contains('fire guard') ==
             true;
+    final bool isPanelReset =
+        upperBody.contains("SYSTEM RESET") ||
+        (isFireGuardPanel && upperBody.contains("RESET"));
 
-    if (upperBody.contains("SYSTEM RESET") ||
-        (isFireGuardPanel && upperBody.contains("RESET"))) {
+    if (isPanelReset) {
       finalBody = 'Normal';
       await AppPreferences.setSystemStatus(normalizedPhone, 'Normal');
-      await ControlStatusPrefs.instance.saveString('Normal');
+      await ControlStatusPref.instance.saveString('Normal');
 
-      // Update DeviceStatus table preserving existing solar/battery/signal/silence/hooter
       try {
         final existing = await _statusRepo.getLatestByPhone(phone);
+        final now = DateTime.now().toIso8601String();
         final resetStatus = (existing != null)
             ? existing.copyWith(
-                mainsPower: 'YES',
-                systemStatus: 'Normal',
-                fireSystem: 'Normal',
-                wiredZone: 'NNNN',
-                rfZone: 'NNNNNNNN',
-                wiredStatus: 'Normal',
-                rfStatus: 'Normal',
-                wiredAlarm: '',
-                rfAlarm: '',
-                receivedAt: DateTime.now().toIso8601String(),
+                hooterStatus: 'Normal',
+                hooterStatusReportedAt: now,
+                receivedAt: now,
               )
-            : DeviceStatus(
+            : DeviceStatus.empty().copyWith(
                 userId: 1,
                 phoneNo: phone,
-                mainsPower: 'YES',
-                solarPower: '',
-                battery: '',
-                signal: '',
-                systemStatus: 'Normal',
-                silenceStatus: '',
-                hooterStatus: '',
-                fireSystem: 'Normal',
-                wiredZone: 'NNNN',
-                rfZone: 'NNNNNNNN',
-                wiredStatus: 'Normal',
-                rfStatus: 'Normal',
-                wiredAlarm: '',
-                rfAlarm: '',
-                extAlarm: '',
-                receivedAt: DateTime.now().toIso8601String(),
+                hooterStatus: 'Normal',
+                hooterStatusReportedAt: now,
+                receivedAt: now,
               );
         await _statusRepo.insert(resetStatus);
         try {
           sl<DeviceStatusCubit>().loadAll(updatedPhone: phone, silent: true);
         } catch (_) {}
         debugPrint(
-            '✅ Fire Guard System Reset DB status updated for $normalizedPhone (Preserved existing metrics)');
+          '✅ Fire Guard System Reset DB status updated for $normalizedPhone (Preserved existing metrics)',
+        );
       } catch (e) {
         debugPrint('❌ Failed to insert reset status to DB: $e');
       }
@@ -197,34 +178,35 @@ class DeviceControl {
         );
         // If we were pending something else, we don't treat RESET as success
         isArmedDisarmedMsg = isPending ? false : true;
-        debugPrint("RESET message received. Restored pre-panic state: $finalBody");
+        debugPrint(
+          "RESET message received. Restored pre-panic state: $finalBody",
+        );
       }
       await AppPreferences.setSystemStatus(normalizedPhone, finalBody);
-      await ControlStatusPrefs.instance.saveString(finalBody);
+      await ControlStatusPref.instance.saveString(finalBody);
     }
 
     // 3. Save to database for reflection on Dashboard/List
-    try {
-      await _statusRepo.updateLatestStatus(
-        phoneNo: phone,
-        systemStatus: finalBody,
-      );
-      debugPrint('✅ System status saved to DB for $normalizedPhone: $finalBody');
+    if (!isPanelReset) {
       try {
-        sl<DeviceStatusCubit>().loadAll(updatedPhone: phone, silent: true);
-      } catch (_) {}
-    } catch (e) {
-      debugPrint('❌ Failed to save system status to DB: $e');
+        await _statusRepo.updateLatestStatus(
+          phoneNo: phone,
+          systemStatus: finalBody,
+        );
+        debugPrint(
+          '✅ System status saved to DB for $normalizedPhone: $finalBody',
+        );
+        try {
+          sl<DeviceStatusCubit>().loadAll(updatedPhone: phone, silent: true);
+        } catch (_) {}
+      } catch (e) {
+        debugPrint('❌ Failed to save system status to DB: $e');
+      }
     }
-
-    // 4. Handle failure/success tracking
     bool hasFailed = false;
     if (isPending) {
       hasFailed = !isArmedDisarmedMsg;
     }
-
-    // NEW: If we got a valid status message (Armed/Disarmed) from a Health/Status update,
-    // we should clear any previous "Failed" state even if we weren't strictly "Pending".
     if (isArmedDisarmedMsg) {
       hasFailed = false;
     }
@@ -242,13 +224,11 @@ class DeviceControl {
       "SMS Processed: $body -> $finalBody (Armed: $newIsArmed, Pending: false, Failed: $hasFailed)",
     );
 
-    // 5. Force immediate UI refresh if cubit is available
     if (controlCubit != null) {
       await controlCubit.loadStatus(
         phoneNo: phone,
         manualIsArmed: newIsArmed,
         manualIsPending: false,
-        // Direct override to stop loader and clear failed state
         manualHasFailed: hasFailed,
         body: finalBody,
       );

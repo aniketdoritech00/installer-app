@@ -12,7 +12,7 @@ class EmptyAlarmsView extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
+            CommonContainer(
               width: 120,
               height: 120,
               decoration: BoxDecoration(
@@ -20,7 +20,7 @@ class EmptyAlarmsView extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: Center(
-                child: Container(
+                child: CommonContainer(
                   width: 86,
                   height: 86,
                   decoration: BoxDecoration(

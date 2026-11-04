@@ -16,7 +16,7 @@ class AddDeviceHeaderBanner extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     safePrint('device type => $panelTypeLabel');
 
-    return Container(
+    return CommonContainer(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -59,7 +59,7 @@ class AddDeviceHeaderBanner extends StatelessWidget {
                       ),
                     ),
                     const Spacer(),
-                    Container(
+                    CommonContainer(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
                         vertical: 3,

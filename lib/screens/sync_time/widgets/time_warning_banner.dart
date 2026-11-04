@@ -51,7 +51,7 @@ class TimeWarningBanner extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
+              CommonContainer(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   color: (hasMismatch ? colors.error : colors.tertiary)

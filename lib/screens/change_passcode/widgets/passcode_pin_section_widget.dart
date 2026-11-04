@@ -97,7 +97,7 @@ class PasscodePinSectionWidget extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Container(
+                    CommonContainer(
                       width: 42,
                       height: 42,
                       decoration: BoxDecoration(
@@ -312,7 +312,7 @@ class PasscodePinSectionWidget extends StatelessWidget {
         ),
       );
     } else if (isActive) {
-      content = Container(
+      content = CommonContainer(
         width: 2.5,
         height: 22,
         decoration: BoxDecoration(
