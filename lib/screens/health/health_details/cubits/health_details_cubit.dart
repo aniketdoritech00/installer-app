@@ -178,18 +178,36 @@ class HealthDetailsCubit extends Cubit<HealthDetailsState> {
     _startHealthCountdown(AppConstants.getTotalTimeoutSeconds());
 
     try {
-      sl<PanelCommandService>().healthCheck(_phoneNo!, _userId);
+      final command = await sl<PanelCommandService>().healthCheck(
+        _phoneNo!,
+        _userId,
+      );
+      if (command == null) {
+        _healthTimer?.cancel();
+        await AppPreferences.put('health_req_start_$normalized', 0);
+        if (!isClosed) {
+          emit(
+            state.copyWith(
+              isHealthLoading: false,
+              remainingHealthSeconds: 0,
+              actionError: 'Unable to queue health status request.',
+            ),
+          );
+        }
+      }
     } catch (error) {
       debugPrint('[HealthDetailsCubit] Health check error: $error');
       _healthTimer?.cancel();
       await AppPreferences.put('health_req_start_$normalized', 0);
-      emit(
-        state.copyWith(
-          isHealthLoading: false,
-          remainingHealthSeconds: 0,
-          actionError: 'Unable to request health status: $error',
-        ),
-      );
+      if (!isClosed) {
+        emit(
+          state.copyWith(
+            isHealthLoading: false,
+            remainingHealthSeconds: 0,
+            actionError: 'Unable to request health status: $error',
+          ),
+        );
+      }
     }
   }
 
@@ -245,18 +263,36 @@ class HealthDetailsCubit extends Cubit<HealthDetailsState> {
     _startZoneCountdown(AppConstants.getTotalTimeoutSeconds());
 
     try {
-      sl<PanelCommandService>().fetchZonesAll(_phoneNo!, 'Test Label');
+      final command = await sl<PanelCommandService>().fetchZonesAll(
+        _phoneNo!,
+        'Test Label',
+      );
+      if (command == null) {
+        _zoneTimer?.cancel();
+        await AppPreferences.put('zone_req_start_$normalized', 0);
+        if (!isClosed) {
+          emit(
+            state.copyWith(
+              isZoneLoading: false,
+              remainingZoneSeconds: 0,
+              actionError: 'Unable to queue zone sync request.',
+            ),
+          );
+        }
+      }
     } catch (error) {
       debugPrint('[HealthDetailsCubit] Zone fetch error: $error');
       _zoneTimer?.cancel();
       await AppPreferences.put('zone_req_start_$normalized', 0);
-      emit(
-        state.copyWith(
-          isZoneLoading: false,
-          remainingZoneSeconds: 0,
-          actionError: 'Unable to request zone status: $error',
-        ),
-      );
+      if (!isClosed) {
+        emit(
+          state.copyWith(
+            isZoneLoading: false,
+            remainingZoneSeconds: 0,
+            actionError: 'Unable to request zone status: $error',
+          ),
+        );
+      }
     }
   }
 

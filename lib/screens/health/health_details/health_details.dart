@@ -82,11 +82,6 @@ class _HealthDetailsViewState extends State<_HealthDetailsView>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       context.read<HealthDetailsCubit>().onAppResumed();
-      context.read<DeviceStatusCubit>().loadAll(silent: true);
-      final siteId = context.read<HealthDetailsCubit>().state.siteId;
-      if (siteId != null) {
-        context.read<ZoneCubit>().loadZones(siteId, silent: true);
-      }
     }
   }
 
@@ -118,16 +113,9 @@ class _HealthDetailsViewState extends State<_HealthDetailsView>
           ),
           BlocListener<HealthDetailsCubit, HealthDetailsState>(
             listenWhen: (prev, curr) =>
-                prev.siteId != curr.siteId ||
                 prev.actionSuccess != curr.actionSuccess ||
                 prev.actionError != curr.actionError,
             listener: (context, state) {
-              if (state.siteId != null) {
-                context.read<ZoneCubit>().loadZones(
-                  state.siteId!,
-                  silent: true,
-                );
-              }
               if (state.actionSuccess != null) {
                 context.showSuccess(state.actionSuccess!);
                 context.read<HealthDetailsCubit>().clearNotification();
@@ -171,10 +159,13 @@ class _HealthDetailsViewState extends State<_HealthDetailsView>
                     final actualCount = (zoneState is ZoneLoaded)
                         ? zoneState.zones.length
                         : (_lastKnownZones?.length ?? 0);
+                    final configuredCount = int.tryParse(widget.noOfZones);
                     return HealthSectionHeader(
                       scheme: scheme,
                       title: 'Zones $actualCount',
-                      subtitle: 'Monitor your panel zones',
+                      subtitle: configuredCount == null
+                          ? 'Monitor your panel zones'
+                          : 'Showing $actualCount of $configuredCount configured panel zones',
                       subTrailing: CommandGlassButton(
                         onPressed: () => context
                             .read<HealthDetailsCubit>()
@@ -260,7 +251,7 @@ class _ExternalZoneSection extends StatelessWidget {
                   'external_zone_${zone.externalZoneIndex}_${zone.zoneIndex}',
                 ),
                 scheme: scheme,
-                externalZoneNumber: index + 1,
+                externalZoneNumber: zone.externalZoneIndex,
                 zoneNumber: zone.zoneIndex,
                 zoneLabel: zone.zoneLabel,
                 message: zone.zoneMessage,

@@ -310,9 +310,15 @@ class _HealthOverviewWidgetState extends State<HealthOverviewWidget> {
 
     if (!isFireGuard) {
       // Standard Panel Metrics
-      final wiredSys = widget.device.wiredStatus.isNotEmpty
+      final systemState = AppUtils.cleanSystemStatusBody(
+        widget.device.systemStatus,
+      );
+      final wiredSys = systemState == 'ARMED' || systemState == 'DISARMED'
+          ? systemState
+          : widget.device.wiredStatus.trim().isNotEmpty
           ? widget.device.wiredStatus
           : widget.device.systemStatus;
+      final wiredSysDisplay = AppUtils.cleanSystemStatusBody(wiredSys);
 
       final mainsUI = _getMainPowerUI(widget.device.mainsPower);
       final solarUI = _getSolarPowerUI(widget.device.solarPower);
@@ -340,11 +346,13 @@ class _HealthOverviewWidgetState extends State<HealthOverviewWidget> {
           scheme: widget.scheme,
           icon: Icons.security_rounded,
           title: 'Wired System',
-          rawValue: wiredSys,
-          displayValue: wiredSys.isEmpty ? "-" : _formatTitleCase(wiredSys),
+          rawValue: wiredSysDisplay,
+          displayValue: wiredSysDisplay.isEmpty
+              ? "-"
+              : _formatTitleCase(wiredSysDisplay),
           accent:
-              wiredSys.toUpperCase().contains("DISARMED") ||
-                  wiredSys.toUpperCase().contains("PANIC")
+              wiredSysDisplay.toUpperCase().contains("DISARMED") ||
+                  wiredSysDisplay.toUpperCase().contains("PANIC")
               ? Colors.redAccent
               : Colors.green,
         ),
@@ -364,22 +372,22 @@ class _HealthOverviewWidgetState extends State<HealthOverviewWidget> {
           displayValue: batteryUI.label,
           accent: batteryUI.color,
         ),
-        if (widget.device.wiredAlarm.isNotEmpty)
+        if (widget.device.wiredAlarm.trim().isNotEmpty)
           _buildMetricCard(
             scheme: widget.scheme,
             icon: Icons.notification_important_rounded,
             title: 'Wired Alarm',
-            rawValue: widget.device.wiredAlarm,
-            displayValue: _formatTitleCase(widget.device.wiredAlarm),
+            rawValue: widget.device.wiredAlarm.trim(),
+            displayValue: _formatTitleCase(widget.device.wiredAlarm.trim()),
             accent: Colors.redAccent,
           ),
-        if (widget.device.rfAlarm.isNotEmpty)
+        if (widget.device.rfAlarm.trim().isNotEmpty)
           _buildMetricCard(
             scheme: widget.scheme,
             icon: Icons.add_alert_rounded,
             title: 'RF Alarm',
-            rawValue: widget.device.rfAlarm,
-            displayValue: _formatTitleCase(widget.device.rfAlarm),
+            rawValue: widget.device.rfAlarm.trim(),
+            displayValue: _formatTitleCase(widget.device.rfAlarm.trim()),
             accent: Colors.redAccent,
           ),
       ]);

@@ -27,30 +27,26 @@ class DeviceControl {
     final upperBody = body.toUpperCase();
     bool isArmedDisarmedMsg = false;
     bool? newIsArmed;
-    if (upperBody.contains("WIRED ARMED")) {
+    final wiredState = RegExp(
+      r'\bWIRED(?:\s+SYSTEM)?(?:\s+STATUS)?\s*[:\-]?\s*(?:IS\s+)?(ARMED|DISARMED)\b',
+    ).firstMatch(upperBody)?.group(1);
+    final rfState = RegExp(
+      r'\bRF(?:\s+SYSTEM)?(?:\s+STATUS)?\s*[:\-]?\s*(?:IS\s+)?(ARMED|DISARMED)\b',
+    ).firstMatch(upperBody)?.group(1);
+    final String? wiredStatusUpdate = wiredState;
+    final String? rfStatusUpdate = rfState;
+
+    if (wiredState != null) {
       await AppPreferences.put(
         '${PreferenceKeys.isArmDisarm}${normalizedPhone}_wired',
-        true,
-      );
-      isArmedDisarmedMsg = true;
-    } else if (upperBody.contains("WIRED DISARMED")) {
-      await AppPreferences.put(
-        '${PreferenceKeys.isArmDisarm}${normalizedPhone}_wired',
-        false,
+        wiredState == 'ARMED',
       );
       isArmedDisarmedMsg = true;
     }
-
-    if (upperBody.contains("RF ARMED")) {
+    if (rfState != null) {
       await AppPreferences.put(
         '${PreferenceKeys.isArmDisarm}${normalizedPhone}_rf',
-        true,
-      );
-      isArmedDisarmedMsg = true;
-    } else if (upperBody.contains("RF DISARMED")) {
-      await AppPreferences.put(
-        '${PreferenceKeys.isArmDisarm}${normalizedPhone}_rf',
-        false,
+        rfState == 'ARMED',
       );
       isArmedDisarmedMsg = true;
     }
@@ -192,6 +188,8 @@ class DeviceControl {
         await _statusRepo.updateLatestStatus(
           phoneNo: phone,
           systemStatus: finalBody,
+          wiredStatus: wiredStatusUpdate,
+          rfStatus: rfStatusUpdate,
         );
         debugPrint(
           '✅ System status saved to DB for $normalizedPhone: $finalBody',

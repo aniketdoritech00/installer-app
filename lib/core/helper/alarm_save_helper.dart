@@ -267,8 +267,10 @@ class AlarmControl {
                 ? existingStatus.copyWith(
                     systemStatus: 'PANIC',
                     fireSystem: 'Alarm',
-                    wiredStatus: 'PANIC',
-                    rfStatus: 'PANIC',
+                    wiredStatus: isRf || descriptor?.isExternal == true
+                        ? existingStatus.wiredStatus
+                        : 'PANIC',
+                    rfStatus: isRf ? 'PANIC' : existingStatus.rfStatus,
                     wiredZone: isRf
                         ? existingStatus.wiredZone
                         : descriptor?.isExternal == true
@@ -297,12 +299,12 @@ class AlarmControl {
                 : DeviceStatus(
                     userId: 1,
                     phoneNo: phone,
-                    mainsPower: 'YES',
-                    solarPower: 'NO',
-                    battery: 'OK',
-                    signal: 'Strong',
+                    mainsPower: '',
+                    solarPower: '',
+                    battery: '',
+                    signal: '',
                     systemStatus: 'PANIC',
-                    silenceStatus: 'No',
+                    silenceStatus: '',
                     fireSystem: 'Alarm',
                     wiredZone: isRf || descriptor?.isExternal == true
                         ? 'NNNN'
@@ -310,8 +312,10 @@ class AlarmControl {
                     rfZone: isRf
                         ? _updateZoneString('NNNNNNNN', targetZoneIdx, 'F')
                         : 'NNNNNNNN',
-                    wiredStatus: 'PANIC',
-                    rfStatus: 'PANIC',
+                    wiredStatus: isRf || descriptor?.isExternal == true
+                        ? ''
+                        : 'PANIC',
+                    rfStatus: isRf ? 'PANIC' : '',
                     wiredAlarm: isRf || descriptor?.isExternal == true
                         ? ''
                         : alarmToken,
@@ -392,24 +396,64 @@ class AlarmControl {
 
         final normalized = AppPreferences.normalizePhone(phone);
         try {
-          final existing = await DeviceStatusRepository().getLatestByPhone(
-            phone,
+          final repository = DeviceStatusRepository();
+          final existing = await repository.getLatestByPhone(phone);
+          final savedSnapshot = await AppPreferences.get(
+            'pre_alarm_device_status_$normalized',
+            '',
           );
+          DeviceStatus? preAlarmStatus;
+          if (savedSnapshot is String && savedSnapshot.isNotEmpty) {
+            try {
+              final decoded = jsonDecode(savedSnapshot);
+              if (decoded is Map) {
+                preAlarmStatus = DeviceStatus.fromMap(
+                  Map<String, dynamic>.from(decoded),
+                );
+              }
+            } catch (e) {
+              debugPrint("Failed to decode pre-alarm status snapshot: $e");
+            }
+          }
+
           final now = DateTime.now().toIso8601String();
-          final restoredStatus = (existing ?? DeviceStatus.empty()).copyWith(
-            userId: existing?.userId ?? 1,
+          final baseStatus = preAlarmStatus ?? existing ?? DeviceStatus.empty();
+          final restoredStatus = baseStatus.copyWith(
+            userId: baseStatus.userId ?? 1,
             phoneNo: phone,
+            systemStatus: preAlarmStatus?.systemStatus.isNotEmpty == true
+                ? preAlarmStatus!.systemStatus
+                : 'Normal',
+            fireSystem: preAlarmStatus?.fireSystem.isNotEmpty == true
+                ? preAlarmStatus!.fireSystem
+                : 'Normal',
+            wiredStatus: _resetAlarmStatus(baseStatus.wiredStatus),
+            rfStatus: _resetAlarmStatus(baseStatus.rfStatus),
+            wiredAlarm: preAlarmStatus?.wiredAlarm ?? '',
+            rfAlarm: preAlarmStatus?.rfAlarm ?? '',
+            extAlarm: preAlarmStatus?.extAlarm ?? '',
             hooterStatus: 'Normal',
             hooterStatusReportedAt: now,
-            wiredZone: _clearZoneFaultCodes(existing?.wiredZone ?? ''),
-            rfZone: _clearZoneFaultCodes(existing?.rfZone ?? ''),
+            wiredZone: _clearZoneFaultCodes(
+              preAlarmStatus?.wiredZone.isNotEmpty == true
+                  ? preAlarmStatus!.wiredZone
+                  : existing?.wiredZone ?? baseStatus.wiredZone,
+            ),
+            rfZone: _clearZoneFaultCodes(
+              preAlarmStatus?.rfZone.isNotEmpty == true
+                  ? preAlarmStatus!.rfZone
+                  : existing?.rfZone ?? baseStatus.rfZone,
+            ),
             receivedAt: now,
           );
 
-          await DeviceStatusRepository().insert(restoredStatus);
+          await repository.insert(
+            restoredStatus,
+            preserveExistingOnEmpty: false,
+          );
           await AppPreferences.put('pre_alarm_device_status_$normalized', '');
           debugPrint(
-            "Restored DeviceStatus in DB for $phone: ${restoredStatus.toMap()}",
+            "Restored pre-alarm DeviceStatus in DB for $phone: ${restoredStatus.toMap()}",
           );
 
           try {
@@ -529,8 +573,12 @@ class AlarmControl {
   String _clearZoneFaultCodes(String value) {
     return value
         .split('')
-        .map((code) => code == 'O' || code == 'S' ? 'N' : code)
+        .map((code) => code == 'O' || code == 'S' || code == 'F' ? 'N' : code)
         .join();
+  }
+
+  String _resetAlarmStatus(String value) {
+    return value.toUpperCase() == 'PANIC' ? 'Normal' : value;
   }
 }
 

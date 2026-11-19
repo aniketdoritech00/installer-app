@@ -16,17 +16,8 @@ class ZoneStatusUI {
   static ZoneStatusUI resolve({
     String? override,
     required String defaultValue,
-    required bool isActive,
     required IconData defaultIcon,
   }) {
-    if (!isActive) {
-      return const ZoneStatusUI(
-        title: 'Alarm',
-        color: Colors.redAccent,
-        icon: Icons.warning_amber_rounded,
-      );
-    }
-
     final raw = (override != null && override.trim().isNotEmpty)
         ? override.trim()
         : defaultValue.trim();
@@ -37,6 +28,13 @@ class ZoneStatusUI {
         title: 'Fire',
         color: Colors.redAccent,
         icon: Icons.local_fire_department_rounded,
+      );
+    }
+    if (upper.contains('ALARM') || upper.contains('ALERT')) {
+      return const ZoneStatusUI(
+        title: 'Alarm',
+        color: Colors.redAccent,
+        icon: Icons.warning_amber_rounded,
       );
     }
     if (upper.contains('OPEN') || upper == 'O') {
@@ -60,7 +58,7 @@ class ZoneStatusUI {
         icon: Icons.phonelink_erase_rounded,
       );
     }
-    if (upper.contains('NORMAL') || upper == 'N' || isActive) {
+    if (upper.contains('NORMAL') || upper == 'N') {
       return ZoneStatusUI(
         title: 'Normal',
         color: Colors.green,
@@ -69,8 +67,8 @@ class ZoneStatusUI {
     }
 
     return ZoneStatusUI(
-      title: raw.isNotEmpty ? raw : 'Not Received',
-      color: isActive ? Colors.green : Colors.redAccent,
+      title: raw.isNotEmpty ? raw : 'Unknown',
+      color: Colors.blueGrey,
       icon: defaultIcon,
     );
   }
@@ -80,7 +78,7 @@ class ZoneItems extends StatelessWidget {
   final ColorScheme scheme;
   final int zoneNumber;
   final bool isLast;
-  final bool isActive;
+  final bool isFirst;
   final ZoneMasterModel? zoneModel;
   final String? wiredStatusOverride;
   final String? rfStatusOverride;
@@ -90,7 +88,7 @@ class ZoneItems extends StatelessWidget {
     required this.scheme,
     required this.zoneNumber,
     required this.isLast,
-    this.isActive = true,
+    this.isFirst = false,
     this.zoneModel,
     this.wiredStatusOverride,
     this.rfStatusOverride,
@@ -101,31 +99,27 @@ class ZoneItems extends StatelessWidget {
     final wiredNameLabel = zoneModel?.zoneLabel?.trim() ?? 'Zone $zoneNumber';
     final rfNameLabel = zoneModel?.zoneRfLabel?.trim() ?? 'Zone $zoneNumber';
 
-    final isWiredActive = zoneModel?.isActive ?? true;
-    final isRfActive = zoneModel?.isRfActive ?? true;
     final zoneFault = ZoneFault.typeFromStatusMessage(zoneModel?.zoneMessage);
 
     final wiredUI = ZoneStatusUI.resolve(
       override: zoneFault ?? wiredStatusOverride,
       defaultValue: 'Normal',
-      isActive: zoneFault != null || isWiredActive,
       defaultIcon: Icons.cable_rounded,
     );
 
     final rfUI = ZoneStatusUI.resolve(
       override: rfStatusOverride,
       defaultValue: 'Normal',
-      isActive: isRfActive,
       defaultIcon: Icons.wifi_tethering_rounded,
     );
 
     final bool isFireOrShortOrAlarm =
-        !isWiredActive ||
-        !isRfActive ||
         wiredUI.title == 'Fire' ||
         wiredUI.title == 'Short' ||
+        wiredUI.title == 'Alarm' ||
         rfUI.title == 'Fire' ||
-        rfUI.title == 'Short';
+        rfUI.title == 'Short' ||
+        rfUI.title == 'Alarm';
 
     final bool isIsolated =
         !isFireOrShortOrAlarm &&
@@ -145,7 +139,7 @@ class ZoneItems extends StatelessWidget {
             : overallColor.commonOpacity(0.04),
         borderRadius: BorderRadius.vertical(
           bottom: Radius.circular(isLast ? 20 : 0),
-          top: Radius.circular(zoneNumber == 1 ? 20 : 0),
+          top: Radius.circular(isFirst ? 20 : 0),
         ),
         border: isLast
             ? null

@@ -48,6 +48,14 @@ SmsCategory detectSmsCategory(String body) {
     return SmsCategory.panelUserData;
   }
 
+  final panelArmStatus = RegExp(
+    r'\b(?:WIRED|RF)(?:\s+SYSTEM)?(?:\s+STATUS)?\s*[:\-]?\s*(?:IS\s+)?(?:ARMED|DISARMED)\b',
+  ).hasMatch(text);
+  if (panelArmStatus) {
+    debugPrint("Matched: systemStatus (wired/RF arm state)");
+    return SmsCategory.systemStatus;
+  }
+
   /// Configuration Changes
   final matchedKeyword = configKeywords.firstWhere(
     (k) => text.contains(k),

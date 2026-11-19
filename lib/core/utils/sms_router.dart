@@ -31,13 +31,17 @@ Future<void> processIncomingSms(
 }) async {
   final upper = body.toUpperCase();
   final isReset = isSystemResetMessage(body);
+  final type = detectSmsCategory(body);
 
-  if (!upper.contains("DIGITALS ALERT") && !isReset) return;
+  if (!upper.contains("DIGITALS ALERT") &&
+      !isReset &&
+      type != SmsCategory.systemStatus) {
+    return;
+  }
 
   final clean = body
       .replaceAll(RegExp(r'DIGITALS\s+ALERT:?', caseSensitive: false), '')
       .trim();
-  final type = detectSmsCategory(body);
   debugPrint("Type of message detected: $type from $sender");
 
   final bool isActionResponse =

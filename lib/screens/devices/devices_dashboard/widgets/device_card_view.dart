@@ -5,6 +5,7 @@ import 'package:di_cqur/data/models/create_site_model.dart';
 import 'package:di_cqur/data/models/device_status_model.dart';
 import 'package:di_cqur/screens/alarms/repositories/alarm_repository.dart';
 import 'package:di_cqur/screens/control/cubits/controls_cubit.dart';
+import 'package:di_cqur/screens/health/cubits/device_status_cubit.dart';
 import 'package:di_cqur/screens/health/repositories/device_status_log.dart';
 
 class DeviceCardView extends StatefulWidget {
@@ -114,12 +115,18 @@ class _DeviceCardViewState extends State<DeviceCardView> {
     );
     final statusColor = statuses.color;
 
-    return BlocListener<ControlCubit, ControlState>(
+    return BlocListener<DeviceStatusCubit, DeviceStatusState>(
       listenWhen: (prev, curr) =>
+          curr is DeviceStatusLoaded &&
           curr.lastUpdatedPhone ==
-          AppPreferences.normalizePhone(site.simNumber),
+              AppPreferences.normalizePhone(site.simNumber),
       listener: (context, state) => _loadStatus(),
-      child: Semantics(
+      child: BlocListener<ControlCubit, ControlState>(
+        listenWhen: (prev, curr) =>
+            curr.lastUpdatedPhone ==
+            AppPreferences.normalizePhone(site.simNumber),
+        listener: (context, state) => _loadStatus(),
+        child: Semantics(
         button: true,
         label: '$deviceName, $panelType, ID $userId, ${statuses.label}',
         child: AnimatedScale(
@@ -195,6 +202,7 @@ class _DeviceCardViewState extends State<DeviceCardView> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

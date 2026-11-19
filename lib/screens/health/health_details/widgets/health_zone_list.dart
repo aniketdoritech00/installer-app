@@ -29,7 +29,7 @@ class HealthZoneList extends StatelessWidget {
       if (char == 'I') return 'Isolate';
       if (char == 'N') return 'Normal';
     }
-    return '';
+    return 'Normal';
   }
 
   @override
@@ -90,7 +90,7 @@ class HealthZoneList extends StatelessWidget {
                   scheme: scheme,
                   zoneNumber: zoneNumber,
                   isLast: index == zones.length - 1,
-                  isActive: zoneModel.isActive ?? true,
+                  isFirst: index == 0,
                   zoneModel: zoneModel,
                   wiredStatusOverride: wiredOverride,
                   rfStatusOverride: rfOverride,

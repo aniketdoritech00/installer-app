@@ -25,10 +25,16 @@ class ExternalZoneItems extends StatelessWidget {
     final resolvedStatus = ZoneStatusUI.resolve(
       override: message,
       defaultValue: 'Normal',
-      isActive: true,
       defaultIcon: Icons.sensors_rounded,
     );
-    final statusUI = hasAlarm && resolvedStatus.title == 'Normal'
+    final recognizedStatuses = const {
+      'Alarm',
+      'Fire',
+      'Short',
+      'Open',
+      'Isolate',
+    };
+    final statusUI = hasAlarm && !recognizedStatuses.contains(resolvedStatus.title)
         ? const ZoneStatusUI(
             title: 'Alarm',
             color: Colors.redAccent,

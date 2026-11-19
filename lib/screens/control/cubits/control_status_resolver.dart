@@ -57,8 +57,7 @@ class ControlStatusResolver {
     final normalized = AppPreferences.normalizePhone(phoneNo);
 
     // ── 1. Raw status string (for misc UI) ────────────────────────────────────
-    final String statusString =
-        await ControlStatusPref.instance.getString() ?? '';
+    var statusString = await ControlStatusPref.instance.getString() ?? '';
 
     // ── 2. Arm/Disarm state ───────────────────────────────────────────────────
     bool isArmed;
@@ -105,34 +104,36 @@ class ControlStatusResolver {
       phoneNo,
     );
 
-    if (manualIsArmed == null &&
-        deviceStatus != null &&
-        deviceStatus.systemStatus.isNotEmpty) {
-      final String sysStatus = AppUtils.cleanSystemStatusBody(
-        deviceStatus.systemStatus.toUpperCase(),
+    String? resolvedDbArmState;
+    if (deviceStatus != null) {
+      final systemState = AppUtils.cleanSystemStatusBody(
+        deviceStatus.systemStatus,
       );
+      final wiredState = AppUtils.cleanSystemStatusBody(
+        deviceStatus.wiredStatus,
+      );
+      final sysStatus =
+          systemState == 'ARMED' || systemState == 'DISARMED'
+          ? systemState
+          : wiredState == 'ARMED' || wiredState == 'DISARMED'
+          ? wiredState
+          : systemState;
 
-      if (sysStatus == 'ARMED') {
-        isArmed = true;
-        await AppPreferences.put(
-          '${PreferenceKeys.isArmDisarm}$normalized',
-          true,
-        );
-        await AppPreferences.put(
-          '${PreferenceKeys.prePanicArmState}_$normalized',
-          true,
-        );
-      } else if (sysStatus == 'DISARMED') {
-        isArmed = false;
-        await AppPreferences.put(
-          '${PreferenceKeys.isArmDisarm}$normalized',
-          false,
-        );
-        await AppPreferences.put(
-          '${PreferenceKeys.prePanicArmState}_$normalized',
-          false,
-        );
-      } else if (sysStatus == 'RESET') {
+      if (sysStatus == 'ARMED' || sysStatus == 'DISARMED') {
+        resolvedDbArmState = sysStatus;
+        statusString = sysStatus;
+        if (manualIsArmed == null) {
+          isArmed = sysStatus == 'ARMED';
+          await AppPreferences.put(
+            '${PreferenceKeys.isArmDisarm}$normalized',
+            isArmed,
+          );
+          await AppPreferences.put(
+            '${PreferenceKeys.prePanicArmState}_$normalized',
+            isArmed,
+          );
+        }
+      } else if (manualIsArmed == null && sysStatus == 'RESET') {
         final bool prePanicIsArmed = await AppPreferences.get(
           '${PreferenceKeys.prePanicArmState}_$normalized',
           await AppPreferences.get(
@@ -145,17 +146,18 @@ class ControlStatusResolver {
           '${PreferenceKeys.isArmDisarm}$normalized',
           prePanicIsArmed,
         );
-      } else if (sysStatus == 'PANIC') {
+      } else if (manualIsArmed == null && sysStatus == 'PANIC') {
         isArmed = await AppPreferences.get(
           '${PreferenceKeys.isArmDisarm}$normalized',
           false,
         );
       }
 
-      await AppPreferences.setSystemStatus(
-        normalized,
-        deviceStatus.systemStatus,
-      );
+      final persistedSystemStatus =
+          resolvedDbArmState ?? deviceStatus.systemStatus;
+      if (persistedSystemStatus.isNotEmpty) {
+        await AppPreferences.setSystemStatus(normalized, persistedSystemStatus);
+      }
     }
 
     // Fallback DeviceStatus when DB has no record or empty systemStatus

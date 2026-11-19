@@ -120,6 +120,25 @@ class StatusSaveHelper {
         );
       }
 
+      final reportedSystemState = AppUtils.cleanSystemStatusBody(
+        deviceStatus.systemStatus,
+      );
+      deviceStatus = deviceStatus.copyWith(
+        wiredStatus:
+            reportedSystemState == 'ARMED' || reportedSystemState == 'DISARMED'
+            ? reportedSystemState
+            : deviceStatus.wiredStatus,
+        wiredAlarm: _isExplicitlyEmptyField(body, 'Wired Alarm')
+            ? ''
+            : deviceStatus.wiredAlarm,
+        rfAlarm: _isExplicitlyEmptyField(body, 'RF Alarm')
+            ? ''
+            : deviceStatus.rfAlarm,
+        extAlarm: _isExplicitlyEmptyField(body, 'Ext Alarm')
+            ? ''
+            : deviceStatus.extAlarm,
+      );
+
       debugPrint("Parsed DeviceStatus: ${deviceStatus.toMap()}");
 
       final normalized = AppPreferences.normalizePhone(phone);
@@ -167,7 +186,10 @@ class StatusSaveHelper {
           "System Reset processed: Hooter set to Normal; other Health Details preserved for $phone",
         );
       } else {
-        await _repo.insert(deviceStatus);
+        await _repo.insert(
+          deviceStatus,
+          preserveExistingOnEmpty: false,
+        );
 
         if (deviceStatus.systemStatus.isNotEmpty) {
           await AppPreferences.setSystemStatus(
@@ -291,6 +313,19 @@ class StatusSaveHelper {
       debugPrint(stack.toString());
       rethrow;
     }
+  }
+
+  bool _isExplicitlyEmptyField(String body, String label) {
+    for (final line in body.split(RegExp(r'\r?\n'))) {
+      final separator = line.indexOf(':');
+      if (separator < 0) continue;
+      if (line.substring(0, separator).trim().toLowerCase() ==
+              label.toLowerCase() &&
+          line.substring(separator + 1).trim().isEmpty) {
+        return true;
+      }
+    }
+    return false;
   }
 
   String _reportedOrExisting(String reported, String existing) =>

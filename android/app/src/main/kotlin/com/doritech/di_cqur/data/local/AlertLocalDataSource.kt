@@ -36,8 +36,10 @@ object AlertLocalDataSource {
                     ensureTablesExist(database)
 
                     val now = Date()
-                    val isoTimestamp = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS", Locale.US).format(now)
-                    val readableTimestamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(now)
+                    val isoTimestamp =
+                        SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS", Locale.US).format(now)
+                    val readableTimestamp =
+                        SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(now)
 
                     val parsed = parseAlertBody(body, isoTimestamp)
                     val isPanelRegistered =
@@ -54,7 +56,10 @@ object AlertLocalDataSource {
                                     readableTimestamp
                                 )
                             } else {
-                                Log.w(TAG, "Cannot map external alarm to an enabled site for $sender")
+                                Log.w(
+                                    TAG,
+                                    "Cannot map external alarm to an enabled site for $sender"
+                                )
                             }
                         }
 
@@ -79,11 +84,20 @@ object AlertLocalDataSource {
                             }
                             database.insert("alerts", null, alertValues)
 
-                            updateDeviceStatusAlarm(database, sender, parsed.operator, parsed.message, readableTimestamp)
+                            updateDeviceStatusAlarm(
+                                database,
+                                sender,
+                                parsed.operator,
+                                parsed.message,
+                                readableTimestamp
+                            )
 
                             Log.i(TAG, "Persisted alert in SQLite for $sender (${parsed.operator})")
                         } else {
-                            Log.i(TAG, "Alert already persisted; synchronized external zone for $sender")
+                            Log.i(
+                                TAG,
+                                "Alert already persisted; synchronized external zone for $sender"
+                            )
                         }
                         database.setTransactionSuccessful()
                         success = true
@@ -113,7 +127,8 @@ object AlertLocalDataSource {
                 try {
                     ensureTablesExist(database)
 
-                    val readableTimestamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
+                    val readableTimestamp =
+                        SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
                     val digits = sender.replace(Regex("[^0-9]"), "")
                     val last10 = if (digits.length >= 10) digits.takeLast(10) else digits
 
@@ -179,7 +194,8 @@ object AlertLocalDataSource {
             db.use { database ->
                 ensureTablesExist(database)
 
-                val readableTimestamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
+                val readableTimestamp =
+                    SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
                 val commandValues = ContentValues().apply {
                     put("user_id", 1)
                     put("phone_no", sender)
@@ -198,7 +214,8 @@ object AlertLocalDataSource {
     }
 
     private fun ensureTablesExist(db: SQLiteDatabase) {
-        db.execSQL("""
+        db.execSQL(
+            """
             CREATE TABLE IF NOT EXISTS alerts (
               id INTEGER PRIMARY KEY AUTOINCREMENT,
               phoneNumber TEXT,
@@ -210,9 +227,11 @@ object AlertLocalDataSource {
               is_request_reset TEXT,
               isAcknowledged INTEGER DEFAULT 0
             )
-        """.trimIndent())
+        """.trimIndent()
+        )
 
-        db.execSQL("""
+        db.execSQL(
+            """
             CREATE TABLE IF NOT EXISTS command_logs (
               id INTEGER PRIMARY KEY AUTOINCREMENT,
               user_id INTEGER,
@@ -221,9 +240,11 @@ object AlertLocalDataSource {
               sent_at TEXT,
               status TEXT
             )
-        """.trimIndent())
+        """.trimIndent()
+        )
 
-        db.execSQL("""
+        db.execSQL(
+            """
             CREATE TABLE IF NOT EXISTS device_status (
               id INTEGER PRIMARY KEY AUTOINCREMENT,
               user_id INTEGER,
@@ -246,9 +267,11 @@ object AlertLocalDataSource {
               ext_alarm TEXT,
               received_at TEXT
             )
-        """.trimIndent())
+        """.trimIndent()
+        )
 
-        db.execSQL("""
+        db.execSQL(
+            """
             CREATE TABLE IF NOT EXISTS external_zone_master (
               id INTEGER PRIMARY KEY AUTOINCREMENT,
               site_id INTEGER NOT NULL,
@@ -260,7 +283,8 @@ object AlertLocalDataSource {
               FOREIGN KEY (site_id) REFERENCES site_master(id) ON DELETE CASCADE,
               UNIQUE(site_id, external_zone_index, zone_index)
             )
-        """.trimIndent())
+        """.trimIndent()
+        )
 
         StatusLocalDataSource.ensureHooterStatusReportedAtColumn(db)
     }
@@ -313,11 +337,15 @@ object AlertLocalDataSource {
             put("updated_at", timestamp)
         }
 
-        val updatedRows = db.update("external_zone_master", values, selection, selectionArgs.toTypedArray())
+        val updatedRows =
+            db.update("external_zone_master", values, selection, selectionArgs.toTypedArray())
         if (updatedRows == 0) {
             db.insertOrThrow("external_zone_master", null, values)
         }
-        Log.i(TAG, "Persisted external zone ${zone.externalZoneIndex}/${zone.zoneIndex} for site $siteId")
+        Log.i(
+            TAG,
+            "Persisted external zone ${zone.externalZoneIndex}/${zone.zoneIndex} for site $siteId"
+        )
     }
 
     private data class ParsedAlert(
@@ -373,16 +401,19 @@ object AlertLocalDataSource {
                         message =
                             "External Zone ${externalPair.groupValues[2].toInt()}: $afterArrow"
                     }
+
                     externalZone != null -> {
                         operator = "Zone${externalZone.groupValues[1]}"
                         eventType = eventTypePart.ifBlank { "ALARM" }
                         message = afterArrow
                     }
+
                     beforeArrow.contains(":") -> {
                         operator = labelPart
                         eventType = eventTypePart
                         message = afterArrow
                     }
+
                     else -> {
                         operator = beforeArrow
                         eventType = "ALARM"
@@ -423,29 +454,38 @@ object AlertLocalDataSource {
             put("received_at", timestamp)
         }
 
-        val rows = db.update(
+        var latestStatusId: Long? = null
+        db.query(
             "device_status",
-            values,
-            "phone_no LIKE ?",
-            arrayOf("%$last10")
-        )
+            arrayOf("id", "phone_no"),
+            null,
+            null,
+            null,
+            null,
+            "id DESC"
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                val storedPhone = cursor.getString(1) ?: continue
+                val storedDigits = storedPhone.replace(Regex("[^0-9]"), "")
+                val storedLast10 =
+                    if (storedDigits.length >= 10) storedDigits.takeLast(10) else storedDigits
+                if (storedLast10 == last10) {
+                    latestStatusId = cursor.getLong(0)
+                    break
+                }
+            }
+        }
 
-        if (rows == 0) {
+        if (latestStatusId != null) {
+            db.update(
+                "device_status",
+                values,
+                "id = ?",
+                arrayOf(latestStatusId.toString())
+            )
+        } else {
             values.put("user_id", 1)
             values.put("phone_no", phone)
-            values.put("mains_power", "YES")
-            values.put("solar_power", "NO")
-            values.put("battery", "OK")
-            values.put("signal", "Strong")
-            values.put("silence_status", "No")
-            values.put("fire_system", "Alarm")
-            values.put("wired_zone", "FFFF")
-            values.put("rf_zone", "NNNNNNNN")
-            values.put("wired_status", "PANIC")
-            values.put("rf_status", "PANIC")
-            values.put("wired_alarm", if (isRf) "" else alarmToken)
-            values.put("rf_alarm", if (isRf) alarmToken else "")
-            values.put("ext_alarm", "")
             db.insert("device_status", null, values)
         }
     }
