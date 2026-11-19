@@ -1,7 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:di_cqur/core/widgets/common_container.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:di_cqur/core/constants/app_singleton.dart';
+import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/data/models/device_status_model.dart';
 import 'package:di_cqur/data/models/settings_model/zone_master_model.dart';
 import 'package:di_cqur/screens/health/health_details/widgets/zone_items.dart';
@@ -56,11 +53,11 @@ class HealthZoneList extends StatelessWidget {
               color: scheme.surface,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: scheme.outlineVariant.withValues(alpha: 0.45),
+                color: scheme.outlineVariant.commonOpacity(0.45),
               ),
               boxShadow: [
                 BoxShadow(
-                  color: scheme.shadow.withValues(alpha: 0.025),
+                  color: scheme.shadow.commonOpacity(0.025),
                   blurRadius: 10,
                   offset: const Offset(0, 3),
                 ),
