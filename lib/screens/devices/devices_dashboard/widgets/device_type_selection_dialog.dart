@@ -67,14 +67,14 @@ class _DeviceTypeSelectionDialogState extends State<DeviceTypeSelectionDialog>
           children: [
             Row(
               children: [
-                Container(
+                CommonContainer(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: colors.primary.commonOpacity(0.12),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
-                    Icons.devices_other_rounded,
+                    Icons.admin_panel_settings_rounded,
                     color: colors.primary,
                     size: 24,
                   ),
@@ -85,7 +85,7 @@ class _DeviceTypeSelectionDialogState extends State<DeviceTypeSelectionDialog>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Select Device Type',
+                        'Select Panel Type',
                         style: TextStyle(
                           fontSize: 19,
                           fontWeight: FontWeight.w800,
@@ -95,7 +95,7 @@ class _DeviceTypeSelectionDialogState extends State<DeviceTypeSelectionDialog>
                       ),
                       3.verticalSpace,
                       Text(
-                        'Choose the type of device you want to configure',
+                        'Choose the type of panel you want to configure',
                         style: TextStyle(
                           fontSize: 13,
                           color: colors.onSurfaceVariant,
@@ -163,7 +163,7 @@ class _DeviceTypeSelectionDialogState extends State<DeviceTypeSelectionDialog>
       decoration: BoxDecoration(
         color: isSelected
             ? colors.primary.commonOpacity(0.1)
-            : colors.surfaceContainer,
+            : colors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
           color: isSelected
@@ -217,7 +217,7 @@ class _DeviceTypeSelectionDialogState extends State<DeviceTypeSelectionDialog>
                             ),
                           ),
                           8.horizontalSpace,
-                          Container(
+                          CommonContainer(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 8,
                               vertical: 3,
@@ -251,7 +251,7 @@ class _DeviceTypeSelectionDialogState extends State<DeviceTypeSelectionDialog>
                   ),
                 ),
                 10.horizontalSpace,
-                Container(
+                CommonContainer(
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(

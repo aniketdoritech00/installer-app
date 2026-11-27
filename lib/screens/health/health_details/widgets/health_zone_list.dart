@@ -1,6 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:di_cqur/core/constants/app_singleton.dart';
+import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/data/models/device_status_model.dart';
 import 'package:di_cqur/data/models/settings_model/zone_master_model.dart';
 import 'package:di_cqur/screens/health/health_details/widgets/zone_items.dart';
@@ -28,7 +26,7 @@ class HealthZoneList extends StatelessWidget {
       if (char == 'I') return 'Isolate';
       if (char == 'N') return 'Normal';
     }
-    return '';
+    return 'Normal';
   }
 
   @override
@@ -50,16 +48,16 @@ class HealthZoneList extends StatelessWidget {
             );
           }
 
-          return Container(
+          return CommonContainer(
             decoration: BoxDecoration(
               color: scheme.surface,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: scheme.outlineVariant.withValues(alpha: 0.45),
+                color: scheme.outlineVariant.commonOpacity(0.45),
               ),
               boxShadow: [
                 BoxShadow(
-                  color: scheme.shadow.withValues(alpha: 0.025),
+                  color: scheme.shadow.commonOpacity(0.025),
                   blurRadius: 10,
                   offset: const Offset(0, 3),
                 ),
@@ -89,7 +87,7 @@ class HealthZoneList extends StatelessWidget {
                   scheme: scheme,
                   zoneNumber: zoneNumber,
                   isLast: index == zones.length - 1,
-                  isActive: zoneModel.isActive ?? true,
+                  isFirst: index == 0,
                   zoneModel: zoneModel,
                   wiredStatusOverride: wiredOverride,
                   rfStatusOverride: rfOverride,

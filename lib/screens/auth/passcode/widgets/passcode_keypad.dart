@@ -43,7 +43,7 @@ class PasscodeKeypad extends StatelessWidget {
       );
     }
 
-    return Container(
+    return CommonContainer(
       padding: EdgeInsets.fromLTRB(
         isSmallScreen ? 24 : 32,
         4,

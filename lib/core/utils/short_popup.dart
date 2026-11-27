@@ -11,7 +11,7 @@ void showCallerIdMiniPopup(BuildContext context , String label ,{String? actionM
         ),
         elevation: 0,
         backgroundColor: Colors.transparent,
-        child: Container(
+        child: CommonContainer(
           padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 25),
           decoration: BoxDecoration(
             color: Colors.blueAccent,
@@ -27,7 +27,7 @@ void showCallerIdMiniPopup(BuildContext context , String label ,{String? actionM
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
+              CommonContainer(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: Colors.white.commonOpacity(0.2),

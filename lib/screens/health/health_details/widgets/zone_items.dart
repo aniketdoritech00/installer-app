@@ -1,4 +1,5 @@
 import 'package:di_cqur/core/utils/app_exports.dart';
+import 'package:di_cqur/core/utils/zone_fault.dart';
 import 'package:di_cqur/data/models/settings_model/zone_master_model.dart';
 
 class ZoneStatusUI {
@@ -11,57 +12,15 @@ class ZoneStatusUI {
     required this.color,
     required this.icon,
   });
-}
 
-class ZoneItems extends StatelessWidget {
-  final ColorScheme scheme;
-  final int zoneNumber;
-  final bool isLast;
-  final bool isActive;
-  final ZoneMasterModel? zoneModel;
-  final String? wiredStatusOverride;
-  final String? rfStatusOverride;
-
-  const ZoneItems({
-    super.key,
-    required this.scheme,
-    required this.zoneNumber,
-    required this.isLast,
-    this.isActive = true,
-    this.zoneModel,
-    this.wiredStatusOverride,
-    this.rfStatusOverride,
-  });
-
-  String _formatTitleCase(String text) {
-    if (text.trim().isEmpty) return '';
-    return text
-        .trim()
-        .split(' ')
-        .map((word) {
-          if (word.isEmpty) return '';
-          return word[0].toUpperCase() + word.substring(1).toLowerCase();
-        })
-        .join(' ');
-  }
-
-  ZoneStatusUI _resolveZoneStatusUI(
+  static ZoneStatusUI resolve({
     String? override,
-    String defaultVal,
-    bool isActive,
-    IconData defaultIcon,
-  ) {
-    if (!isActive) {
-      return const ZoneStatusUI(
-        title: 'Alarm',
-        color: Colors.redAccent,
-        icon: Icons.warning_amber_rounded,
-      );
-    }
-
+    required String defaultValue,
+    required IconData defaultIcon,
+  }) {
     final raw = (override != null && override.trim().isNotEmpty)
         ? override.trim()
-        : defaultVal.trim();
+        : defaultValue.trim();
     final upper = raw.toUpperCase();
 
     if (upper.contains('FIRE') || upper == 'F') {
@@ -71,7 +30,27 @@ class ZoneItems extends StatelessWidget {
         icon: Icons.local_fire_department_rounded,
       );
     }
-
+    if (upper.contains('ALARM') || upper.contains('ALERT')) {
+      return const ZoneStatusUI(
+        title: 'Alarm',
+        color: Colors.redAccent,
+        icon: Icons.warning_amber_rounded,
+      );
+    }
+    if (upper.contains('OPEN') && upper.contains('SHORT')) {
+      return const ZoneStatusUI(
+        title: 'Open + Short',
+        color: Colors.deepOrangeAccent,
+        icon: Icons.sensors_off_rounded,
+      );
+    }
+    if (upper.contains('OPEN') || upper == 'O') {
+      return const ZoneStatusUI(
+        title: 'Open',
+        color: Colors.deepOrangeAccent,
+        icon: Icons.sensors_off_rounded,
+      );
+    }
     if (upper.contains('SHORT') || upper == 'S') {
       return const ZoneStatusUI(
         title: 'Short',
@@ -79,7 +58,6 @@ class ZoneItems extends StatelessWidget {
         icon: Icons.flash_on_rounded,
       );
     }
-
     if (upper.contains('ISOLATE') || upper == 'I') {
       return ZoneStatusUI(
         title: 'Isolate',
@@ -87,8 +65,7 @@ class ZoneItems extends StatelessWidget {
         icon: Icons.phonelink_erase_rounded,
       );
     }
-
-    if (upper.contains('NORMAL') || upper == 'N' || isActive) {
+    if (upper.contains('NORMAL') || upper == 'N') {
       return ZoneStatusUI(
         title: 'Normal',
         color: Colors.green,
@@ -97,47 +74,69 @@ class ZoneItems extends StatelessWidget {
     }
 
     return ZoneStatusUI(
-      title: raw.isNotEmpty ? raw : 'Not Received',
-      color: isActive ? Colors.green : Colors.redAccent,
+      title: raw.isNotEmpty ? raw : 'Unknown',
+      color: Colors.blueGrey,
       icon: defaultIcon,
     );
   }
+}
+
+class ZoneItems extends StatelessWidget {
+  final ColorScheme scheme;
+  final int zoneNumber;
+  final bool isLast;
+  final bool isFirst;
+  final ZoneMasterModel? zoneModel;
+  final String? wiredStatusOverride;
+  final String? rfStatusOverride;
+
+  const ZoneItems({
+    super.key,
+    required this.scheme,
+    required this.zoneNumber,
+    required this.isLast,
+    this.isFirst = false,
+    this.zoneModel,
+    this.wiredStatusOverride,
+    this.rfStatusOverride,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final wiredNameLabel = zoneModel?.zoneLabel?.trim() ?? '';
-    final rfNameLabel = zoneModel?.zoneRfLabel?.trim() ?? '';
+    final wiredNameLabel = zoneModel?.zoneLabel?.trim() ?? 'Zone $zoneNumber';
+    final rfNameLabel = zoneModel?.zoneRfLabel?.trim() ?? 'Zone $zoneNumber';
 
-    final isWiredActive = zoneModel?.isActive ?? true;
-    final isRfActive = zoneModel?.isRfActive ?? true;
+    final zoneFault = ZoneFault.typeFromStatusMessage(zoneModel?.zoneMessage);
 
-    final wiredUI = _resolveZoneStatusUI(
-      wiredStatusOverride,
-      'Normal',
-      isWiredActive,
-      Icons.cable_rounded,
+    final wiredUI = ZoneStatusUI.resolve(
+      override: zoneFault ?? wiredStatusOverride,
+      defaultValue: 'Normal',
+      defaultIcon: Icons.cable_rounded,
     );
 
-    final rfUI = _resolveZoneStatusUI(
-      rfStatusOverride,
-      'Normal',
-      isRfActive,
-      Icons.wifi_tethering_rounded,
+    final rfUI = ZoneStatusUI.resolve(
+      override: rfStatusOverride,
+      defaultValue: 'Normal',
+      defaultIcon: Icons.wifi_tethering_rounded,
     );
 
-    final bool isFireOrShortOrAlarm =
-        !isWiredActive ||
-        !isRfActive ||
+    final bool isFaultOrAlarm =
         wiredUI.title == 'Fire' ||
+        wiredUI.title == 'Open' ||
+        wiredUI.title == 'Open + Short' ||
         wiredUI.title == 'Short' ||
+        wiredUI.title == 'Alarm' ||
         rfUI.title == 'Fire' ||
-        rfUI.title == 'Short';
+        rfUI.title == 'Open' ||
+        rfUI.title == 'Open + Short' ||
+        rfUI.title == 'Short' ||
+        rfUI.title == 'Alarm';
 
     final bool isIsolated =
-        !isFireOrShortOrAlarm &&
+        !isFaultOrAlarm &&
         (wiredUI.title == 'Isolate' || rfUI.title == 'Isolate');
 
-    final Color overallColor = isFireOrShortOrAlarm
+    final Color overallColor = isFaultOrAlarm
         ? Colors.redAccent
         : (isIsolated ? Colors.amber.shade900 : Colors.green);
 
@@ -151,7 +150,7 @@ class ZoneItems extends StatelessWidget {
             : overallColor.commonOpacity(0.04),
         borderRadius: BorderRadius.vertical(
           bottom: Radius.circular(isLast ? 20 : 0),
-          top: Radius.circular(zoneNumber == 1 ? 20 : 0),
+          top: Radius.circular(isFirst ? 20 : 0),
         ),
         border: isLast
             ? null
@@ -165,7 +164,7 @@ class ZoneItems extends StatelessWidget {
         children: [
           _buildZoneIcon(
             overallColor: overallColor,
-            isFireOrShort: isFireOrShortOrAlarm,
+            isFireOrShort: isFaultOrAlarm,
           ),
           10.horizontalSpace,
           Expanded(
@@ -216,7 +215,7 @@ class ZoneItems extends StatelessWidget {
           Positioned(
             right: 6,
             top: 6,
-            child: Container(
+            child: CommonContainer(
               height: 8,
               width: 8,
               decoration: BoxDecoration(
@@ -267,7 +266,7 @@ class ZoneItems extends StatelessWidget {
             ),
             if (overallColor != Colors.green) ...[
               6.horizontalSpace,
-              Container(
+              CommonContainer(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                 decoration: BoxDecoration(
                   color: overallColor.commonOpacity(0.12),
@@ -294,7 +293,7 @@ class ZoneItems extends StatelessWidget {
           children: [
             Expanded(
               child: _buildZoneTypeTile(
-                typeName: 'Wired',
+                typeName: 'WI',
                 labelName: wiredNameLabel,
                 ui: wiredUI,
               ),
@@ -317,74 +316,94 @@ class ZoneItems extends StatelessWidget {
     required String typeName,
     required String labelName,
     required ZoneStatusUI ui,
-  }) {
-    final bool hasCustomLabel =
-        labelName.isNotEmpty &&
-        labelName.toLowerCase() != 'no label' &&
-        labelName.toLowerCase() != typeName.toLowerCase();
+  }) => ZoneStatusTile(
+    scheme: scheme,
+    typeName: typeName,
+    labelName: labelName,
+    statusUI: ui,
+  );
+}
 
+class ZoneStatusTile extends StatelessWidget {
+  final ColorScheme scheme;
+  final String typeName;
+  final String labelName;
+  final ZoneStatusUI statusUI;
+  final String? statusText;
+
+  const ZoneStatusTile({
+    super.key,
+    required this.scheme,
+    required this.typeName,
+    required this.labelName,
+    required this.statusUI,
+    this.statusText,
+  });
+
+  String _formatTitleCase(String text) {
+    if (text.trim().isEmpty) return '';
+    return text
+        .trim()
+        .split(' ')
+        .map((word) {
+          if (word.isEmpty) return '';
+          return word[0].toUpperCase() + word.substring(1).toLowerCase();
+        })
+        .join(' ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 220),
       padding: const EdgeInsets.fromLTRB(5, 5, 10, 5),
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: ui.color.commonOpacity(0.28), width: 1.0),
+        border: Border.all(
+          color: statusUI.color.commonOpacity(0.28),
+          width: 1.0,
+        ),
       ),
       child: Row(
         children: [
-          Container(
+          CommonContainer(
             height: 24,
             width: 24,
             decoration: BoxDecoration(
-              color: ui.color.commonOpacity(0.12),
+              color: statusUI.color.commonOpacity(0.12),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(ui.icon, size: 14, color: ui.color),
+            child: Center(
+              child: Text(
+                typeName,
+                style: TextStyle(
+                  fontSize: 8,
+                  fontWeight: FontWeight.w700,
+                  color: statusUI.color,
+                ),
+              ),
+            ),
           ),
           8.horizontalSpace,
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Text(
-                      typeName,
-                      style: TextStyle(
-                        fontSize: 8,
-                        fontWeight: FontWeight.w700,
-                        color: scheme.onSurfaceVariant.commonOpacity(0.70),
-                      ),
-                    ),
-                    if (hasCustomLabel) ...[
-                      4.horizontalSpace,
-                      Text(
-                        '•',
-                        style: TextStyle(fontSize: 8, color: scheme.outline),
-                      ),
-                      4.horizontalSpace,
-                      Expanded(
-                        child: Text(
-                          labelName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 8,
-                            fontWeight: FontWeight.w600,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
+                MarqueeTextView(
+                  labelName,
+                  style: TextStyle(
+                    fontSize: 8,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
                 MarqueeTextView(
-                  _formatTitleCase(ui.title),
+                  statusText ?? _formatTitleCase(statusUI.title),
                   style: TextStyle(
                     fontSize: 9,
                     fontWeight: FontWeight.w800,
-                    color: ui.color,
+                    color: statusUI.color,
                   ),
                 ),
               ],
@@ -396,11 +415,11 @@ class ZoneItems extends StatelessWidget {
             height: 3,
             width: 3,
             decoration: BoxDecoration(
-              color: ui.color,
+              color: statusUI.color,
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: ui.color.commonOpacity(0.40),
+                  color: statusUI.color.commonOpacity(0.40),
                   blurRadius: 4,
                   spreadRadius: 1,
                 ),

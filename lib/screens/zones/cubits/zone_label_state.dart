@@ -8,10 +8,16 @@ class ZoneLoading extends ZoneState {}
 
 class ZoneLoaded extends ZoneState {
   final List<ZoneMasterModel> zones;
+  final List<ExternalZoneModel> externalZones;
   final int? siteId;
   final bool isFromSms;
 
-  ZoneLoaded(this.zones, {this.siteId, this.isFromSms = false});
+  ZoneLoaded(
+    this.zones, {
+    this.externalZones = const [],
+    this.siteId,
+    this.isFromSms = false,
+  });
 }
 
 class ZoneError extends ZoneState {

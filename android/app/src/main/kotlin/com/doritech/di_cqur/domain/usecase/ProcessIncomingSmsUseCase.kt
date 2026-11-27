@@ -5,9 +5,12 @@ import android.util.Log
 import com.doritech.di_cqur.alerts.StatusReportManager
 import com.doritech.di_cqur.data.local.AlertLocalDataSource
 import com.doritech.di_cqur.data.local.CommandLocalDataSource
+import com.doritech.di_cqur.data.local.IncomingSmsInboxLocalDataSource
+import com.doritech.di_cqur.data.local.PanelUserLocalDataSource
 import com.doritech.di_cqur.data.local.SiteLocalDataSource
 import com.doritech.di_cqur.domain.model.SmsCategory
 import com.doritech.di_cqur.domain.parser.SmsClassifier
+import com.doritech.di_cqur.domain.parser.StatusReportParser
 import com.doritech.di_cqur.presentation.notifications.NotificationManagerHelper
 import com.doritech.di_cqur.sms.CommandRetryReceiver
 import com.doritech.di_cqur.sms.SmsChannelManager
@@ -23,27 +26,66 @@ object ProcessIncomingSmsUseCase {
         if (sender.isBlank() || body.isBlank()) return
 
         Log.i(TAG, "Incoming SMS from [$sender]: $body")
-
+        val isPanelResponse = body.contains(
+            Regex("""DIGITALS\s+ALERT""", RegexOption.IGNORE_CASE)
+        ) || (
+            body.contains("RESET", ignoreCase = true) &&
+                (body.contains("SYSTEM", ignoreCase = true) ||
+                    body.contains("PANEL", ignoreCase = true) ||
+                    body.contains("CQUR", ignoreCase = true))
+            )
         val siteName = SiteLocalDataSource.resolveSiteName(context, sender)
-        val displaySiteName = siteName ?: "Security Panel"
+        if (siteName == null) {
+            Log.i(TAG, "Ignoring SMS from unregistered or disabled panel [$sender]")
+            return
+        }
+
+        val inboxId = if (isPanelResponse) {
+            IncomingSmsInboxLocalDataSource.enqueue(context, sender, body)
+        } else {
+            null
+        }
+        if (isPanelResponse && inboxId == null) {
+            Log.e(TAG, "Incoming SMS from [$sender] could not be saved to the replay inbox")
+        }
+
+        val displaySiteName = siteName
 
         val panelId = CommandLocalDataSource.resolvePanelId(context, sender)
+        var resolvedCommandId: Long? = null
+        var isPanelUserFetch = false
         if (panelId != null) {
-            val resolvedId = CommandLocalDataSource.matchAndResolvePendingCommand(context, panelId, body)
-            if (resolvedId != null) {
-                Log.i(TAG, "Matched and resolved command $resolvedId natively for panel $panelId")
-                CommandRetryReceiver.onCommandResolved(context, panelId)
-                SmsChannelManager.notifyCommandResolved(panelId)
-            }
+            isPanelUserFetch = CommandLocalDataSource
+                .getActiveWaitingCommand(context, panelId)
+                ?.commandKey
+                ?.lowercase()
+                ?.replace("_", "")
+                ?.let { it == "testusp" } == true
+            resolvedCommandId =
+                CommandLocalDataSource.matchAndResolvePendingCommand(context, panelId, body)
+        }
+
+        if (isPanelUserFetch && !PanelUserLocalDataSource.persistResponse(context, sender, body)) {
+            Log.e(TAG, "Failed to persist panel-user response for pending fetch from [$sender]")
         }
 
         val category = SmsClassifier.classify(body)
 
-        // ALWAYS execute rules regardless of siteName lookup so NO emergency alarm is ever ignored in killed state!
         when (category) {
+            SmsCategory.ZONE_FAULT -> {
+                Log.i(TAG, "Executing ZONE_FAULT notification rule for [$sender] ($displaySiteName)")
+                NotificationManagerHelper.showZoneFaultNotification(
+                    context,
+                    sender,
+                    displaySiteName,
+                    body
+                )
+            }
             SmsCategory.ALARM_EVENT -> {
                 Log.i(TAG, "Executing ALARM_EVENT rule for [$sender] ($displaySiteName)")
-                AlertLocalDataSource.persistAlert(context, sender, body)
+                if (!AlertLocalDataSource.persistAlert(context, sender, body)) {
+                    Log.e(TAG, "Failed to persist alarm SMS from [$sender]")
+                }
                 NotificationManagerHelper.showAlert(context, sender, displaySiteName, body)
             }
             SmsCategory.STATUS_REPORT -> {
@@ -53,17 +95,35 @@ object ProcessIncomingSmsUseCase {
             SmsCategory.SYSTEM_RESET -> {
                 Log.i(TAG, "Executing SYSTEM_RESET rule for [$sender] ($displaySiteName)")
                 NotificationManagerHelper.cancelAlert(context)
-                AlertLocalDataSource.persistReset(context, sender, body)
+                NotificationManagerHelper.cancelZoneFaultNotifications(context)
+                if (!AlertLocalDataSource.persistReset(context, sender, body)) {
+                    Log.e(TAG, "Failed to persist reset SMS from [$sender]")
+                }
             }
             SmsCategory.OTHER -> {
-                if (body.contains("DIGITALS ALERT", ignoreCase = true)) {
-                    Log.i(TAG, "Logging general DIGITALS ALERT for [$sender]")
-                    AlertLocalDataSource.persistCommandLog(context, sender, body)
+                if (siteName != null) {
+                    Log.i(TAG, "Persisting incoming panel response for [$sender]")
+                    if (!StatusReportManager.persistPanelResponse(
+                            context,
+                            sender,
+                            displaySiteName,
+                            body,
+                            StatusReportParser.parse(body)
+                        )
+                    ) {
+                        Log.e(TAG, "Failed to persist incoming panel response from [$sender]")
+                    }
                 }
             }
         }
 
+        if (resolvedCommandId != null && panelId != null) {
+            Log.i(TAG, "Matched and resolved command $resolvedCommandId natively for panel $panelId")
+            CommandRetryReceiver.onCommandResolved(context, panelId, resolvedCommandId)
+            SmsChannelManager.notifyCommandResolved(panelId)
+        }
+
         // Notify Flutter active isolate if running
-        SmsChannelManager.notifySmsReceived(sender, body)
+        SmsChannelManager.notifySmsReceived(sender, body, inboxId)
     }
 }

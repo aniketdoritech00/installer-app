@@ -1,4 +1,3 @@
-import 'package:di_cqur/core/router/app_router.dart';
 import 'package:di_cqur/core/services/alert_notification_service.dart';
 import 'package:di_cqur/core/services/sim_sms_service.dart';
 import 'package:di_cqur/core/services/sms_listing_service.dart';
@@ -10,7 +9,7 @@ import 'package:di_cqur/screens/auth/screens/auth_gateway.dart';
 import 'package:di_cqur/screens/auth/screens/permission_screen.dart';
 import 'package:di_cqur/screens/control/cubits/controls_cubit.dart';
 import 'package:di_cqur/screens/health/cubits/device_status_cubit.dart';
-import 'package:di_cqur/screens/panel_users/cubits/panel_user_setting_cubit.dart';
+import 'package:di_cqur/screens/panel_users/penal_user/cubits/panel_user_setting_cubit.dart';
 import 'package:di_cqur/screens/settings/cubits/sim_detail_cubit.dart';
 import 'package:di_cqur/screens/settings/repositories/sim_details_repo.dart';
 import 'package:di_cqur/screens/settings/widgets/site_settings/sim_selection_sheet.dart';
@@ -110,7 +109,7 @@ class _SplashScreenState extends State<SplashScreen>
     try {
       // Start background listener
       final smsService = SmsService();
-      smsService.startListening(
+      await smsService.startListening(
         context.read<SimDetailCubit>(),
         context.read<DeviceStatusCubit>(),
         context.read<ControlCubit>(),
@@ -172,33 +171,40 @@ class _SplashScreenState extends State<SplashScreen>
         isAppAuthenticated = true;
         final isAlarmLaunch = coldStartAlertPayload != null;
         final isHealthLaunch = coldStartStatusPayload != null;
+        final isZoneFaultLaunch = coldStartZoneFaultPayload != null;
 
         final String targetPath = isAlarmLaunch
             ? AppRoutePaths.alarms
             : AppRoutePaths.devices;
 
         final Map? savedStatusMap = coldStartStatusPayload;
+        final Map? savedFaultMap = coldStartZoneFaultPayload;
         coldStartAlertPayload = null;
         coldStartStatusPayload = null;
+        coldStartZoneFaultPayload = null;
 
         if (mounted) {
           context.go(targetPath);
           WidgetsBinding.instance.addPostFrameCallback((_) {
             try {
-              appRouter.go(targetPath);
               final ctx = navigatorKey.currentContext;
               if (ctx != null && ctx.mounted) {
                 if (isAlarmLaunch) {
                   ctx.read<AlarmDevicesCubit>().loadSiteSummaries(
-                        forceLoading: true,
-                      );
+                    forceLoading: true,
+                  );
                 } else if (isHealthLaunch) {
                   final sender = savedStatusMap?['sender']?.toString() ?? '';
-                  final siteName = savedStatusMap?['siteName']?.toString() ?? '';
+                  final siteName =
+                      savedStatusMap?['siteName']?.toString() ?? '';
                   AlertNotificationService.pushHealthDetailsForPanel(
                     ctx,
                     sender,
                     siteName,
+                  );
+                } else if (isZoneFaultLaunch) {
+                  AlertNotificationService.navigateToZoneFaultControl(
+                    savedFaultMap,
                   );
                 }
               }

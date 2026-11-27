@@ -1,11 +1,13 @@
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/data/models/device_status_model.dart';
+import 'package:di_cqur/data/models/settings_model/external_zone_model.dart';
 import 'package:di_cqur/data/models/settings_model/zone_master_model.dart';
 import 'package:di_cqur/screens/health/cubits/device_status_cubit.dart';
 import 'package:di_cqur/screens/health/health_details/cubits/health_details_cubit.dart';
 import 'package:di_cqur/screens/health/health_details/widgets/health_action_card.dart';
 import 'package:di_cqur/screens/health/health_details/widgets/health_section_header.dart';
 import 'package:di_cqur/screens/health/health_details/widgets/health_zone_list.dart';
+import 'package:di_cqur/screens/health/health_details/widgets/external_zone_items.dart';
 import 'package:di_cqur/screens/health/widgets/health_overview_widget.dart';
 import 'package:di_cqur/screens/zones/cubits/zone_label_cubit.dart';
 
@@ -80,11 +82,6 @@ class _HealthDetailsViewState extends State<_HealthDetailsView>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       context.read<HealthDetailsCubit>().onAppResumed();
-      context.read<DeviceStatusCubit>().loadAll(silent: true);
-      final siteId = context.read<HealthDetailsCubit>().state.siteId;
-      if (siteId != null) {
-        context.read<ZoneCubit>().loadZones(siteId, silent: true);
-      }
     }
   }
 
@@ -116,16 +113,9 @@ class _HealthDetailsViewState extends State<_HealthDetailsView>
           ),
           BlocListener<HealthDetailsCubit, HealthDetailsState>(
             listenWhen: (prev, curr) =>
-                prev.siteId != curr.siteId ||
                 prev.actionSuccess != curr.actionSuccess ||
                 prev.actionError != curr.actionError,
             listener: (context, state) {
-              if (state.siteId != null) {
-                context.read<ZoneCubit>().loadZones(
-                  state.siteId!,
-                  silent: true,
-                );
-              }
               if (state.actionSuccess != null) {
                 context.showSuccess(state.actionSuccess!);
                 context.read<HealthDetailsCubit>().clearNotification();
@@ -169,10 +159,13 @@ class _HealthDetailsViewState extends State<_HealthDetailsView>
                     final actualCount = (zoneState is ZoneLoaded)
                         ? zoneState.zones.length
                         : (_lastKnownZones?.length ?? 0);
+                    final configuredCount = int.tryParse(widget.noOfZones);
                     return HealthSectionHeader(
                       scheme: scheme,
                       title: 'Zones $actualCount',
-                      subtitle: 'Monitor your panel zones',
+                      subtitle: configuredCount == null
+                          ? 'Monitor your panel zones'
+                          : 'Showing $actualCount of $configuredCount configured panel zones',
                       subTrailing: CommandGlassButton(
                         onPressed: () => context
                             .read<HealthDetailsCubit>()
@@ -192,11 +185,82 @@ class _HealthDetailsViewState extends State<_HealthDetailsView>
                   device: currentDevice,
                   initialZones: _lastKnownZones,
                 ),
+                BlocBuilder<ZoneCubit, ZoneState>(
+                  builder: (context, zoneState) {
+                    if (zoneState is! ZoneLoaded ||
+                        zoneState.externalZones.isEmpty) {
+                      return const SizedBox.shrink();
+                    }
+
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 26),
+                      child: _ExternalZoneSection(
+                        scheme: scheme,
+                        zones: zoneState.externalZones,
+                      ),
+                    );
+                  },
+                ),
               ],
             );
           },
         ),
       ),
+    );
+  }
+}
+
+class _ExternalZoneSection extends StatelessWidget {
+  final ColorScheme scheme;
+  final List<ExternalZoneModel> zones;
+
+  const _ExternalZoneSection({required this.scheme, required this.zones});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        HealthSectionHeader(
+          scheme: scheme,
+          title: 'External Zones ${zones.length}',
+          subtitle: 'External panel zone alarms',
+        ),
+        12.verticalSpace,
+        CommonContainer(
+          decoration: BoxDecoration(
+            color: scheme.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: scheme.outlineVariant.withValues(alpha: 0.45),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: scheme.shadow.withValues(alpha: 0.025),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: List.generate(zones.length, (index) {
+              final zone = zones[index];
+              return ExternalZoneItems(
+                key: ValueKey(
+                  'external_zone_${zone.externalZoneIndex}_${zone.zoneIndex}',
+                ),
+                scheme: scheme,
+                externalZoneNumber: zone.externalZoneIndex,
+                zoneNumber: zone.zoneIndex,
+                zoneLabel: zone.zoneLabel,
+                message: zone.zoneMessage,
+                isLast: index == zones.length - 1,
+              );
+            }),
+          ),
+        ),
+      ],
     );
   }
 }

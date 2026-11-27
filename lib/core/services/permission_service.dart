@@ -54,7 +54,7 @@ class PermissionService {
     return source == null || source == 'com.android.shell';
   }
 
-  Future<bool> isSideloaded() async {
+  Future<bool> isSideLoaded() async {
     final playStore = await isInstalledFromPlayStore();
     final adb = await isAdbInstall();
     return !playStore && !adb;
@@ -95,7 +95,7 @@ class PermissionService {
     }
   }
 
-  /// True only when: Android 13+, app is sideloaded (not Play Store),
+  /// True only when: Android 13+, app is side loaded (not Play Store),
   /// AND the native "Restricted settings" AppOps check says it's blocked.
   /// This is the real gate for whether SMS-related permission requests
   /// will silently fail.
@@ -111,17 +111,17 @@ class PermissionService {
       );
 
       final source = await getInstallerSource();
-      final sideloaded = await isSideloaded();
+      final sideLoaded = await isSideLoaded();
 
       debugPrint('[PermissionService] --- Permission Audit ---');
       debugPrint('[PermissionService] Android SDK: $sdk');
       debugPrint('[PermissionService] Native Allowed: $allowed');
       debugPrint('[PermissionService] Installer Source: $source');
-      debugPrint('[PermissionService] Sideloaded (Real): $sideloaded');
+      debugPrint('[PermissionService] Side Loaded (Real): $sideLoaded');
 
       // If native check says it's restricted (allowed = false), we trust it.
-      // Sideloaded check here is now smarter: it excludes ADB.
-      final isRestricted = !(allowed ?? true) && (sideloaded || source == null);
+      // Side loaded check here is now smarter: it excludes ADB.
+      final isRestricted = !(allowed ?? true) && (sideLoaded || source == null);
 
       debugPrint(
         '[PermissionService] Calculated Restricted Active: $isRestricted',

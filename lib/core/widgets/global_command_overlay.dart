@@ -1,8 +1,8 @@
 import 'dart:ui';
 
-import 'package:di_cqur/core/services/command_dispatcher.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/core/widgets/custom_image_load.dart';
+import 'package:di_cqur/domain/entities/pending_command.dart';
 import 'package:di_cqur/domain/entities/command_status.dart';
 import 'package:di_cqur/domain/entities/site_entity.dart';
 import 'package:di_cqur/domain/repositories/site_repository.dart';
@@ -33,11 +33,7 @@ class _GlobalCommandOverlayState extends State<GlobalCommandOverlay>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         final activeCommand = context.read<CommandCubit>().state.activeCommand;
-        final bool isWaiting =
-            activeCommand != null &&
-            (activeCommand.status == CommandStatus.waiting ||
-                activeCommand.status == CommandStatus.queued);
-        _manageTimer(isWaiting);
+        _manageTimer(activeCommand?.status == CommandStatus.waiting);
       }
     });
   }
@@ -54,29 +50,19 @@ class _GlobalCommandOverlayState extends State<GlobalCommandOverlay>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted) {
       context.read<CommandCubit>().onAppResumed();
+      _manageTimer(
+        context.read<CommandCubit>().state.activeCommand?.status ==
+            CommandStatus.waiting,
+      );
       setState(() {});
     }
   }
 
-  void _manageTimer(bool isWaiting) {
-    if (isWaiting) {
+  void _manageTimer(bool isAwaitingResponse) {
+    if (isAwaitingResponse) {
       if (_timer == null || !_timer!.isActive) {
         _timer = Timer.periodic(const Duration(seconds: 1), (_) {
           if (!mounted) return;
-          final currentCmd = context.read<CommandCubit>().state.activeCommand;
-          if (currentCmd != null &&
-              (currentCmd.status == CommandStatus.waiting ||
-                  currentCmd.status == CommandStatus.queued)) {
-            final deadline = currentCmd.deadlineAt;
-            if (deadline != null) {
-              final now = DateTime.now().millisecondsSinceEpoch;
-              if (now >= deadline + 2000) {
-                try {
-                  sl<CommandDispatcher>().pumpGlobal();
-                } catch (_) {}
-              }
-            }
-          }
           setState(() {});
         });
       }
@@ -91,19 +77,10 @@ class _GlobalCommandOverlayState extends State<GlobalCommandOverlay>
     return BlocConsumer<CommandCubit, CommandState>(
       listener: (context, state) {
         final activeCommand = state.activeCommand;
-        final bool isWaiting =
-            activeCommand != null &&
-            (activeCommand.status == CommandStatus.waiting ||
-                activeCommand.status == CommandStatus.queued);
-        _manageTimer(isWaiting);
+        _manageTimer(activeCommand?.status == CommandStatus.waiting);
       },
       builder: (context, state) {
         final activeCommand = state.activeCommand;
-        final bool isWaiting =
-            activeCommand != null &&
-            (activeCommand.status == CommandStatus.waiting ||
-                activeCommand.status == CommandStatus.queued);
-        _manageTimer(isWaiting);
         return AnimatedSwitcher(
           duration: const Duration(milliseconds: 500),
           switchInCurve: Curves.easeOutBack,
@@ -139,7 +116,9 @@ class _GlobalCommandOverlayState extends State<GlobalCommandOverlay>
           child: activeCommand == null
               ? const SizedBox.shrink(key: ValueKey('empty_overlay'))
               : _CommandCard(
-                  key: ValueKey(activeCommand.commandKey),
+                  key: ValueKey(
+                    '${activeCommand.id}:${activeCommand.panelId}:${activeCommand.createdAt}',
+                  ),
                   activeCommand: activeCommand,
                   pulseController: _pulseController,
                 ),
@@ -150,7 +129,7 @@ class _GlobalCommandOverlayState extends State<GlobalCommandOverlay>
 }
 
 class _CommandCard extends StatefulWidget {
-  final dynamic activeCommand;
+  final PendingCommand activeCommand;
   final AnimationController pulseController;
 
   const _CommandCard({
@@ -173,10 +152,11 @@ class _CommandCardState extends State<_CommandCard> {
   }
 
   Future<void> _fetchSite() async {
+    final panelId = widget.activeCommand.panelId;
     try {
       final siteRepo = sl<ISiteRepository>();
-      final site = await siteRepo.getSiteById(widget.activeCommand.panelId);
-      if (mounted) {
+      final site = await siteRepo.getSiteById(panelId);
+      if (mounted && widget.activeCommand.panelId == panelId) {
         setState(() {
           _site = site;
         });
@@ -186,45 +166,84 @@ class _CommandCardState extends State<_CommandCard> {
     }
   }
 
-  bool get _isWaiting =>
-      widget.activeCommand.status == CommandStatus.waiting ||
-      widget.activeCommand.status == CommandStatus.queued;
+  @override
+  void didUpdateWidget(covariant _CommandCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.activeCommand.panelId != widget.activeCommand.panelId) {
+      _site = null;
+      _fetchSite();
+    }
+  }
+
+  bool get _isQueued => widget.activeCommand.status == CommandStatus.queued;
+
+  bool get _isWaiting => widget.activeCommand.status == CommandStatus.waiting;
 
   bool get _isSuccess => widget.activeCommand.status == CommandStatus.success;
 
   bool get _isFailed => widget.activeCommand.status == CommandStatus.failed;
 
+  bool get _isCancelled =>
+      widget.activeCommand.status == CommandStatus.cancelled;
+
+  bool get _isLateSuccess =>
+      widget.activeCommand.status == CommandStatus.lateSuccess;
+
   Color _getStatusColor(ThemeData theme) {
-    if (_isSuccess) return const Color(0xFF10B981); // Emerald
-    if (_isFailed) return const Color(0xFFEF4444); // Coral Red
-    return const Color(0xFF3B82F6); // Modern Blue
+    if (_isSuccess || _isLateSuccess) return const Color(0xFF10B981);
+    if (_isFailed) return const Color(0xFFEF4444);
+    if (_isCancelled) return theme.colorScheme.outline;
+    return const Color(0xFF3B82F6);
   }
 
   String _getStatusText(int remainingSecs) {
     if (_isSuccess) return 'Executed successfully';
+    if (_isLateSuccess) return 'Response received';
     if (_isFailed) {
       return 'Failed after ${widget.activeCommand.maxAttempts} attempts';
     }
+    if (_isCancelled) return 'Command cancelled';
+    if (_isQueued) return 'Queued • waiting to send';
     final attempt = widget.activeCommand.attempt > 0
         ? widget.activeCommand.attempt
         : 1;
     if (remainingSecs <= 0) {
-      return 'Attempt $attempt/${widget.activeCommand.maxAttempts} • Timed out';
+      if (attempt < widget.activeCommand.maxAttempts) {
+        return 'Attempt $attempt/${widget.activeCommand.maxAttempts} • retry starting';
+      }
+      return 'Attempt $attempt/${widget.activeCommand.maxAttempts} • awaiting final response';
     }
-    return 'Attempt $attempt/${widget.activeCommand.maxAttempts} • ${remainingSecs}s remaining';
+    final minutes = remainingSecs ~/ 60;
+    final seconds = remainingSecs % 60;
+    final countdown = minutes > 0
+        ? '$minutes:${seconds.toString().padLeft(2, '0')}'
+        : '${seconds}s';
+    return 'Attempt $attempt/${widget.activeCommand.maxAttempts} • $countdown remaining';
   }
 
   int _getRemainingSeconds() {
-    if (widget.activeCommand.deadlineAt == null) {
-      return AppConstants.responseTimeoutSeconds;
-    }
+    final deadline = widget.activeCommand.deadlineAt;
+    if (!_isWaiting || deadline == null) return 0;
     final now = DateTime.now().millisecondsSinceEpoch;
-    final diffMs = widget.activeCommand.deadlineAt! - now;
-    return (diffMs / 1000).ceil().clamp(0, AppConstants.responseTimeoutSeconds);
+    final diffMs = deadline - now;
+    return ((diffMs + 999) ~/ 1000).clamp(0, _getAttemptDurationSeconds());
+  }
+
+  int _getAttemptDurationSeconds() {
+    final command = widget.activeCommand;
+    final durationMs = command.lastSentAt != null && command.deadlineAt != null
+        ? command.deadlineAt! - command.lastSentAt!
+        : AppConstants.responseTimeoutMs;
+    if (durationMs <= 0) return AppConstants.responseTimeoutSeconds;
+    return (durationMs / 1000).ceil();
   }
 
   double _calculateProgress() {
-    return _getRemainingSeconds() / AppConstants.responseTimeoutSeconds;
+    if (!_isWaiting || widget.activeCommand.deadlineAt == null) return 0;
+    return (1 - (_getRemainingSeconds() / _getAttemptDurationSeconds())).clamp(
+      0.0,
+      1.0,
+    );
   }
 
   @override
@@ -254,7 +273,7 @@ class _CommandCardState extends State<_CommandCard> {
           borderRadius: BorderRadius.circular(24),
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-            child: Container(
+            child: CommonContainer(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: isDark
@@ -284,7 +303,11 @@ class _CommandCardState extends State<_CommandCard> {
                       _buildDismissButton(context, statusColor, isDark),
                     ],
                   ),
-                  if (_isWaiting) ...[
+                  if (_isQueued) ...[
+                    10.verticalSpace,
+                    const LinearProgressIndicator(),
+                  ] else if (_isWaiting &&
+                      widget.activeCommand.deadlineAt != null) ...[
                     10.verticalSpace,
                     AppLinearProgressIndicator(value: _calculateProgress()),
                   ],
@@ -321,7 +344,7 @@ class _CommandCardState extends State<_CommandCard> {
     Color statusColor,
     bool isDark,
   ) {
-    final siteName = _site?.siteName ?? 'Loading Site...';
+    final siteName = _site?.siteName ?? 'Panel ${widget.activeCommand.panelId}';
 
     return Expanded(
       child: Column(
@@ -345,7 +368,7 @@ class _CommandCardState extends State<_CommandCard> {
                       ),
                     ),
                     6.horizontalSpace,
-                    Container(
+                    CommonContainer(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 6,
                         vertical: 2,
@@ -399,7 +422,7 @@ class _CommandCardState extends State<_CommandCard> {
     return AnimatedBuilder(
       animation: widget.pulseController,
       builder: (context, child) {
-        return Container(
+        return CommonContainer(
           width: 8,
           height: 8,
           decoration: BoxDecoration(
@@ -430,7 +453,7 @@ class _CommandCardState extends State<_CommandCard> {
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: () => context.read<CommandCubit>().dismissCommand(),
-          child: Container(
+          child: CommonContainer(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
               color: color.commonOpacity(isDark ? 0.2 : 0.1),

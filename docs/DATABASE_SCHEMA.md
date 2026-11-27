@@ -1,6 +1,6 @@
 # DI-CQUR: Database Schema Specification
 
-Managed via SQLite database `di_cqur_database.db` (Schema Version 16). PRAGMA foreign_keys = ON.
+Managed via SQLite database `di_cqur_database.db` (Schema Version 21). PRAGMA foreign_keys = ON.
 
 ---
 
@@ -22,3 +22,4 @@ Managed via SQLite database `di_cqur_database.db` (Schema Version 16). PRAGMA fo
 15. **settings**: App key-value preferences.
 16. **zone_status**: Zone loop enabled check.
 17. **zone_property_config**: Sensor property assignments per zone.
+18. **external_zone_master**: External alarm zones per site (external_zone_index, optional zone_index, zone_label, zone_message, updated_at).

@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.PowerManager
 import android.telephony.SmsManager
 import android.util.Log
+import com.doritech.di_cqur.core.DatabaseFactory
 import com.doritech.di_cqur.core.NativeConstants
 import com.doritech.di_cqur.data.local.CommandLocalDataSource
 import com.doritech.di_cqur.presentation.notifications.NotificationManagerHelper
@@ -28,8 +29,8 @@ class CommandRetryReceiver : BroadcastReceiver() {
             val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
             wakeLock = pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "DiCqur:CommandRetryWakeLock")
             wakeLock?.acquire(10000)
-        } catch (_: Exception) {
-            Log.e(TAG, "Failed to acquire WakeLock")
+        } catch (error: Exception) {
+            Log.e(TAG, "Failed to acquire WakeLock", error)
         }
 
         executor.execute {
@@ -58,14 +59,15 @@ class CommandRetryReceiver : BroadcastReceiver() {
                         processAllActiveCommands(context)
                     }
                 }
-            } catch (_: Exception) {
-                Log.e(TAG, "Error in CommandRetryReceiver background execution")
+            } catch (error: Exception) {
+                Log.e(TAG, "Error in CommandRetryReceiver background execution", error)
             } finally {
                 try {
                     wakeLock?.let {
                         if (it.isHeld) it.release()
                     }
-                } catch (_: Exception) {
+                } catch (error: Exception) {
+                    Log.e(TAG, "Failed to release WakeLock", error)
                 }
                 pendingResult.finish()
             }
@@ -87,8 +89,13 @@ class CommandRetryReceiver : BroadcastReceiver() {
         private fun getDynamicTimeoutMs(context: Context): Long {
             return try {
                 val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-                val valLong = prefs.getLong("flutter.response_timeout_seconds", 20L)
-                val seconds = if (valLong > 0) valLong else prefs.getInt("flutter.response_timeout_seconds", 20).toLong()
+                val defaultSeconds = NativeConstants.DEFAULT_RESPONSE_TIMEOUT_MS / 1000L
+                val valLong = prefs.getLong("flutter.response_timeout_seconds", defaultSeconds)
+                val seconds = if (valLong > 0) {
+                    valLong
+                } else {
+                    prefs.getInt("flutter.response_timeout_seconds", defaultSeconds.toInt()).toLong()
+                }
                 if (seconds > 0) seconds * 1000L else NativeConstants.DEFAULT_RESPONSE_TIMEOUT_MS
             } catch (_: Exception) {
                 NativeConstants.DEFAULT_RESPONSE_TIMEOUT_MS
@@ -110,32 +117,66 @@ class CommandRetryReceiver : BroadcastReceiver() {
             )
 
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    alarmManager.setExactAndAllowWhileIdle(
-                        AlarmManager.RTC_WAKEUP,
-                        triggerAtMs,
-                        pendingIntent
-                    )
-                } else {
-                    alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerAtMs, pendingIntent)
-                }
-            } catch (_: Exception) {
-                Log.w(TAG, "Failed exact alarm, attempting fallback")
+            val exactAlarmAllowed = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                true
+            } else {
                 try {
-                    alarmManager.setExact(
-                        AlarmManager.RTC_WAKEUP,
-                        triggerAtMs,
-                        pendingIntent
-                    )
-                } catch (_: Exception) {
-                    Log.e(TAG, "Failed fallback alarm")
+                    alarmManager.canScheduleExactAlarms()
+                } catch (error: Exception) {
+                    Log.w(TAG, "Unable to check exact alarm access; using fallback", error)
+                    false
+                }
+            }
+            val exactScheduled = if (exactAlarmAllowed) {
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        alarmManager.setExactAndAllowWhileIdle(
+                            AlarmManager.RTC_WAKEUP,
+                            triggerAtMs,
+                            pendingIntent
+                        )
+                    } else {
+                        alarmManager.setExact(
+                            AlarmManager.RTC_WAKEUP,
+                            triggerAtMs,
+                            pendingIntent
+                        )
+                    }
+                    true
+                } catch (error: Exception) {
+                    Log.w(TAG, "Exact alarm scheduling failed; using inexact fallback", error)
+                    false
+                }
+            } else {
+                Log.w(TAG, "Exact alarm access unavailable; using inexact fallback")
+                false
+            }
+
+            if (!exactScheduled) {
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        alarmManager.setAndAllowWhileIdle(
+                            AlarmManager.RTC_WAKEUP,
+                            triggerAtMs,
+                            pendingIntent
+                        )
+                    } else {
+                        alarmManager.set(
+                            AlarmManager.RTC_WAKEUP,
+                            triggerAtMs,
+                            pendingIntent
+                        )
+                    }
+                } catch (error: Exception) {
+                    Log.e(TAG, "Failed to schedule inexact retry alarm", error)
+                    return
                 }
             }
 
             Log.i(
                 TAG,
-                "Scheduled timeout broadcast alarm for commandId=$commandId panelId=$panelId at $triggerAtMs"
+                "Scheduled ${if (exactScheduled) "exact" else "inexact"} timeout alarm " +
+                    "for commandId=$commandId panelId=$panelId at $triggerAtMs"
             )
         }
 
@@ -157,22 +198,39 @@ class CommandRetryReceiver : BroadcastReceiver() {
             }
         }
 
-        fun onCommandResolved(context: Context, panelId: Long) {
-            cancelAlarm(context, panelId)
-            val active = CommandLocalDataSource.getAllActiveCommands(context)
-            if (active.isEmpty()) {
-                NotificationManagerHelper.cancelCommandProcessing(context)
+        fun scheduleCommandTimeout(
+            context: Context,
+            commandId: Long,
+            panelId: Long,
+            deadlineAt: Long
+        ) {
+            scheduleAlarm(context, commandId, panelId, deadlineAt)
+            val waiting = CommandLocalDataSource.getActiveWaitingCommand(context, panelId)
+            if (waiting?.id == commandId) {
+                showCommandAttempt(context, waiting)
+            } else {
+                Log.w(TAG, "Could not load waiting command $commandId to create its progress notification")
             }
+            CommandRetryService.startMonitoring(context.applicationContext)
+        }
+
+        fun onCommandResolved(context: Context, panelId: Long, resolvedCommandId: Long? = null) {
+            resolvedCommandId?.let {
+                NotificationManagerHelper.cancelCommandNotification(context, it)
+            }
+            cancelAlarm(context, panelId)
             val nextQueued = CommandLocalDataSource.getNextQueuedCommand(context, panelId)
             if (nextQueued != null) {
                 dispatchCommand(context, nextQueued)
             }
+            stopMonitoringIfIdle(context)
         }
 
         fun processAllActiveCommands(context: Context) {
             val active = CommandLocalDataSource.getAllActiveCommands(context)
             for (cmd in active) {
                 if (cmd.status == "waiting") {
+                    showCommandAttempt(context, cmd)
                     val now = System.currentTimeMillis()
                     val deadline = cmd.deadlineAt ?: now
                     if (now >= deadline) {
@@ -189,10 +247,32 @@ class CommandRetryReceiver : BroadcastReceiver() {
             }
         }
 
+        @Synchronized
         fun processTimeoutCheck(context: Context, commandId: Long, panelId: Long) {
             val waiting = CommandLocalDataSource.getActiveWaitingCommand(context, panelId)
-            if (waiting == null || waiting.id != commandId) {
+            if (waiting == null) {
                 cancelAlarm(context, panelId)
+                NotificationManagerHelper.cancelCommandNotification(context, commandId)
+                stopMonitoringIfIdle(context)
+                return
+            }
+
+            if (waiting.id != commandId) {
+                Log.i(
+                    TAG,
+                    "Ignoring stale timeout for commandId=$commandId; panel $panelId is waiting on ${waiting.id}"
+                )
+                waiting.deadlineAt?.let { scheduleAlarm(context, waiting.id, panelId, it) }
+                showCommandAttempt(context, waiting)
+                return
+            }
+
+            val now = System.currentTimeMillis()
+            val deadline = waiting.deadlineAt ?: now
+            if (now < deadline) {
+                Log.i(TAG, "Timeout arrived early for commandId=$commandId; rescheduling for $deadline")
+                scheduleAlarm(context, commandId, panelId, deadline)
+                showCommandAttempt(context, waiting)
                 return
             }
 
@@ -212,15 +292,13 @@ class CommandRetryReceiver : BroadcastReceiver() {
                 )
                 SmsChannelManager.notifyCommandResolved(panelId)
                 cancelAlarm(context, panelId)
-                val active = CommandLocalDataSource.getAllActiveCommands(context)
-                if (active.isEmpty()) {
-                    NotificationManagerHelper.cancelCommandProcessing(context)
-                }
+                NotificationManagerHelper.cancelCommandNotification(context, commandId)
 
                 val next = CommandLocalDataSource.getNextQueuedCommand(context, panelId)
                 if (next != null) {
                     dispatchCommand(context, next)
                 }
+                stopMonitoringIfIdle(context)
             }
         }
 
@@ -236,10 +314,8 @@ class CommandRetryReceiver : BroadcastReceiver() {
                 )
                 SmsChannelManager.notifyCommandResolved(command.panelId)
                 cancelAlarm(context, command.panelId)
-                val active = CommandLocalDataSource.getAllActiveCommands(context)
-                if (active.isEmpty()) {
-                    NotificationManagerHelper.cancelCommandProcessing(context)
-                }
+                NotificationManagerHelper.cancelCommandNotification(context, command.id)
+                onCommandResolved(context, command.panelId, command.id)
                 return
             }
 
@@ -252,10 +328,26 @@ class CommandRetryReceiver : BroadcastReceiver() {
                 CommandLocalDataSource.updateCommandStatus(
                     context, command.id, "failed", resolvedAt = now
                 )
-                val active = CommandLocalDataSource.getAllActiveCommands(context)
-                if (active.isEmpty()) {
-                    NotificationManagerHelper.cancelCommandProcessing(context)
-                }
+                SmsChannelManager.notifyCommandResolved(command.panelId)
+                cancelAlarm(context, command.panelId)
+                NotificationManagerHelper.cancelCommandNotification(context, command.id)
+                onCommandResolved(context, command.panelId, command.id)
+                return
+            }
+
+            val formattedCommand = getFormattedCommandForPanel(
+                context,
+                command.panelId,
+                command.command
+            )
+            if (formattedCommand == null) {
+                CommandLocalDataSource.updateCommandStatus(
+                    context, command.id, "failed", resolvedAt = now
+                )
+                SmsChannelManager.notifyCommandResolved(command.panelId)
+                cancelAlarm(context, command.panelId)
+                NotificationManagerHelper.cancelCommandNotification(context, command.id)
+                onCommandResolved(context, command.panelId, command.id)
                 return
             }
 
@@ -268,14 +360,14 @@ class CommandRetryReceiver : BroadcastReceiver() {
                     SmsManager.getDefault()
                 }
 
-                val parts = smsManager.divideMessage(command.command)
+                val parts = smsManager.divideMessage(formattedCommand)
                 if (parts.size > 1) {
                     smsManager.sendMultipartTextMessage(phoneNo, null, parts, null, null)
                 } else {
-                    smsManager.sendTextMessage(phoneNo, null, command.command, null, null)
+                    smsManager.sendTextMessage(phoneNo, null, formattedCommand, null, null)
                 }
 
-                CommandLocalDataSource.updateCommandStatus(
+                val persisted = CommandLocalDataSource.updateCommandStatus(
                     context = context,
                     id = command.id,
                     status = "waiting",
@@ -283,15 +375,27 @@ class CommandRetryReceiver : BroadcastReceiver() {
                     lastSentAt = now,
                     deadlineAt = deadline
                 )
+                if (!persisted) {
+                    Log.e(TAG, "Failed to persist attempt $nextAttempt for commandId=${command.id}")
+                }
                 SmsChannelManager.notifyCommandResolved(command.panelId)
 
                 scheduleAlarm(context, command.id, command.panelId, deadline)
+                showCommandAttempt(
+                    context,
+                    command.copy(
+                        status = "waiting",
+                        attempt = nextAttempt,
+                        lastSentAt = now,
+                        deadlineAt = deadline
+                    )
+                )
                 Log.i(
                     TAG,
                     "Native background dispatch succeeded for commandId=${command.id} phone=$phoneNo attempt=$nextAttempt/${command.maxAttempts} (Timeout: ${dynamicTimeoutMs}ms)"
                 )
-            } catch (_: Exception) {
-                Log.e(TAG, "Native SMS dispatch failed for commandId=${command.id}")
+            } catch (error: Exception) {
+                Log.e(TAG, "Native SMS dispatch failed for commandId=${command.id}", error)
                 if (nextAttempt >= command.maxAttempts) {
                     CommandLocalDataSource.updateCommandStatus(
                         context,
@@ -300,13 +404,86 @@ class CommandRetryReceiver : BroadcastReceiver() {
                         resolvedAt = now
                     )
                     SmsChannelManager.notifyCommandResolved(command.panelId)
-                    val active = CommandLocalDataSource.getAllActiveCommands(context)
-                    if (active.isEmpty()) {
-                        NotificationManagerHelper.cancelCommandProcessing(context)
-                    }
+                    NotificationManagerHelper.cancelCommandNotification(context, command.id)
+                    onCommandResolved(context, command.panelId, command.id)
                 } else {
-                    scheduleAlarm(context, command.id, command.panelId, now + 3000L)
+                    val retryDeadline = now + dynamicTimeoutMs
+                    CommandLocalDataSource.updateCommandStatus(
+                        context = context,
+                        id = command.id,
+                        status = "waiting",
+                        attempt = nextAttempt,
+                        lastSentAt = now,
+                        deadlineAt = retryDeadline
+                    )
+                    scheduleAlarm(context, command.id, command.panelId, retryDeadline)
+                    showCommandAttempt(
+                        context,
+                        command.copy(
+                            status = "waiting",
+                            attempt = nextAttempt,
+                            lastSentAt = now,
+                            deadlineAt = retryDeadline
+                        )
+                    )
                 }
+            }
+        }
+
+        private fun showCommandAttempt(context: Context, command: PendingCommandNative) {
+            NotificationManagerHelper.showCommandAttempt(
+                context = context,
+                commandId = command.id,
+                commandKey = command.commandKey,
+                attempt = command.attempt,
+                maxAttempts = command.maxAttempts,
+                deadlineAt = command.deadlineAt
+            )
+        }
+
+        private fun stopMonitoringIfIdle(context: Context) {
+            if (CommandLocalDataSource.getAllActiveCommands(context).isEmpty()) {
+                CommandRetryService.stopMonitoring(context.applicationContext)
+            }
+        }
+
+        private fun getFormattedCommandForPanel(
+            context: Context,
+            panelId: Long,
+            command: String
+        ): String? {
+            val database = DatabaseFactory.getDatabase(context, readOnly = true) ?: return null
+            return try {
+                database.use { db ->
+                    db.query(
+                        "site_master",
+                        arrayOf("sms_protocol_type", "panel_user_id", "panel_pin"),
+                        "id = ?",
+                        arrayOf(panelId.toString()),
+                        null,
+                        null,
+                        null,
+                        "1"
+                    ).use { cursor ->
+                        if (!cursor.moveToFirst()) {
+                            Log.e(TAG, "No site protocol found for panelId=$panelId")
+                            return null
+                        }
+
+                        val protocol = cursor.getString(0)?.trim()?.lowercase().orEmpty()
+                        val userId = cursor.getString(1)?.trim().orEmpty()
+                        val pin = cursor.getString(2)?.trim()?.toIntOrNull()?.toString() ?: "0"
+                        when (protocol) {
+                            "passcode" ->
+                                "${if (userId.isNotEmpty()) userId.padStart(1, '0') else ""}$pin $command"
+                            "id-passcode" -> "$pin $command"
+                            else -> command
+                        }
+                    }
+                }
+            } catch (error: Exception) {
+                Log.e(TAG, "Failed to format retry command for panelId=$panelId", error)
+                null
             }
         }
 

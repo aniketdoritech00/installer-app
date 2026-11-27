@@ -19,7 +19,7 @@ class CommandErrorItem extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
+            CommonContainer(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
                 color: colors.error.commonOpacity(0.1),

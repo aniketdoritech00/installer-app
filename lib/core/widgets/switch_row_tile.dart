@@ -74,7 +74,7 @@ class _SwitchRowTileState extends State<SwitchRowTile> {
           child: Row(
             children: [
               if (widget.icon != null)
-                Container(
+                CommonContainer(
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(

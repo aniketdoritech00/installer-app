@@ -1,5 +1,5 @@
-import 'package:di_cqur/data/models/common_model.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
+import 'package:di_cqur/data/models/common_model.dart';
 
 class DropdownsList {
   static const List<String> numberOfZones = [
@@ -12,19 +12,6 @@ class DropdownsList {
     '32',
     '40',
   ];
-
-  // static const List<int> panelUserCodes = [
-  //   00,
-  //   01,
-  //   02,
-  //   03,
-  //   04,
-  //   05,
-  //   06,
-  //   07,
-  //   08,
-  //   09,
-  // ];
 
   static final List<int> panelUserCodes = List.generate(10, (index) => index);
   static const List<PanelTypeInfo> fireGuardOptions = [

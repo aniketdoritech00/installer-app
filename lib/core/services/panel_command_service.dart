@@ -66,17 +66,7 @@ class PanelCommandService {
     String? overrideProtocol,
   }) async {
     final rawCommand = 'MODE $modeValue';
-    if (overrideProtocol != null) {
-      await commandService.send(
-        phoneNo: phoneNo,
-        rawCommand: rawCommand,
-        overrideProtocol: overrideProtocol,
-        overridePin: overridePin,
-        overrideUserId: overrideUserId,
-      );
-    } else {
-      await _enqueue(phoneNo, rawCommand, CommandKey.changeProtectionMode);
-    }
+    await _enqueue(phoneNo, rawCommand, CommandKey.changeProtectionMode);
   }
 
   // ─── Zone Commands ────────────────────────────────────────────────────────
@@ -176,9 +166,10 @@ class PanelCommandService {
     required bool enable,
     int maxAttempts = 3,
     int? panelId,
+    required String userId,
   }) {
     final role = enable ? 1 : 0;
-    final rawCommand = 'USP 09,$name,$mobileNumber,$role,1';
+    final rawCommand = 'USP $userId,$name,$mobileNumber,$role,1';
     return _enqueue(
       phoneNo,
       rawCommand,
@@ -187,8 +178,6 @@ class PanelCommandService {
       panelId: panelId,
     );
   }
-
-  // ─── Internal ─────────────────────────────────────────────────────────────
 
   Future<PendingCommand?> _enqueue(
     String phoneNo,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:di_cqur/core/widgets/common_container.dart';
 import 'package:di_cqur/core/utils/extensions.dart';
 
 class DeviceEmptyState extends StatelessWidget {
@@ -26,7 +27,7 @@ class DeviceEmptyState extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
+            CommonContainer(
               width: 116,
               height: 116,
               decoration: BoxDecoration(
@@ -34,7 +35,7 @@ class DeviceEmptyState extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: Center(
-                child: Container(
+                child: CommonContainer(
                   width: 82,
                   height: 82,
                   decoration: BoxDecoration(
@@ -90,7 +91,7 @@ class DeviceErrorState extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
+            CommonContainer(
               width: 96,
               height: 96,
               decoration: BoxDecoration(

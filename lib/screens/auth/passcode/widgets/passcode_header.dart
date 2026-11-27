@@ -59,7 +59,7 @@ class PasscodeHeader extends StatelessWidget {
             alignment: Alignment.center,
             children: [
               // Outer Ambient Glow Ring
-              Container(
+              CommonContainer(
                 width: iconSize + 24,
                 height: iconSize + 24,
                 decoration: BoxDecoration(

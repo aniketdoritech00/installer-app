@@ -18,6 +18,7 @@ class AppRouteNames {
   static const String siteSettings = 'siteSettings';
   static const String zoneSettings = 'zoneSettings';
   static const String panelUsers = 'panelUsers';
+  static const String penalUser = 'penalUser';
   static const String dialSettings = 'dialSettings';
   static const String protectionMode = 'protectionMode';
   static const String changePasscode = 'changePasscode';
@@ -54,6 +55,7 @@ class AppRoutePaths {
   static const String siteSettings = 'site-settings';
   static const String zoneSettings = 'zones';
   static const String panelUsers = 'panel-users';
+  static const String penalUser = 'penal-user';
   static const String dialSettings = 'dial-settings';
   static const String protectionMode = 'protection-mode';
   static const String changePasscode = 'change-passcode';

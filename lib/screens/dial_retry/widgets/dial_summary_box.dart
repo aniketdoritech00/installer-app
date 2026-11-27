@@ -15,7 +15,7 @@ class DialSummaryBox extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    return Container(
+    return CommonContainer(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: colors.primaryContainer.commonOpacity(0.18),

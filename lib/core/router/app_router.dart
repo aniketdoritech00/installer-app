@@ -16,14 +16,15 @@ import 'package:di_cqur/screens/auth/screens/splash.dart';
 import 'package:di_cqur/screens/auth/screens/user_register_update.dart';
 import 'package:di_cqur/screens/change_passcode/change_passcode.dart';
 import 'package:di_cqur/screens/command_logs/screens/command_log_screen.dart';
-import 'package:di_cqur/screens/control/screens/control_screen.dart';
+import 'package:di_cqur/screens/control/control_screen.dart';
 import 'package:di_cqur/screens/devices/add_device/add_device_form.dart';
 import 'package:di_cqur/screens/devices/device_settings/screens/device_for_settings.dart';
 import 'package:di_cqur/screens/devices/devices_dashboard/devices_screen.dart';
 import 'package:di_cqur/screens/devices/disabled_devices/screens/disabled_device.dart';
 import 'package:di_cqur/screens/dial_retry/dial_count_setting.dart';
 import 'package:di_cqur/screens/health/screens/health.dart';
-import 'package:di_cqur/screens/panel_users/screens/show_panel_user_list.dart';
+import 'package:di_cqur/screens/panel_users/panel_user_list/show_panel_user_list.dart';
+import 'package:di_cqur/screens/panel_users/penal_user/penal_user_screen.dart';
 import 'package:di_cqur/screens/settings/screens/settings.dart';
 import 'package:di_cqur/screens/site_settings/screens/site_settings_details.dart';
 import 'package:di_cqur/screens/site_settings/screens/switch_control_page.dart';
@@ -74,14 +75,17 @@ final GoRouter appRouter = GoRouter(
               isAppAuthenticated = true;
               final isAlarmLaunch = coldStartAlertPayload != null;
               final isHealthLaunch = coldStartStatusPayload != null;
+              final isZoneFaultLaunch = coldStartZoneFaultPayload != null;
 
               final String targetPath = isAlarmLaunch
                   ? AppRoutePaths.alarms
                   : AppRoutePaths.devices;
 
               final Map? savedStatusMap = coldStartStatusPayload;
+              final Map? savedFaultMap = coldStartZoneFaultPayload;
               coldStartAlertPayload = null;
               coldStartStatusPayload = null;
+              coldStartZoneFaultPayload = null;
 
               if (args.onSuccess != null) {
                 args.onSuccess!();
@@ -91,7 +95,6 @@ final GoRouter appRouter = GoRouter(
                 context.go(targetPath);
                 WidgetsBinding.instance.addPostFrameCallback((_) {
                   try {
-                    appRouter.go(targetPath);
                     final ctx = navigatorKey.currentContext;
                     if (ctx != null && ctx.mounted) {
                       if (isAlarmLaunch) {
@@ -107,6 +110,10 @@ final GoRouter appRouter = GoRouter(
                           ctx,
                           sender,
                           siteName,
+                        );
+                      } else if (isZoneFaultLaunch) {
+                        AlertNotificationService.navigateToZoneFaultControl(
+                          savedFaultMap,
                         );
                       }
                     }
@@ -132,14 +139,17 @@ final GoRouter appRouter = GoRouter(
               isAppAuthenticated = true;
               final isAlarmLaunch = coldStartAlertPayload != null;
               final isHealthLaunch = coldStartStatusPayload != null;
+              final isZoneFaultLaunch = coldStartZoneFaultPayload != null;
 
               final String targetPath = isAlarmLaunch
                   ? AppRoutePaths.alarms
                   : AppRoutePaths.devices;
 
               final Map? savedStatusMap = coldStartStatusPayload;
+              final Map? savedFaultMap = coldStartZoneFaultPayload;
               coldStartAlertPayload = null;
               coldStartStatusPayload = null;
+              coldStartZoneFaultPayload = null;
 
               if (args.onAuthSuccess != null) {
                 args.onAuthSuccess!();
@@ -149,7 +159,6 @@ final GoRouter appRouter = GoRouter(
                 context.go(targetPath);
                 WidgetsBinding.instance.addPostFrameCallback((_) {
                   try {
-                    appRouter.go(targetPath);
                     final ctx = navigatorKey.currentContext;
                     if (ctx != null && ctx.mounted) {
                       if (isAlarmLaunch) {
@@ -165,6 +174,10 @@ final GoRouter appRouter = GoRouter(
                           ctx,
                           sender,
                           siteName,
+                        );
+                      } else if (isZoneFaultLaunch) {
+                        AlertNotificationService.navigateToZoneFaultControl(
+                          savedFaultMap,
                         );
                       }
                     }
@@ -192,14 +205,17 @@ final GoRouter appRouter = GoRouter(
                   isAppAuthenticated = true;
                   final isAlarmLaunch = coldStartAlertPayload != null;
                   final isHealthLaunch = coldStartStatusPayload != null;
+                  final isZoneFaultLaunch = coldStartZoneFaultPayload != null;
 
                   final String targetPath = isAlarmLaunch
                       ? AppRoutePaths.alarms
                       : AppRoutePaths.devices;
 
                   final Map? savedStatusMap = coldStartStatusPayload;
+                  final Map? savedFaultMap = coldStartZoneFaultPayload;
                   coldStartAlertPayload = null;
                   coldStartStatusPayload = null;
+                  coldStartZoneFaultPayload = null;
 
                   if (args.onSuccess != null) {
                     args.onSuccess!();
@@ -209,8 +225,7 @@ final GoRouter appRouter = GoRouter(
                     context.go(targetPath);
                     WidgetsBinding.instance.addPostFrameCallback((_) {
                       try {
-                        appRouter.go(targetPath);
-                        final ctx = navigatorKey.currentContext;
+                            final ctx = navigatorKey.currentContext;
                         if (ctx != null && ctx.mounted) {
                           if (isAlarmLaunch) {
                             ctx.read<AlarmDevicesCubit>().loadSiteSummaries(
@@ -225,6 +240,10 @@ final GoRouter appRouter = GoRouter(
                               ctx,
                               sender,
                               siteName,
+                            );
+                          } else if (isZoneFaultLaunch) {
+                            AlertNotificationService.navigateToZoneFaultControl(
+                              savedFaultMap,
                             );
                           }
                         }
@@ -349,6 +368,22 @@ final GoRouter appRouter = GoRouter(
                       context: context,
                       state: state,
                       child: ShowPanelUserList(args: args),
+                    );
+                  },
+                ),
+                GoRoute(
+                  path: AppRoutePaths.penalUser,
+                  name: AppRouteNames.penalUser,
+                  parentNavigatorKey: navigatorKey,
+                  pageBuilder: (context, state) {
+                    final args = ScreenArgs.fromExtra(state.extra);
+                    return buildAppTransitionPage(
+                      context: context,
+                      state: state,
+                      child: PenalUserScreen(
+                        panelId: args.panelId ?? 0,
+                        simNumber: args.effectiveSimNumber,
+                      ),
                     );
                   },
                 ),

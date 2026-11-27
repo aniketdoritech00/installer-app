@@ -33,7 +33,7 @@ class AlarmDevicesCubit extends Cubit<AlarmDevicesState> {
   }
 
   Future<void> loadSiteSummaries({bool forceLoading = false}) async {
-    if (forceLoading || state.summaries.isEmpty) {
+    if (state.summaries.isEmpty) {
       emit(state.copyWith(isLoading: true, errorMessage: null));
     }
 

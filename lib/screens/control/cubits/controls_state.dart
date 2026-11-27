@@ -34,6 +34,9 @@ class ControlState {
   // ─── Error ───────────────────────────────────────────────────────────────────
   final String? errorMessage;
 
+  // ─── Time Mismatch ──────────────────────────────────────────────────────────
+  final AlarmTimeMismatchEvent? timeMismatchEvent;
+
   const ControlState({
     required this.isLoading,
     required this.status,
@@ -52,6 +55,7 @@ class ControlState {
     this.lastUpdatedPhone,
     this.alarmMessage,
     this.errorMessage,
+    this.timeMismatchEvent,
   });
 
   factory ControlState.initial() => const ControlState(
@@ -69,6 +73,7 @@ class ControlState {
         lastUpdatedPhone: null,
         alarmMessage: null,
         errorMessage: null,
+        timeMismatchEvent: null,
       );
 
   ControlState copyWith({
@@ -89,6 +94,8 @@ class ControlState {
     String? alarmMessage,
     String? errorMessage,
     DeviceStatus? deviceStatus,
+    AlarmTimeMismatchEvent? timeMismatchEvent,
+    bool clearTimeMismatch = false,
   }) {
     return ControlState(
       isLoading: isLoading ?? this.isLoading,
@@ -109,6 +116,9 @@ class ControlState {
       alarmMessage: alarmMessage,
       errorMessage: errorMessage,
       deviceStatus: deviceStatus ?? this.deviceStatus,
+      timeMismatchEvent: clearTimeMismatch
+          ? null
+          : (timeMismatchEvent ?? this.timeMismatchEvent),
     );
   }
 
@@ -132,7 +142,8 @@ class ControlState {
         other.deliveryStatus == deliveryStatus &&
         other.alarmMessage == alarmMessage &&
         other.errorMessage == errorMessage &&
-        other.deviceStatus == deviceStatus;
+        other.deviceStatus == deviceStatus &&
+        other.timeMismatchEvent == timeMismatchEvent;
   }
 
   @override
@@ -154,5 +165,6 @@ class ControlState {
         alarmMessage,
         errorMessage,
         deviceStatus,
+        timeMismatchEvent,
       );
 }

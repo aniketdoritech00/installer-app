@@ -13,6 +13,8 @@ import android.telephony.SmsManager
 import android.telephony.SubscriptionInfo
 import android.telephony.SubscriptionManager
 import androidx.core.app.ActivityCompat
+import com.doritech.di_cqur.data.local.CommandLocalDataSource
+import com.doritech.di_cqur.data.local.IncomingSmsInboxLocalDataSource
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
@@ -62,6 +64,18 @@ class SimSmsHandler private constructor(private val context: Context) {
             simList
         }
     }
+
+    fun getPendingIncomingSms(): List<Map<String, Any?>> =
+        IncomingSmsInboxLocalDataSource.getPending(context).map { sms ->
+            mapOf(
+                "id" to sms.id,
+                "sender" to sms.sender,
+                "body" to sms.body
+            )
+        }
+
+    fun acknowledgeIncomingSms(id: Long): Boolean =
+        IncomingSmsInboxLocalDataSource.acknowledge(context, id)
 
     fun sendSmsFromSim(phoneNumber: String, message: String, subId: Int, messageId: String?): Boolean {
         return try {
@@ -138,6 +152,25 @@ class SimSmsHandler private constructor(private val context: Context) {
             channel.setMethodCallHandler { call, result ->
                 when (call.method) {
                     "getSimList" -> result.success(handler.getSimList())
+                    "getPendingIncomingSms" -> {
+                        try {
+                            result.success(handler.getPendingIncomingSms())
+                        } catch (error: Exception) {
+                            result.error("INBOX_READ_FAILED", error.message, null)
+                        }
+                    }
+                    "acknowledgeIncomingSms" -> {
+                        val id = call.argument<Any>("id")?.toString()?.toLongOrNull()
+                        if (id == null) {
+                            result.error("INVALID_ARGS", "Missing incoming SMS id", null)
+                        } else {
+                            try {
+                                result.success(handler.acknowledgeIncomingSms(id))
+                            } catch (error: Exception) {
+                                result.error("INBOX_ACK_FAILED", error.message, null)
+                            }
+                        }
+                    }
                     "sendSms" -> {
                         val phoneNumber = call.argument<String>("phoneNumber")
                         val message = call.argument<String>("message")
@@ -157,8 +190,18 @@ class SimSmsHandler private constructor(private val context: Context) {
                         val panelId = call.argument<Any>("panelId")?.toString()?.toLongOrNull() ?: -1L
                         val deadlineAt = call.argument<Any>("deadlineAt")?.toString()?.toLongOrNull() ?: -1L
                         if (commandId != -1L && panelId != -1L && deadlineAt != -1L) {
-                            CommandRetryReceiver.scheduleAlarm(context.applicationContext, commandId, panelId, deadlineAt)
-                            result.success(true)
+                            try {
+                                CommandRetryReceiver.scheduleCommandTimeout(
+                                    context.applicationContext,
+                                    commandId,
+                                    panelId,
+                                    deadlineAt
+                                )
+                                result.success(true)
+                            } catch (error: Exception) {
+                                android.util.Log.e("SimSmsHandler", "Failed to start native command retry monitoring", error)
+                                result.error("RETRY_MONITOR_START_FAILED", error.message, null)
+                            }
                         } else {
                             result.success(false)
                         }
@@ -172,12 +215,27 @@ class SimSmsHandler private constructor(private val context: Context) {
                             result.success(false)
                         }
                     }
+                    "cancelCommandNotification" -> {
+                        val commandId = call.argument<Any>("commandId")?.toString()?.toLongOrNull()
+                        if (commandId != null) {
+                            com.doritech.di_cqur.presentation.notifications.NotificationManagerHelper
+                                .cancelCommandNotification(context.applicationContext, commandId)
+                            result.success(true)
+                        } else {
+                            result.success(false)
+                        }
+                    }
                     "checkActiveCommands" -> {
                         try {
-                            CommandRetryReceiver.processAllActiveCommands(context.applicationContext)
+                            val appContext = context.applicationContext
+                            CommandRetryReceiver.processAllActiveCommands(appContext)
+                            if (CommandLocalDataSource.getAllActiveCommands(appContext).isNotEmpty()) {
+                                CommandRetryService.startMonitoring(appContext)
+                            }
                             result.success(true)
                         } catch (e: Exception) {
-                            result.success(false)
+                            android.util.Log.e("SimSmsHandler", "Failed to resume native command retries", e)
+                            result.error("RETRY_RESUME_FAILED", e.message, null)
                         }
                     }
                     else -> result.notImplemented()

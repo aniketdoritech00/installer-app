@@ -7,12 +7,10 @@ Future<bool> checkBiometricAvailable() async {
   try {
     final canAuthenticate =
         await _localAuth.canCheckBiometrics ||
-            await _localAuth.isDeviceSupported();
+        await _localAuth.isDeviceSupported();
 
     if (!canAuthenticate) return false;
-
     final biometrics = await _localAuth.getAvailableBiometrics();
-
     return biometrics.isNotEmpty;
   } catch (e) {
     debugPrint('Biometric check failed: $e');
@@ -20,12 +18,7 @@ Future<bool> checkBiometricAvailable() async {
   }
 }
 
-
-enum BiometricStatus {
-  available,
-  noHardware,
-  notEnrolled,
-}
+enum BiometricStatus { available, noHardware, notEnrolled }
 
 Future<BiometricStatus> checkBiometricStatus() async {
   try {

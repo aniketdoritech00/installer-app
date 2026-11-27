@@ -17,6 +17,24 @@ class AlertNotificationService {
   static const MethodChannel _alertChannel = MethodChannel(
     'com.doritech.di_cqur/alert',
   );
+  static String? _lastHealthPanelKey;
+  static DateTime? _lastHealthNavigationAt;
+  static String? _lastZoneFaultPanelKey;
+  static DateTime? _lastZoneFaultNavigationAt;
+
+  static bool _claimHealthNavigation(String senderPhone, String siteName) {
+    final panelKey =
+        '${AppUtils.cleanPhoneNumber(senderPhone)}|${siteName.trim().toLowerCase()}';
+    final now = DateTime.now();
+    if (_lastHealthPanelKey == panelKey &&
+        _lastHealthNavigationAt != null &&
+        now.difference(_lastHealthNavigationAt!) < const Duration(seconds: 3)) {
+      return false;
+    }
+    _lastHealthPanelKey = panelKey;
+    _lastHealthNavigationAt = now;
+    return true;
+  }
 
   Future<void> init() async {
     _alertChannel.setMethodCallHandler((call) async {
@@ -32,6 +50,8 @@ class AlertNotificationService {
           '📊 [AlertNotificationService] onStatusReceived invoked natively: $map',
         );
         _navigateToHealthScreen(statusMap: map);
+      } else if (call.method == 'onZoneFaultReceived') {
+        _navigateToZoneFaultControl(call.arguments as Map?);
       }
     });
 
@@ -64,6 +84,18 @@ class AlertNotificationService {
     } catch (e) {
       debugPrint('Error getting initial status: $e');
     }
+
+    try {
+      final Map? initialFault = await _alertChannel.invokeMethod<Map>(
+        'getInitialZoneFault',
+      );
+      if (initialFault != null && initialFault.isNotEmpty) {
+        coldStartZoneFaultPayload = initialFault;
+        _navigateToZoneFaultControl(initialFault);
+      }
+    } catch (e) {
+      debugPrint('Error getting initial zone fault: $e');
+    }
   }
 
   void _navigateToHealthScreen({Map? statusMap}) {
@@ -89,11 +121,13 @@ class AlertNotificationService {
           return;
         }
 
-        final navState = navigatorKey.currentState;
-        if (navState != null) {
-          try {
-            navState.popUntil((route) => route.isFirst);
-          } catch (_) {}
+        final senderPhone = statusMap?['sender']?.toString() ?? '';
+        final siteName = statusMap?['siteName']?.toString() ?? '';
+        if (!_claimHealthNavigation(senderPhone, siteName)) {
+          debugPrint(
+            '[AlertNotificationService] Ignoring duplicate status notification tap.',
+          );
+          return;
         }
 
         coldStartStatusPayload = null;
@@ -101,15 +135,16 @@ class AlertNotificationService {
         // Base route is Devices screen so pressing Back on HealthDetails lands on Devices tab
         appRouter.go(AppRoutePaths.devices);
 
-        final senderPhone = statusMap?['sender']?.toString() ?? '';
-        final siteName = statusMap?['siteName']?.toString() ?? '';
-
         WidgetsBinding.instance.addPostFrameCallback((_) async {
           try {
-            appRouter.go(AppRoutePaths.devices);
             final currentCtx = navigatorKey.currentContext;
             if (currentCtx != null && currentCtx.mounted) {
-              await pushHealthDetailsForPanel(currentCtx, senderPhone, siteName);
+              await pushHealthDetailsForPanel(
+                currentCtx,
+                senderPhone,
+                siteName,
+                navigationAlreadyClaimed: true,
+              );
             }
           } catch (e) {
             debugPrint('Error pushing HealthDetails: $e');
@@ -134,11 +169,73 @@ class AlertNotificationService {
     }
   }
 
+  static void navigateToZoneFaultControl(Map? faultMap) {
+    instance._navigateToZoneFaultControl(faultMap);
+  }
+
+  void _navigateToZoneFaultControl(Map? faultMap) {
+    final payload = faultMap;
+    if (payload == null) return;
+
+    final sender = payload['sender']?.toString() ?? '';
+    final siteName = payload['siteName']?.toString() ?? '';
+    final context = navigatorKey.currentContext;
+    if (context == null) {
+      coldStartZoneFaultPayload = payload;
+      return;
+    }
+
+    var location = '';
+    try {
+      location = GoRouterState.of(context).matchedLocation;
+    } catch (_) {}
+    final isAuthRoute = location == AppRoutePaths.splash ||
+        location == AppRoutePaths.passcode ||
+        location == AppRoutePaths.authGateway ||
+        location == AppRoutePaths.biometricAuth;
+    if (!isAppAuthenticated || isAuthRoute) {
+      coldStartZoneFaultPayload = payload;
+      return;
+    }
+
+    final key = '${AppUtils.cleanPhoneNumber(sender)}|${siteName.toLowerCase()}';
+    final now = DateTime.now();
+    if (_lastZoneFaultPanelKey == key &&
+        _lastZoneFaultNavigationAt != null &&
+        now.difference(_lastZoneFaultNavigationAt!) < const Duration(seconds: 3)) {
+      return;
+    }
+    _lastZoneFaultPanelKey = key;
+    _lastZoneFaultNavigationAt = now;
+    coldStartZoneFaultPayload = null;
+    appRouter.go(AppRoutePaths.devices);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        final site = await SiteRepository().getByPhone(sender);
+        if (site == null) return;
+        appRouter.pushNamed(
+          AppRouteNames.control,
+          extra: ScreenArgs(site: site, phoneNo: sender),
+        );
+      } catch (error) {
+        debugPrint('[AlertNotificationService] Control navigation failed: $error');
+      }
+    });
+  }
+
   static Future<void> pushHealthDetailsForPanel(
     BuildContext context,
     String senderPhone,
-    String siteName,
-  ) async {
+    String siteName, {
+    bool navigationAlreadyClaimed = false,
+  }) async {
+    if (!navigationAlreadyClaimed &&
+        !_claimHealthNavigation(senderPhone, siteName)) {
+      debugPrint(
+        '[AlertNotificationService] Ignoring duplicate HealthDetails push.',
+      );
+      return;
+    }
     try {
       final cleanPhone = AppUtils.cleanPhoneNumber(senderPhone);
       final siteCubit = context.read<DevicesDashboardCubit>();
@@ -156,7 +253,8 @@ class AlertNotificationService {
       for (var s in sites) {
         final sPhone = AppUtils.cleanPhoneNumber(s.simNumber);
         if ((cleanPhone.isNotEmpty && sPhone == cleanPhone) ||
-            (siteName.isNotEmpty && s.siteName.toLowerCase() == siteName.toLowerCase())) {
+            (siteName.isNotEmpty &&
+                s.siteName.toLowerCase() == siteName.toLowerCase())) {
           matchedSite = s;
           break;
         }
@@ -186,6 +284,11 @@ class AlertNotificationService {
       final userRepository = UserRepository();
       final user = await userRepository.getFirstUser();
       final userId = user?.id ?? 0;
+      AppSingleton.isFireGuard =
+          (await SiteRepository().getByPhone(
+            senderPhone,
+          ))?.panelType.toLowerCase().contains('fire guard') ==
+          true;
 
       if (context.mounted) {
         context.pushScreen(

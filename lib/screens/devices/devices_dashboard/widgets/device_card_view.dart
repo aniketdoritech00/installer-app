@@ -5,6 +5,7 @@ import 'package:di_cqur/data/models/create_site_model.dart';
 import 'package:di_cqur/data/models/device_status_model.dart';
 import 'package:di_cqur/screens/alarms/repositories/alarm_repository.dart';
 import 'package:di_cqur/screens/control/cubits/controls_cubit.dart';
+import 'package:di_cqur/screens/health/cubits/device_status_cubit.dart';
 import 'package:di_cqur/screens/health/repositories/device_status_log.dart';
 
 class DeviceCardView extends StatefulWidget {
@@ -114,12 +115,18 @@ class _DeviceCardViewState extends State<DeviceCardView> {
     );
     final statusColor = statuses.color;
 
-    return BlocListener<ControlCubit, ControlState>(
+    return BlocListener<DeviceStatusCubit, DeviceStatusState>(
       listenWhen: (prev, curr) =>
+          curr is DeviceStatusLoaded &&
           curr.lastUpdatedPhone ==
-          AppPreferences.normalizePhone(site.simNumber),
+              AppPreferences.normalizePhone(site.simNumber),
       listener: (context, state) => _loadStatus(),
-      child: Semantics(
+      child: BlocListener<ControlCubit, ControlState>(
+        listenWhen: (prev, curr) =>
+            curr.lastUpdatedPhone ==
+            AppPreferences.normalizePhone(site.simNumber),
+        listener: (context, state) => _loadStatus(),
+        child: Semantics(
         button: true,
         label: '$deviceName, $panelType, ID $userId, ${statuses.label}',
         child: AnimatedScale(
@@ -196,6 +203,7 @@ class _DeviceCardViewState extends State<DeviceCardView> {
           ),
         ),
       ),
+      ),
     );
   }
 
@@ -259,7 +267,7 @@ class _DeviceCardViewState extends State<DeviceCardView> {
     required IconData icon,
     required String text,
   }) {
-    return Container(
+    return CommonContainer(
       constraints: const BoxConstraints(maxWidth: 140),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
@@ -299,7 +307,7 @@ class _DeviceCardViewState extends State<DeviceCardView> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
+          CommonContainer(
             width: 4,
             height: 4,
             decoration: BoxDecoration(
@@ -337,7 +345,7 @@ class _DeviceCardViewState extends State<DeviceCardView> {
       borderRadius: BorderRadius.circular(30),
       elevation: 10,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Container(
+      child: CommonContainer(
         width: 34,
         height: 34,
         decoration: BoxDecoration(
@@ -400,8 +408,18 @@ class _DeviceCardViewState extends State<DeviceCardView> {
     return PopupMenuItem<String>(
       value: value,
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(icon, size: 18, color: color),
+          5.horizontalSpace,
+          CommonContainer(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: color.commonOpacity(0.06),
+            ),
+            child: Icon(icon, size: 18, color: color),
+          ),
           12.horizontalSpace,
           Text(label, style: tintLabel ? TextStyle(color: color) : null),
         ],

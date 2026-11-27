@@ -18,7 +18,6 @@ class LastSyncCard extends StatelessWidget {
       'Friday',
       'Saturday',
     ];
-
     if (dayNumber < 1 || dayNumber > 7) return 'Sunday';
     return days[dayNumber - 1];
   }
@@ -50,14 +49,14 @@ class LastSyncCard extends StatelessWidget {
           child: Opacity(opacity: value, child: child),
         );
       },
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(18),
+      child: CommonContainer(
+        padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: colors.surfaceContainerHighest.withValues(alpha: 0.30),
-          borderRadius: BorderRadius.circular(20),
+          color: colors.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: colors.outlineVariant.withValues(alpha: 0.5),
+            color: colors.outlineVariant.withValues(alpha: 0.4),
+            width: 1,
           ),
         ),
         child: Column(
@@ -65,39 +64,38 @@ class LastSyncCard extends StatelessWidget {
           children: [
             Row(
               children: [
+                Expanded(
+                  child: Text(
+                    'Last Synchronization',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
                 AnimatedContainer(
                   duration: const Duration(milliseconds: 300),
-                  width: 38,
-                  height: 38,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: statusColor.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(11),
+                    borderRadius: BorderRadius.circular(20),
                   ),
-                  child: Icon(statusIcon, color: statusColor, size: 21),
-                ),
-                10.horizontalSpace,
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        'Last Synchronization',
-                        style: TextStyle(
-                          color: colors.onSurface,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      2.verticalSpace,
+                      Icon(statusIcon, color: statusColor, size: 14),
+                      5.horizontalSpace,
                       AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 300),
+                        duration: const Duration(milliseconds: 250),
                         child: Text(
                           statusText,
                           key: ValueKey<String>(statusText),
                           style: TextStyle(
                             color: statusColor,
                             fontSize: 11,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
@@ -107,107 +105,55 @@ class LastSyncCard extends StatelessWidget {
               ],
             ),
             16.verticalSpace,
-            Row(
-              children: [
-                Expanded(
-                  child: _DetailItem(
-                    icon: Icons.calendar_month_rounded,
-                    label: 'Date',
-                    value: syncData.date,
-                  ),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 300),
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: colors.primary.withValues(alpha: 0.07),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: colors.primary.withValues(alpha: 0.12),
                 ),
-                10.horizontalSpace,
-                Expanded(
-                  child: _DetailItem(
-                    icon: Icons.access_time_rounded,
-                    label: 'Time',
-                    value: syncData.time,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.access_time_rounded,
+                        size: 17,
+                        color: colors.primary,
+                      ),
+                      7.horizontalSpace,
+                      Text(
+                        'Panel time',
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(color: colors.onSurfaceVariant),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ),
-            10.verticalSpace,
-            Row(
-              children: [
-                Expanded(
-                  child: _DetailItem(
-                    icon: Icons.today_rounded,
-                    label: 'Day',
-                    value: _getDayName(syncData.dayNumber),
+                  8.verticalSpace,
+                  Text(
+                    syncData.time,
+                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
-                ),
-                10.horizontalSpace,
-                Expanded(
-                  child: _DetailItem(
-                    icon: Icons.tag_rounded,
-                    label: 'Day Number',
-                    value: syncData.dayNumber.toString(),
+                  5.verticalSpace,
+                  Text(
+                    '${_getDayName(syncData.dayNumber)}, ${syncData.date}',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _DetailItem extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-
-  const _DetailItem({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(
-          color: colors.outlineVariant.withValues(alpha: 0.45),
-        ),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, size: 17, color: colors.primary),
-          const SizedBox(width: 9),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    color: colors.onSurfaceVariant,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: colors.onSurface,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

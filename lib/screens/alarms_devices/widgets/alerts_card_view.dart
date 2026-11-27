@@ -2,7 +2,6 @@ import 'package:avatar_glow/avatar_glow.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/data/models/alarm_model.dart';
 import 'package:di_cqur/screens/alarms/cubits/alarm_cubit.dart';
-import 'package:di_cqur/screens/devices/repositories/devices_repo.dart';
 import 'package:di_cqur/screens/timing_and_protection/widgets/custom_button_map.dart';
 
 class AlertsCardView extends StatefulWidget {
@@ -22,16 +21,6 @@ class AlertsCardView extends StatefulWidget {
 }
 
 class _AlertsCardViewState extends State<AlertsCardView> {
-  late final Future<String?> _deviceNameFuture;
-
-  @override
-  void initState() {
-    super.initState();
-    _deviceNameFuture = SiteRepository.getDeviceNameByPhone(
-      widget.alert.phoneNumber,
-    );
-  }
-
   String _formatDate(DateTime dt) {
     return "${dt.day.toString().padLeft(2, '0')}-"
         "${dt.month.toString().padLeft(2, '0')}-${dt.year} "
@@ -54,7 +43,7 @@ class _AlertsCardViewState extends State<AlertsCardView> {
       "Codinates ==> ${alert.siteData?.latitude}${alert.siteData?.longitude},",
     );
 
-    return Container(
+    return CommonContainer(
       margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
       decoration: BoxDecoration(
         color: colorScheme.surfaceContainerLow.commonOpacity(0.2),
@@ -88,7 +77,7 @@ class _AlertsCardViewState extends State<AlertsCardView> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Container(
+                    CommonContainer(
                       width: 4,
                       height: 16,
                       decoration: BoxDecoration(
@@ -112,7 +101,7 @@ class _AlertsCardViewState extends State<AlertsCardView> {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
+                        CommonContainer(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
                             vertical: 4,
@@ -147,7 +136,7 @@ class _AlertsCardViewState extends State<AlertsCardView> {
 
                 if (statusMessage.isNotEmpty) ...[
                   10.verticalSpace,
-                  Container(
+                  CommonContainer(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
@@ -262,7 +251,7 @@ class _InfoRow extends StatelessWidget {
     final content = Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Container(
+        CommonContainer(
           padding: const EdgeInsets.all(5),
           decoration: BoxDecoration(
             color: iconColor.commonOpacity(0.08),
@@ -272,7 +261,7 @@ class _InfoRow extends StatelessWidget {
         ),
         8.horizontalSpace,
         Expanded(
-          child: Container(
+          child: CommonContainer(
             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
             decoration: BoxDecoration(
               color: colorScheme.outlineVariant.commonOpacity(0.2),

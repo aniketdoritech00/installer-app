@@ -1,6 +1,8 @@
 import 'package:di_cqur/core/utils/app_exports.dart';
+import 'package:di_cqur/core/utils/zone_fault.dart';
 import 'package:di_cqur/data/models/settings_model/zone_master_model.dart';
 import 'package:di_cqur/core/helper/device_control.dart';
+import 'package:di_cqur/data/models/device_status_model.dart';
 import 'package:di_cqur/screens/alarms/cubits/alarm_cubit.dart';
 import 'package:di_cqur/screens/alarms_devices/cubit/alarm_devices_cubit.dart';
 import 'package:di_cqur/screens/control/cubits/controls_cubit.dart';
@@ -35,39 +37,121 @@ class StatusSaveHelper {
     ZoneCubit? zoneCubit,
   }) async {
     try {
-      final deviceStatus = SmsParser.parseSmsResponse(1, phone, body);
+      final isResetMessage = body.toUpperCase().contains('RESET');
+      var deviceStatus = SmsParser.parseSmsResponse(1, phone, body);
+      final existingStatus = await _repo.getLatestByPhone(phone);
+      if (isResetMessage) {
+        final now = DateTime.now().toIso8601String();
+        deviceStatus = (existingStatus ?? DeviceStatus.empty()).copyWith(
+          userId: existingStatus?.userId ?? 1,
+          phoneNo: phone,
+          hooterStatus: 'Normal',
+          hooterStatusReportedAt: now,
+          receivedAt: now,
+        );
+      } else if (existingStatus != null) {
+        deviceStatus = deviceStatus.copyWith(
+          mainsPower: _reportedOrExisting(
+            deviceStatus.mainsPower,
+            existingStatus.mainsPower,
+          ),
+          solarPower: _reportedOrExisting(
+            deviceStatus.solarPower,
+            existingStatus.solarPower,
+          ),
+          battery: _reportedOrExisting(
+            deviceStatus.battery,
+            existingStatus.battery,
+          ),
+          signal: _reportedOrExisting(
+            deviceStatus.signal,
+            existingStatus.signal,
+          ),
+          systemStatus: _reportedOrExisting(
+            deviceStatus.systemStatus,
+            existingStatus.systemStatus,
+          ),
+          silenceStatus: _reportedOrExisting(
+            deviceStatus.silenceStatus,
+            existingStatus.silenceStatus,
+          ),
+          hooterStatus: _reportedOrExisting(
+            deviceStatus.hooterStatus,
+            existingStatus.hooterStatus,
+          ),
+          hooterStatusReportedAt: deviceStatus.hooterStatus.isNotEmpty
+              ? deviceStatus.receivedAt
+              : existingStatus.hooterStatusReportedAt,
+          fireSystem: _reportedOrExisting(
+            deviceStatus.fireSystem,
+            existingStatus.fireSystem,
+          ),
+          wiredZone: _reportedOrExisting(
+            deviceStatus.wiredZone,
+            existingStatus.wiredZone,
+          ),
+          rfZone: _reportedOrExisting(
+            deviceStatus.rfZone,
+            existingStatus.rfZone,
+          ),
+          wiredStatus: _reportedOrExisting(
+            deviceStatus.wiredStatus,
+            existingStatus.wiredStatus,
+          ),
+          rfStatus: _reportedOrExisting(
+            deviceStatus.rfStatus,
+            existingStatus.rfStatus,
+          ),
+          wiredAlarm: _reportedOrExisting(
+            deviceStatus.wiredAlarm,
+            existingStatus.wiredAlarm,
+          ),
+          rfAlarm: _reportedOrExisting(
+            deviceStatus.rfAlarm,
+            existingStatus.rfAlarm,
+          ),
+          extAlarm: _reportedOrExisting(
+            deviceStatus.extAlarm,
+            existingStatus.extAlarm,
+          ),
+        );
+      } else if (deviceStatus.hooterStatus.trim().isNotEmpty) {
+        deviceStatus = deviceStatus.copyWith(
+          hooterStatusReportedAt: deviceStatus.receivedAt,
+        );
+      }
+
+      final reportedSystemState = AppUtils.cleanSystemStatusBody(
+        deviceStatus.systemStatus,
+      );
+      deviceStatus = deviceStatus.copyWith(
+        wiredStatus:
+            reportedSystemState == 'ARMED' || reportedSystemState == 'DISARMED'
+            ? reportedSystemState
+            : deviceStatus.wiredStatus,
+        wiredAlarm: _isExplicitlyEmptyField(body, 'Wired Alarm')
+            ? ''
+            : deviceStatus.wiredAlarm,
+        rfAlarm: _isExplicitlyEmptyField(body, 'RF Alarm')
+            ? ''
+            : deviceStatus.rfAlarm,
+        extAlarm: _isExplicitlyEmptyField(body, 'Ext Alarm')
+            ? ''
+            : deviceStatus.extAlarm,
+      );
 
       debugPrint("Parsed DeviceStatus: ${deviceStatus.toMap()}");
 
       final normalized = AppPreferences.normalizePhone(phone);
 
-      if (body.toUpperCase().contains('SYSTEM RESET') ||
-          body.toUpperCase().contains('RESET')) {
-        await AlarmRepository.updateAlertAknowledgedByPhone(phone);
-        await AppPreferences.setSystemStatus(normalized, 'Normal');
+      if (isResetMessage) {
+        await AlarmRepository.updateAlertAcknowledgedByPhone(phone);
         try {
           sl<AlarmCubit>().loadAlerts();
           sl<AlarmDevicesCubit>().loadSiteSummaries(forceLoading: true);
         } catch (_) {}
 
-        // Fetch existing status and preserve solar, battery, signal, silence, hooter
-        final existing = await _repo.getLatestByPhone(phone);
-        final resetStatus = (existing != null)
-            ? existing.copyWith(
-                mainsPower: 'YES',
-                systemStatus: 'Normal',
-                fireSystem: 'Normal',
-                wiredZone: 'NNNN',
-                rfZone: 'NNNNNNNN',
-                wiredStatus: 'Normal',
-                rfStatus: 'Normal',
-                wiredAlarm: '',
-                rfAlarm: '',
-                receivedAt: DateTime.now().toIso8601String(),
-              )
-            : deviceStatus;
-
-        await _repo.insert(resetStatus);
+        await _repo.insert(deviceStatus);
         try {
           sl<DeviceStatusCubit>().loadAll(updatedPhone: phone, silent: true);
           cubit?.loadAll(updatedPhone: phone, silent: true);
@@ -79,11 +163,13 @@ class StatusSaveHelper {
           final zones = await _zoneService.getAllZonesBySiteId(site.id!);
           if (zones.isNotEmpty) {
             final resetZones = zones
-                .map((z) => z.copyWith(
-                      isActive: true,
-                      isRfActive: true,
-                      zoneMessage: '',
-                    ))
+                .map(
+                  (z) => z.copyWith(
+                    isActive: true,
+                    isRfActive: true,
+                    zoneMessage: '',
+                  ),
+                )
                 .toList();
             await _zoneService.upsertZones(resetZones);
             try {
@@ -98,9 +184,13 @@ class StatusSaveHelper {
         AlarmEventNotifier.notifyAlarmEvent();
 
         debugPrint(
-            "System Reset processed: Main Power, System, Wired Zone & RF Zone reset to Normal. Other metrics preserved for $phone");
+          "System Reset processed: Hooter set to Normal; other Health Details preserved for $phone",
+        );
       } else {
-        await _repo.insert(deviceStatus);
+        await _repo.insert(
+          deviceStatus,
+          preserveExistingOnEmpty: false,
+        );
 
         if (deviceStatus.systemStatus.isNotEmpty) {
           await AppPreferences.setSystemStatus(
@@ -110,197 +200,141 @@ class StatusSaveHelper {
         }
       }
 
-      // --- Sync Zone Alarm States & Counts from Health Status ---
-      try {
-        final site = await _siteRepo.getByPhone(phone);
-        if (site != null && site.id != null) {
-          // Dynamic Zone Count Auto-Sync from Received SMS Status
-          int rxZoneCount = 0;
-          if (deviceStatus.wiredZone.isNotEmpty) {
-            rxZoneCount = deviceStatus.wiredZone.length;
-          }
-          if (deviceStatus.rfZone.isNotEmpty &&
-              deviceStatus.rfZone.length > rxZoneCount) {
-            rxZoneCount = deviceStatus.rfZone.length;
-          }
+      if (!isResetMessage) {
+        // --- Sync Zone Alarm States & Counts from Health Status ---
+        try {
+          final site = await _siteRepo.getByPhone(phone);
+          if (site != null && site.id != null) {
+            final zones = await _zoneService.getAllZonesBySiteId(site.id!);
 
-          if (rxZoneCount > 0) {
-            await _zoneService.insertAllZones(
-              siteId: site.id!,
-              zoneCount: rxZoneCount,
-            );
-            await _zoneService.deleteZonesBeyondIndex(site.id!, rxZoneCount);
-            await _siteRepo.updateNumberOfZone(
-              site.id!,
-              rxZoneCount.toString(),
-            );
-          }
+            final wiredAlarm = deviceStatus.wiredAlarm.toUpperCase().trim();
+            final rfAlarm = deviceStatus.rfAlarm.toUpperCase().trim();
+            final extAlarm = deviceStatus.extAlarm.toUpperCase().trim();
 
-          final allZones = await _zoneService.getAllZonesBySiteId(site.id!);
-          final zones = (rxZoneCount > 0)
-              ? allZones.where((z) => (z.zoneIndex ?? 0) <= rxZoneCount).toList()
-              : allZones;
+            final wiredTokens = _extractTokens(wiredAlarm);
+            final rfTokens = _extractTokens(rfAlarm);
+            final extTokens = _extractTokens(extAlarm);
 
-          if (zones.isEmpty) {
-            final siteCount = int.tryParse(site.numberOfZone);
-            if (siteCount != null && siteCount > 0) {
-              await _zoneService.insertAllZones(
-                siteId: site.id!,
-                zoneCount: siteCount,
-              );
-            }
-          }
+            final List<ZoneMasterModel> updatedZones = zones.map((zone) {
+              final wiredLabel = (zone.zoneLabel ?? '').trim().toUpperCase();
+              final rfLabel = (zone.zoneRfLabel ?? '').trim().toUpperCase();
+              final zoneName = (zone.zoneName ?? '').trim().toUpperCase();
 
-          final wiredAlarm = deviceStatus.wiredAlarm.toUpperCase().trim();
-          final rfAlarm = deviceStatus.rfAlarm.toUpperCase().trim();
-          final extAlarm = deviceStatus.extAlarm.toUpperCase().trim();
-
-          final wiredTokens = _extractTokens(wiredAlarm);
-          final rfTokens = _extractTokens(rfAlarm);
-          final extTokens = _extractTokens(extAlarm);
-
-          final Set<String> matchedWiredTokens = {};
-          final Set<String> matchedRfTokens = {};
-          final Set<String> matchedExtTokens = {};
-
-          final List<ZoneMasterModel> updatedZones = zones.map((zone) {
-            final wiredLabel = (zone.zoneLabel ?? '').trim().toUpperCase();
-            final rfLabel = (zone.zoneRfLabel ?? '').trim().toUpperCase();
-            final zoneName = (zone.zoneName ?? '').trim().toUpperCase();
-
-            // Match Wired strictly against wiredLabel or zoneName (NOT rfLabel)
-            bool hasWiredAlarm = false;
-            for (var token in wiredTokens) {
-              if ((wiredLabel.isNotEmpty && (token == wiredLabel || wiredLabel.contains(token) || token.contains(wiredLabel))) ||
-                  (zoneName.isNotEmpty && (token == zoneName || zoneName.contains(token) || token.contains(zoneName)))) {
-                hasWiredAlarm = true;
-                matchedWiredTokens.add(token);
-                break;
+              // Match Wired strictly against wiredLabel or zoneName (NOT rfLabel)
+              bool hasWiredAlarm = false;
+              for (var token in wiredTokens) {
+                if ((wiredLabel.isNotEmpty &&
+                        (token == wiredLabel ||
+                            wiredLabel.contains(token) ||
+                            token.contains(wiredLabel))) ||
+                    (zoneName.isNotEmpty &&
+                        (token == zoneName ||
+                            zoneName.contains(token) ||
+                            token.contains(zoneName)))) {
+                  hasWiredAlarm = true;
+                  break;
+                }
               }
-            }
 
-            // Match RF strictly against rfLabel or zoneName (NOT wiredLabel)
-            bool hasRfAlarm = false;
-            for (var token in rfTokens) {
-              if ((rfLabel.isNotEmpty && (token == rfLabel || rfLabel.contains(token) || token.contains(rfLabel))) ||
-                  (zoneName.isNotEmpty && (token == zoneName || zoneName.contains(token) || token.contains(zoneName)))) {
-                hasRfAlarm = true;
-                matchedRfTokens.add(token);
-                break;
+              // Match RF strictly against rfLabel or zoneName (NOT wiredLabel)
+              bool hasRfAlarm = false;
+              for (var token in rfTokens) {
+                if ((rfLabel.isNotEmpty &&
+                        (token == rfLabel ||
+                            rfLabel.contains(token) ||
+                            token.contains(rfLabel))) ||
+                    (zoneName.isNotEmpty &&
+                        (token == zoneName ||
+                            zoneName.contains(token) ||
+                            token.contains(zoneName)))) {
+                  hasRfAlarm = true;
+                  break;
+                }
               }
-            }
 
-            // Match Ext
-            bool hasExtAlarm = false;
-            for (var token in extTokens) {
-              if ((wiredLabel.isNotEmpty && (token == wiredLabel || wiredLabel.contains(token))) ||
-                  (rfLabel.isNotEmpty && (token == rfLabel || rfLabel.contains(token))) ||
-                  (zoneName.isNotEmpty && (token == zoneName || zoneName.contains(token)))) {
-                hasExtAlarm = true;
-                matchedExtTokens.add(token);
-                break;
+              // Match Ext
+              bool hasExtAlarm = false;
+              for (var token in extTokens) {
+                if ((wiredLabel.isNotEmpty &&
+                        (token == wiredLabel || wiredLabel.contains(token))) ||
+                    (rfLabel.isNotEmpty &&
+                        (token == rfLabel || rfLabel.contains(token))) ||
+                    (zoneName.isNotEmpty &&
+                        (token == zoneName || zoneName.contains(token)))) {
+                  hasExtAlarm = true;
+                  break;
+                }
               }
-            }
 
-            final newIsActive = hasWiredAlarm ? false : (hasExtAlarm ? false : true);
-            final newIsRfActive = hasRfAlarm ? false : (hasExtAlarm ? false : true);
+              final newIsActive = hasWiredAlarm
+                  ? false
+                  : (hasExtAlarm ? false : true);
+              final newIsRfActive = hasRfAlarm
+                  ? false
+                  : (hasExtAlarm ? false : true);
 
-            return zone.copyWith(
-              isActive: newIsActive,
-              isRfActive: newIsRfActive,
-              zoneMessage: '',
-            );
-          }).toList();
+              final zoneFaultMessage =
+                  ZoneFault.typeFromStatusMessage(zone.zoneMessage) != null
+                  ? zone.zoneMessage
+                  : '';
+              return zone.copyWith(
+                isActive: newIsActive,
+                isRfActive: newIsRfActive,
+                zoneMessage: zoneFaultMessage,
+              );
+            }).toList();
 
-          // Dynamically add new zones for unmatched alarm tokens
-          int nextIndex = 1;
-          if (zones.isNotEmpty) {
-            nextIndex = zones
-                    .map((e) => e.zoneIndex ?? 0)
-                    .reduce((a, b) => a > b ? a : b) +
-                1;
-          }
-          for (var token in wiredTokens) {
-            if (!matchedWiredTokens.contains(token)) {
-              updatedZones.add(
-                ZoneMasterModel(
-                  siteId: site.id,
-                  zoneIndex: nextIndex++,
-                  zoneName: token,
-                  zoneLabel: token,
-                  isActive: false, // In alarm
-                  isRfActive: true,
-                  zoneMessage: '',
-                ),
+            if (updatedZones.isNotEmpty) {
+              await _zoneService.upsertZones(updatedZones);
+              debugPrint(
+                "Updated zone alarm states from health status for site ${site.id}",
               );
             }
-          }
 
-          for (var token in rfTokens) {
-            if (!matchedRfTokens.contains(token)) {
-              updatedZones.add(
-                ZoneMasterModel(
-                  siteId: site.id,
-                  zoneIndex: nextIndex++,
-                  zoneName: token,
-                  zoneRfLabel: token,
-                  isActive: true,
-                  isRfActive: false, // In alarm
-                  zoneMessage: '',
-                ),
-              );
+            if (zoneCubit != null) {
+              zoneCubit.loadZones(site.id!);
             }
           }
-
-          for (var token in extTokens) {
-            if (!matchedExtTokens.contains(token)) {
-              updatedZones.add(
-                ZoneMasterModel(
-                  siteId: site.id,
-                  zoneIndex: nextIndex++,
-                  zoneName: token,
-                  zoneLabel: token,
-                  isActive: false, // In alarm
-                  isRfActive: true,
-                  zoneMessage: '',
-                ),
-              );
-            }
-          }
-
-          await _zoneService.upsertZones(updatedZones);
-          debugPrint(
-            "Synced zone states from health status for site ${site.id}",
-          );
-
-          if (zoneCubit != null) {
-            zoneCubit.loadZones(site.id!);
-          }
+        } catch (e) {
+          debugPrint("Failed to sync zone states in healthStatus: $e");
         }
-      } catch (e) {
-        debugPrint("Failed to sync zone states in healthStatus: $e");
+        // ------------------------------------------------------
       }
-      // ------------------------------------------------------
 
       if (cubit != null) {
         debugPrint("Refreshing UI via cubit.loadAll(updatedPhone: $phone)");
         await cubit.loadAll(updatedPhone: phone);
       }
 
-      // Always run DeviceControl to update preferences and DB even in background
-      final statusMsg = deviceStatus.systemStatus.isNotEmpty
-          ? deviceStatus.systemStatus
-          : body;
-      await _deviceControl.deviceControlFun(
-        statusMsg,
-        phone,
-        controlCubit: controlCubit,
-      );
+      if (!isResetMessage && deviceStatus.systemStatus.isNotEmpty) {
+        await _deviceControl.deviceControlFun(
+          deviceStatus.systemStatus,
+          phone,
+          controlCubit: controlCubit,
+        );
+      }
     } catch (e, stack) {
       debugPrint(" Error in healthStatus(): $e");
       debugPrint(stack.toString());
+      rethrow;
     }
   }
+
+  bool _isExplicitlyEmptyField(String body, String label) {
+    for (final line in body.split(RegExp(r'\r?\n'))) {
+      final separator = line.indexOf(':');
+      if (separator < 0) continue;
+      if (line.substring(0, separator).trim().toLowerCase() ==
+              label.toLowerCase() &&
+          line.substring(separator + 1).trim().isEmpty) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  String _reportedOrExisting(String reported, String existing) =>
+      reported.trim().isNotEmpty ? reported : existing;
 
   // Extract alarm tokens (split by comma if present)
   List<String> _extractTokens(String str) {

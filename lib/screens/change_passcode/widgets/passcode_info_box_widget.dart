@@ -9,7 +9,7 @@ class PasscodeInfoBoxWidget extends StatelessWidget {
     final colors = theme.colorScheme;
     final primary = colors.primary;
 
-    return Container(
+    return CommonContainer(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
@@ -19,7 +19,7 @@ class PasscodeInfoBoxWidget extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
+          CommonContainer(
             width: 36,
             height: 36,
             decoration: BoxDecoration(

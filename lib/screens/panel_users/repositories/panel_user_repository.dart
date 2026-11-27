@@ -13,6 +13,24 @@ class PanelUserRepository {
       whereArgs: [user.panelSimNumber, user.panelCode],
       limit: 1,
     );
+    if (existing.isEmpty && user.panelCode != null) {
+      final fallbackExisting = await db.query(
+        'panel_users',
+        where: 'code_id = ?',
+        whereArgs: [user.panelCode],
+        limit: 1,
+      );
+      if (fallbackExisting.isNotEmpty) {
+        final existingId = fallbackExisting.first['id'] as int;
+        await db.update(
+          'panel_users',
+          user.toMap()..remove('id'),
+          where: 'id = ?',
+          whereArgs: [existingId],
+        );
+        return existingId;
+      }
+    }
     if (existing.isNotEmpty) {
       final existingId = existing.first['id'] as int;
       await db.update(

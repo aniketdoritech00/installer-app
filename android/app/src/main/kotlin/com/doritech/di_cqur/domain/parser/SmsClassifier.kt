@@ -16,12 +16,16 @@ object SmsClassifier {
             return SmsCategory.SYSTEM_RESET
         }
 
-        if (isStatusReport(lower)) {
-            return SmsCategory.STATUS_REPORT
+        if (isZoneFault(lower)) {
+            return SmsCategory.ZONE_FAULT
         }
 
         if (isAlert(lower)) {
             return SmsCategory.ALARM_EVENT
+        }
+
+        if (isStatusReport(lower)) {
+            return SmsCategory.STATUS_REPORT
         }
 
         return SmsCategory.OTHER
@@ -33,40 +37,34 @@ object SmsClassifier {
     }
 
     private fun isAlert(lower: String): Boolean {
-        if (lower.contains("reset")) return false
+        return AlarmMessageFormat.isFormattedAlarm(lower)
+    }
 
-        // Check explicit alarm keywords
-        val hasAlarmKeyword = lower.contains("alarm") ||
-                lower.contains("burglar") ||
-                lower.contains("burglary") ||
-                lower.contains("panic") ||
-                lower.contains("fire") ||
-                lower.contains("intrusion") ||
-                lower.contains("tamper") ||
-                lower.contains("breach")
-
-        if (hasAlarmKeyword.not()) return false
-
-        // Exclude lines that are part of a routine status telemetry report where alarm fields are normal/clear
-        val isNormalStatusField = lower.contains("wired alarm: normal") ||
-                lower.contains("wired alarm: ok") ||
-                lower.contains("wired alarm: none") ||
-                lower.contains("rf alarm: normal") ||
-                lower.contains("rf alarm: ok") ||
-                lower.contains("rf alarm: none") ||
-                lower.contains("ext alarm: normal") ||
-                lower.contains("ext alarm: ok") ||
-                lower.contains("ext alarm: none")
-
-        if (isNormalStatusField && lower.contains("->").not() && lower.contains("burglar").not() && lower.contains("panic").not() && lower.contains("fire").not()) {
-            return false
+    private fun isZoneFault(lower: String): Boolean {
+        val headerPattern = Regex("""^\s*DIGITALS\s+ALERT:?\s*""", RegexOption.IGNORE_CASE)
+        val faultPattern = Regex(
+            """^\s*ZONE\s*0*\d+\s*:\s*FAULT\s*-\s*(OPEN|SHORT)\b""",
+            RegexOption.IGNORE_CASE
+        )
+        return lower.lines().any { line ->
+            faultPattern.containsMatchIn(line.trim().replaceFirst(headerPattern, ""))
         }
-
-        return true
     }
 
     private fun isStatusReport(lower: String): Boolean {
         if (lower.contains("reset")) return false
+
+        if (hooterStatusPattern.containsMatchIn(lower)) return true
+
+        if (Regex("""\b(?:disarmed|armed)\b""").containsMatchIn(lower) &&
+            lower.contains("alarm").not() &&
+            lower.contains("panic").not() &&
+            lower.contains("fire").not() &&
+            lower.contains("burglar").not() &&
+            lower.contains("intrusion").not()
+        ) {
+            return true
+        }
 
         // Status report contains key telemetry indicators
         val hasStatusKeywords = lower.contains("mains power") ||
@@ -78,16 +76,19 @@ object SmsClassifier {
                 lower.contains("signal:") ||
                 lower.contains("signal") ||
                 lower.contains("system:") ||
+                lower.contains("system status:") ||
+                lower.contains("system mode:") ||
                 lower.contains("system status") ||
                 lower.contains("wired status") ||
                 lower.contains("rf status") ||
                 lower.contains("wired zone") ||
                 lower.contains("rf zone")
 
-        // Ensure it's not an active alarm event that happens to contain status fields
-        val isAlarmEvent = lower.contains("->") || lower.contains("burglar") || lower.contains("panic") || lower.contains("fire alarm")
-
-        return hasStatusKeywords && isAlarmEvent.not()
+        return hasStatusKeywords
     }
-}
 
+    private val hooterStatusPattern = Regex(
+        """\b(?:OPEN)?HOOTER\s*:?\s*(?:->\s*)?(OPEN|CLOSE|CLOSED|NORMAL|ON|OFF)\b""",
+        RegexOption.IGNORE_CASE
+    )
+}

@@ -4,7 +4,7 @@ import 'package:di_cqur/data/models/settings_model/panel_user_model.dart';
 import 'package:di_cqur/data/models/settings_model/zone_master_model.dart';
 import 'package:di_cqur/screens/control/cubits/controls_cubit.dart';
 import 'package:di_cqur/screens/devices/repositories/devices_repo.dart';
-import 'package:di_cqur/screens/panel_users/cubits/panel_user_setting_cubit.dart';
+import 'package:di_cqur/screens/panel_users/penal_user/cubits/panel_user_setting_cubit.dart';
 import 'package:di_cqur/screens/panel_users/repositories/panel_user_repository.dart';
 import 'package:di_cqur/screens/panel_users/services/panel_user_update_service.dart';
 import 'package:di_cqur/screens/timing_and_protection/cubits/sync_time_cubit.dart';
@@ -130,7 +130,8 @@ class ConfigurationUpdate {
             for (final p in parts) {
               final val = p.trim();
               if (val.isNotEmpty) {
-                wiredIndexMap[idx] = val;
+                final isDefault = val == idx.toString();
+                wiredIndexMap[idx] = isDefault ? '' : val;
                 idx++;
               }
             }
@@ -142,7 +143,8 @@ class ConfigurationUpdate {
             for (final p in parts) {
               final val = p.trim();
               if (val.isNotEmpty) {
-                rfIndexMap[idx] = val;
+                final isDefault = val == idx.toString();
+                rfIndexMap[idx] = isDefault ? '' : val;
                 idx++;
               }
             }
@@ -282,19 +284,22 @@ class ConfigurationUpdate {
       }
 
       if (zonesToUpdate.isNotEmpty) {
-        await ZoneService().upsertZones(zonesToUpdate);
+        final zoneService = ZoneService();
+        if (isFullSync) {
+          await zoneService.replaceSyncedZones(
+            siteId: site.id!,
+            zones: zonesToUpdate,
+            validIndices: targetIndices,
+          );
+        } else {
+          await zoneService.upsertZones(zonesToUpdate);
+        }
         debugPrint(
           "Successfully upserted ${zonesToUpdate.length} zone labels for site ${site.id}",
         );
 
         if (site.id != null) {
           if (isFullSync) {
-            // Delete any extra zones in DB that were NOT in the message!
-            await ZoneService().deleteZonesNotInIndices(
-              site.id!,
-              targetIndices,
-            );
-
             await SiteRepository().updateZoneCount(
               site.id!,
               zonesToUpdate.length.toString(),

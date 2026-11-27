@@ -1,12 +1,12 @@
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/screens/alarms/models/site_alarm_summary.dart';
 import 'package:di_cqur/screens/alarms/repositories/alarm_repository.dart';
+import 'package:di_cqur/screens/alarms/widgets/alarm_devices_card.dart';
 import 'package:di_cqur/screens/alarms/widgets/alarm_error_view.dart';
 import 'package:di_cqur/screens/alarms/widgets/alarm_summary_header_card.dart';
 import 'package:di_cqur/screens/alarms/widgets/empty_alarms_view.dart';
 import 'package:di_cqur/screens/alarms_devices/cubit/alarm_devices_cubit.dart';
 import 'package:di_cqur/screens/alarms_devices/cubit/alarm_devices_state.dart';
-import 'package:di_cqur/screens/alarms/widgets/alarm_devices_card.dart';
 
 class AlarmsScreen extends StatefulWidget {
   const AlarmsScreen({super.key});
@@ -23,7 +23,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        context.read<AlarmDevicesCubit>().loadSiteSummaries(forceLoading: true);
+        context.read<AlarmDevicesCubit>().loadSiteSummaries();
       }
     });
 
@@ -32,7 +32,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
         debugPrint(
           "🔔 [AlarmsScreen] Real-time alarm event received! Reloading site summaries...",
         );
-        context.read<AlarmDevicesCubit>().loadSiteSummaries(forceLoading: true);
+        context.read<AlarmDevicesCubit>().loadSiteSummaries();
         setState(() {});
       }
     });

@@ -419,7 +419,7 @@ class _OneSideFlowLinearBarState extends State<_OneSideFlowLinearBar>
         return FractionallySizedBox(
           widthFactor: 0.35,
           alignment: Alignment(startX, 0.0),
-          child: Container(
+          child: CommonContainer(
             height: widget.height,
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -490,7 +490,7 @@ class _DeterminateLinearBarState extends State<_DeterminateLinearBar>
           children: [
             FractionallySizedBox(
               widthFactor: animatedProgress,
-              child: Container(
+              child: CommonContainer(
                 height: widget.height,
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -509,7 +509,7 @@ class _DeterminateLinearBarState extends State<_DeterminateLinearBar>
                   builder: (context, _) {
                     final shimmerOffset =
                         -1.0 + (_shimmerController.value * 3.0);
-                    return Container(
+                    return CommonContainer(
                       height: widget.height,
                       decoration: BoxDecoration(
                         gradient: LinearGradient(

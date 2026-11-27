@@ -4,8 +4,14 @@ import 'package:di_cqur/screens/timing_and_protection/cubits/sync_time_cubit.dar
 class SyncButton extends StatelessWidget {
   final SyncStatus status;
   final VoidCallback onPressed;
+  final bool iconOnly;
 
-  const SyncButton({super.key, required this.status, required this.onPressed});
+  const SyncButton({
+    super.key,
+    required this.status,
+    required this.onPressed,
+    this.iconOnly = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -20,25 +26,28 @@ class SyncButton extends StatelessWidget {
             : Theme.of(context).colorScheme.primary;
 
     return CommandGlassButton(
-      label: isSyncing 
-          ? 'Synchronizing...' 
-          : isSuccess 
-              ? 'Synced' 
-              : isFailed 
-                  ? 'Retry Sync' 
-                  : 'Sync Current Time',
-      icon: isSyncing 
-          ? null 
-          : isSuccess 
-              ? Icons.check_circle_rounded 
-              : isFailed 
-                  ? Icons.refresh_rounded 
+      label: iconOnly
+          ? null
+          : (isSyncing
+              ? 'Synchronizing...'
+              : isSuccess
+                  ? 'Synced'
+                  : isFailed
+                      ? 'Retry Sync'
+                      : 'Sync Current Time'),
+      icon: isSyncing
+          ? null
+          : isSuccess
+              ? Icons.check_circle_rounded
+              : isFailed
+                  ? Icons.refresh_rounded
                   : Icons.sync_rounded,
       loading: isSyncing,
       color: color,
       onPressed: isSyncing ? null : onPressed,
-      expanded: true,
+      expanded: !iconOnly,
       size: GlassButtonSize.medium,
+      tooltip: 'Sync Time with Panel',
     );
   }
 }

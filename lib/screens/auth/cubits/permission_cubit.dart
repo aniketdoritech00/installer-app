@@ -58,7 +58,7 @@ class PermissionCubit extends Cubit<PermissionState> {
     final sdk = await _service.getAndroidSdk();
     final Map<PermissionStep, PermissionStatus> statuses = {};
 
-    final sideloaded = await _service.isSideloaded();
+    final sideLoaded = await _service.isSideLoaded();
     final source = await _service.getInstallerSource();
     bool isRestricted = false;
 
@@ -75,8 +75,8 @@ class PermissionCubit extends Cubit<PermissionState> {
 
       // We only show the restricted settings tile if:
       // 1. The app is actually restricted (Red status).
-      // 2. OR it is a REAL sideloaded app that hasn't granted SMS yet (for security awareness).
-      if (isRestricted || (sideloaded && !isSmsGranted)) {
+      // 2. OR it is a REAL side loaded app that hasn't granted SMS yet (for security awareness).
+      if (isRestricted || (sideLoaded && !isSmsGranted)) {
         statuses[PermissionStep.restrictedSettings] =
             (isRestricted && !isSmsGranted)
             ? PermissionStatus.denied
@@ -116,7 +116,7 @@ class PermissionCubit extends Cubit<PermissionState> {
     emit(
       state.copyWith(
         permissionStatuses: statuses,
-        isSideloaded: sideloaded,
+        isSideLoaded: sideLoaded,
         isRestricted: isRestricted,
         installerSource: source,
       ),
@@ -272,17 +272,19 @@ class PermissionCubit extends Cubit<PermissionState> {
     if (permission == Permission.sms) {
       final isRestricted = await _service.isRestrictedSettingsActive();
       if (isRestricted) {
-        debugPrint('[PermissionCubit] SMS Restriction detected. Trying optimistic request...');
-        
-        // Try requesting anyway. If the restriction was JUST lifted, 
+        debugPrint(
+          '[PermissionCubit] SMS Restriction detected. Trying optimistic request...',
+        );
+
+        // Try requesting anyway. If the restriction was JUST lifted,
         // this will show the native dialog. If not, it fails silently.
         final result = await _service.request(permission);
-        
+
         if (result.isGranted) {
-           _resetDenial(permission);
-           return true;
+          _resetDenial(permission);
+          return true;
         }
-        
+
         // If it's still denied and check says restricted, show our popup.
         emit(
           state.copyWith(
@@ -442,7 +444,7 @@ class PermissionCubit extends Cubit<PermissionState> {
 
     if (permission == Permission.sms &&
         sdk >= 33 &&
-        await _service.isSideloaded() &&
+        await _service.isSideLoaded() &&
         await _service.isRestrictedSettingsActive()) {
       final rationale = await _service.shouldShowRequestRationale(
         Permission.sms,
@@ -495,10 +497,10 @@ class PermissionCubit extends Cubit<PermissionState> {
     // Check one last time if it's already allowed before navigating away.
     final stillRestricted = await _service.isRestrictedSettingsActive();
     if (!stillRestricted) {
-       debugPrint('[PermissionCubit] Already allowed, just requesting SMS.');
-       await _service.request(Permission.sms);
-       await startPermissionFlow();
-       return;
+      debugPrint('[PermissionCubit] Already allowed, just requesting SMS.');
+      await _service.request(Permission.sms);
+      await startPermissionFlow();
+      return;
     }
 
     // 1. Trigger the dummy request to wake up the 3-dot menu.
@@ -562,13 +564,17 @@ class PermissionCubit extends Cubit<PermissionState> {
 
     // Force a full state refresh from the service
     await startPermissionFlow(fromResume: true);
-    
+
     // Check if the restriction is now gone in the NEW state
     if (!state.isRestricted) {
-       debugPrint('[PermissionCubit] Restriction LIFTED! Prompting for SMS now.');
-       await requestStep(PermissionStep.sms);
+      debugPrint(
+        '[PermissionCubit] Restriction LIFTED! Prompting for SMS now.',
+      );
+      await requestStep(PermissionStep.sms);
     } else {
-       debugPrint('[PermissionCubit] Still showing restricted after resume. Manual tap required.');
+      debugPrint(
+        '[PermissionCubit] Still showing restricted after resume. Manual tap required.',
+      );
     }
   }
 

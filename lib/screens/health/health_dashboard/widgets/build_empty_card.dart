@@ -16,7 +16,7 @@ class BuildEmptyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return CommonContainer(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
@@ -28,7 +28,7 @@ class BuildEmptyCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Container(
+          CommonContainer(
             height: 48,
             width: 48,
             decoration: BoxDecoration(

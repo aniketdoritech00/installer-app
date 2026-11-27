@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:di_cqur/core/widgets/common_container.dart';
 
 class SettingsTileItem extends StatelessWidget {
   final String title;
@@ -29,7 +30,7 @@ class SettingsTileItem extends StatelessWidget {
       children: [
         ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          leading: Container(
+          leading: CommonContainer(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: effectiveIconColor.withAlpha(25),

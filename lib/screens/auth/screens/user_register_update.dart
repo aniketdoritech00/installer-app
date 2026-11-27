@@ -15,6 +15,7 @@ class UserFormPage extends StatefulWidget {
   }) : args = args ?? ScreenArgs(user: user, onRegistered: onRegistered);
 
   UserModel? get user => args.user;
+
   VoidCallback? get onRegistered => args.onRegistered;
 
   @override
@@ -331,7 +332,7 @@ class _UserFormPageState extends State<UserFormPage> {
   }
 
   Widget _buildHeader(ColorScheme scheme) {
-    return Container(
+    return CommonContainer(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -348,7 +349,7 @@ class _UserFormPageState extends State<UserFormPage> {
       ),
       child: Row(
         children: [
-          Container(
+          CommonContainer(
             height: 48,
             width: 48,
             decoration: BoxDecoration(
@@ -407,7 +408,7 @@ class _UserFormPageState extends State<UserFormPage> {
     required String subtitle,
     required List<Widget> children,
   }) {
-    return Container(
+    return CommonContainer(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
       decoration: BoxDecoration(
@@ -429,7 +430,7 @@ class _UserFormPageState extends State<UserFormPage> {
         children: [
           Row(
             children: [
-              Container(
+              CommonContainer(
                 height: 40,
                 width: 40,
                 decoration: BoxDecoration(
@@ -486,7 +487,7 @@ class _UserFormPageState extends State<UserFormPage> {
   }
 
   Widget _buildSecurityHint(ColorScheme scheme) {
-    return Container(
+    return CommonContainer(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
       decoration: BoxDecoration(
@@ -521,21 +522,22 @@ class _UserFormPageState extends State<UserFormPage> {
   }
 
   Widget _buildActionButton(ColorScheme scheme) {
-    return AppButton(
-      text: isEdit ? 'Update User' : 'Register User',
+    return CommandGlassButton(
+      label: isEdit ? 'Update User' : 'Register User',
       icon: isEdit ? Icons.save_rounded : Icons.person_add_alt_1_rounded,
+      expanded: true,
       onPressed: _submit,
-      isLoading: _isSaving,
+      loading: _isSaving,
     );
   }
 
   Widget _buildLoadingOverlay(ColorScheme scheme) {
     return Positioned.fill(
       child: AbsorbPointer(
-        child: Container(
+        child: CommonContainer(
           color: Colors.black.withValues(alpha: 0.30),
           alignment: Alignment.center,
-          child: Container(
+          child: CommonContainer(
             width: 185,
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
             decoration: BoxDecoration(
@@ -590,5 +592,4 @@ class _UserFormPageState extends State<UserFormPage> {
       ),
     );
   }
-
 }

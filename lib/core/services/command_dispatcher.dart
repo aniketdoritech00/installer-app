@@ -6,6 +6,7 @@ import 'package:di_cqur/core/preferences/app_preferences.dart';
 import 'package:di_cqur/core/services/send_command_service.dart';
 import 'package:di_cqur/core/services/sim_sms_service.dart';
 import 'package:di_cqur/core/utils/sms_detector.dart';
+import 'package:di_cqur/core/utils/panel_status_response.dart';
 import 'package:di_cqur/data/data_sources/local/db/db_helper/helper.dart';
 import 'package:di_cqur/domain/entities/command_key.dart';
 import 'package:di_cqur/domain/entities/command_status.dart';
@@ -81,7 +82,6 @@ class CommandDispatcher with WidgetsBindingObserver {
     Future.delayed(const Duration(milliseconds: 100), () {
       pumpGlobal();
     });
-
     return pending;
   }
 
@@ -150,9 +150,8 @@ class CommandDispatcher with WidgetsBindingObserver {
     try {
       final activeCommand = await repository.getGlobalActiveCommand();
       if (activeCommand == null) return;
-
       if (activeCommand.status == CommandStatus.waiting) {
-        _resumeWaitingCommand(activeCommand);
+        await _resumeWaitingCommand(activeCommand);
       } else if (activeCommand.status == CommandStatus.queued) {
         await _dispatchAttempt(activeCommand);
       }
@@ -230,11 +229,16 @@ class CommandDispatcher with WidgetsBindingObserver {
         return;
       }
 
-      SimSmsService.scheduleCommandTimeout(
+      final retryMonitoringStarted = await SimSmsService.scheduleCommandTimeout(
         commandId: command.id!,
         panelId: panelId,
         deadlineAt: deadline,
       );
+      if (!retryMonitoringStarted) {
+        debugPrint(
+          '[CommandDispatcher] Native retry monitoring did not start for commandId=${command.id}',
+        );
+      }
 
       // Native alarm (CommandRetryService) will handle the timeout and call onNativeResolved.
     } catch (e) {
@@ -260,7 +264,7 @@ class CommandDispatcher with WidgetsBindingObserver {
 
   bool _isTimeoutRunning = false;
 
-  void _onTimeout(int commandId, int expectedAttempt) async {
+  Future<void> _onTimeout(int commandId, int expectedAttempt) async {
     if (_isTimeoutRunning) return;
     _isTimeoutRunning = true;
     try {
@@ -326,18 +330,23 @@ class CommandDispatcher with WidgetsBindingObserver {
     }
   }
 
-  void _resumeWaitingCommand(PendingCommand command) {
+  Future<void> _resumeWaitingCommand(PendingCommand command) async {
     final now = DateTime.now().millisecondsSinceEpoch;
     final deadline = command.deadlineAt ?? now;
 
     if (now >= deadline) {
-      _onTimeout(command.id!, command.attempt);
+      await _onTimeout(command.id!, command.attempt);
     } else {
-      SimSmsService.scheduleCommandTimeout(
+      final retryMonitoringStarted = await SimSmsService.scheduleCommandTimeout(
         commandId: command.id!,
         panelId: command.panelId,
         deadlineAt: deadline,
       );
+      if (!retryMonitoringStarted) {
+        debugPrint(
+          '[CommandDispatcher] Native retry monitoring did not resume for commandId=${command.id}',
+        );
+      }
     }
   }
 
@@ -384,7 +393,8 @@ class CommandDispatcher with WidgetsBindingObserver {
       debugPrint(
         '[CommandDispatcher] Command ${activeCommand.id} SUCCESS matched for panelId=$panelId!',
       );
-      SimSmsService.cancelCommandTimeout(panelId);
+      await SimSmsService.cancelCommandTimeout(panelId);
+      await SimSmsService.cancelCommandNotification(activeCommand.id!);
       _globalTimer?.cancel();
       _globalTimer = null;
       repository.notifyListeners();
@@ -405,21 +415,31 @@ class CommandDispatcher with WidgetsBindingObserver {
     switch (commandKey) {
       case CommandKey.arm:
         if (category == SmsCategory.systemStatus && parsedData != null) {
-          final isArmed = parsedData['isArmed'] == true;
-          if (isArmed) return true;
+          return parsedData['isArmed'] == true;
         }
-        return cleanUpper.contains('ARMED') ||
-            cleanUpper.contains('MODE 1') ||
-            cleanUpper.contains('ARM OK');
+        if (RegExp(r'\bDISARMED\b').hasMatch(cleanUpper)) return false;
+        return RegExp(r'\bARMED\b').hasMatch(cleanUpper) ||
+            RegExp(r'\bMODE\s*1\b').hasMatch(cleanUpper) ||
+            RegExp(
+              r'\bARM\s+(?:OK|SUCCESS|ACCEPTED|DONE)\b',
+            ).hasMatch(cleanUpper) ||
+            _hasGenericPositiveAcknowledgement(cleanUpper);
 
       case CommandKey.disarm:
         if (category == SmsCategory.systemStatus && parsedData != null) {
-          final isArmed = parsedData['isArmed'] == true;
-          if (!isArmed) return true;
+          return parsedData['isArmed'] != true;
         }
-        return cleanUpper.contains('DISARMED') ||
-            cleanUpper.contains('MODE 0') ||
-            cleanUpper.contains('DISARM OK');
+        if (RegExp(r'\bARMED\b').hasMatch(cleanUpper) &&
+            !RegExp(r'\bDISARMED\b').hasMatch(cleanUpper)) {
+          return false;
+        }
+        return RegExp(r'\bDISARMED\b').hasMatch(cleanUpper) ||
+            RegExp(r'\bSYSTEM\s+(?:RESET|REST)\b').hasMatch(cleanUpper) ||
+            RegExp(r'\bMODE\s*0\b').hasMatch(cleanUpper) ||
+            RegExp(
+              r'\bDISARM\s+(?:OK|SUCCESS|ACCEPTED|DONE)\b',
+            ).hasMatch(cleanUpper) ||
+            _hasGenericPositiveAcknowledgement(cleanUpper);
 
       case CommandKey.reset:
         return category == SmsCategory.systemStatus ||
@@ -446,7 +466,8 @@ class CommandDispatcher with WidgetsBindingObserver {
             cleanUpper.contains('SET');
 
       case CommandKey.healthCheck:
-        return category == SmsCategory.healthStatus;
+        return category == SmsCategory.healthStatus &&
+            isPanelHealthStatusResponseMessage(rawSms);
 
       case CommandKey.testUsp:
         return category == SmsCategory.panelUserData ||
@@ -462,6 +483,16 @@ class CommandDispatcher with WidgetsBindingObserver {
             cleanUpper.contains('SUCCESS') ||
             cleanUpper.contains('SET');
     }
+  }
+
+
+
+  bool _hasGenericPositiveAcknowledgement(String body) {
+    return RegExp(r'\b(?:OK|SUCCESS|ACCEPTED|DONE)\b').hasMatch(body) &&
+        !RegExp(
+          r'\b(?:NOT\s+OK|FAIL(?:ED)?|ERROR|DENIED|REJECTED)\b',
+        ).hasMatch(body) &&
+        !RegExp(r'\b(?:ARM|DISARM)\b').hasMatch(body);
   }
 
   Future<void> onNativeResolved(int panelId) async {
@@ -481,7 +512,7 @@ class CommandDispatcher with WidgetsBindingObserver {
       final globalActive = await repository.getGlobalActiveCommand();
       if (globalActive != null) {
         if (globalActive.status == CommandStatus.waiting) {
-          _resumeWaitingCommand(globalActive);
+          await _resumeWaitingCommand(globalActive);
         } else if (globalActive.status == CommandStatus.queued) {
           pumpGlobal();
         }

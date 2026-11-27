@@ -52,8 +52,17 @@ class MainActivity: FlutterFragmentActivity() {
         if (intent == null) return
         val isOpenAlert = intent.getBooleanExtra("open_alert", false)
         val isOpenStatus = intent.getBooleanExtra("open_status", false)
+        val isOpenZoneFault = intent.getBooleanExtra("open_zone_fault", false)
 
-        if (isOpenAlert) {
+        if (isOpenZoneFault) {
+            val payload = mapOf(
+                "sender" to (intent.getStringExtra("sender") ?: ""),
+                "siteName" to (intent.getStringExtra("siteName") ?: ""),
+                "body" to (intent.getStringExtra("body") ?: "")
+            )
+            initialZoneFaultPayload = payload
+            alertMethodChannel?.invokeMethod("onZoneFaultReceived", payload)
+        } else if (isOpenAlert) {
             val body = intent.getStringExtra("body") ?: "Emergency Security Alert"
             val siteName = intent.getStringExtra("siteName")
             val payload = if (!siteName.isNullOrEmpty()) "$siteName: $body" else body
@@ -135,6 +144,11 @@ class MainActivity: FlutterFragmentActivity() {
                     initialStatusPayload = null
                     result.success(status)
                 }
+                "getInitialZoneFault" -> {
+                    val fault = initialZoneFaultPayload
+                    initialZoneFaultPayload = null
+                    result.success(fault)
+                }
                 "triggerAlert" -> {
                     val title = call.argument<String>("title") ?: "Emergency Alert"
                     val message = call.argument<String>("message") ?: "System Breach Detected"
@@ -179,6 +193,28 @@ class MainActivity: FlutterFragmentActivity() {
                 "isInstalledFromPlayStore" -> result.success(StoreChecker.isInstalledFromPlayStore(this))
                 "getInstallerSource" -> result.success(StoreChecker.getInstallerSource(this))
                 "isSideloaded" -> result.success(StoreChecker.isSideloaded(this))
+                else -> result.notImplemented()
+            }
+        }
+
+        // 3.1 Trusted Clock Channel
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.doritech.di_cqur/trusted_clock").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "getElapsedRealtime" -> {
+                    result.success(android.os.SystemClock.elapsedRealtime())
+                }
+                "openDateSettings" -> {
+                    try {
+                        val intent = Intent(Settings.ACTION_DATE_SETTINGS).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                        }
+                        startActivity(intent)
+                        result.success(true)
+                    } catch (e: Exception) {
+                        android.util.Log.e("MainActivity", "Failed to open date settings: ${e.message}")
+                        result.error("SETTINGS_ERROR", e.message, null)
+                    }
+                }
                 else -> result.notImplemented()
             }
         }
@@ -280,6 +316,13 @@ class MainActivity: FlutterFragmentActivity() {
                 alertMethodChannel?.invokeMethod("onStatusReceived", statusToDeliver)
             }, 1200)
         }
+
+        if (initialZoneFaultPayload != null) {
+            val faultToDeliver = initialZoneFaultPayload
+            Handler(Looper.getMainLooper()).postDelayed({
+                alertMethodChannel?.invokeMethod("onZoneFaultReceived", faultToDeliver)
+            }, 500)
+        }
     }
 
     companion object {
@@ -293,6 +336,7 @@ class MainActivity: FlutterFragmentActivity() {
 
         private var initialAlertPayload: String? = null
         private var initialStatusPayload: Map<String, String>? = null
+        private var initialZoneFaultPayload: Map<String, String>? = null
         private var alertMethodChannel: MethodChannel? = null
 
         @JvmStatic

@@ -70,6 +70,11 @@ class HealthDetailsCubit extends Cubit<HealthDetailsState> {
       final site = await _siteRepository.getByPhone(phoneNo);
       if (site != null && site.id != null) {
         emit(state.copyWith(siteId: site.id));
+        try {
+          await sl<ZoneCubit>().loadZones(site.id!);
+        } catch (e) {
+          debugPrint("[HealthDetailsCubit] Error loading zones on init: $e");
+        }
       }
 
       await restorePendingLoaders();
@@ -89,14 +94,37 @@ class HealthDetailsCubit extends Cubit<HealthDetailsState> {
       0,
     );
     if (healthStartMs > 0) {
-      final int elapsed =
-          (DateTime.now().millisecondsSinceEpoch - healthStartMs) ~/ 1000;
-      if (elapsed < totalTimeout) {
-        final remaining = totalTimeout - elapsed;
-        _healthRequestTime = DateTime.fromMillisecondsSinceEpoch(healthStartMs);
-        _startHealthCountdown(remaining);
-      } else {
+      final requestTime = DateTime.fromMillisecondsSinceEpoch(healthStartMs);
+      final latestStatus = state.device;
+      final hasCompleteResponse = await AppPreferences.get(
+        'health_req_response_$normalized',
+        false,
+      );
+      if (hasCompleteResponse == true &&
+          latestStatus != null &&
+          _isHealthStatusAfterRequest(latestStatus, requestTime)) {
+        _healthTimer?.cancel();
+        _healthRequestTime = null;
         await AppPreferences.put('health_req_start_$normalized', 0);
+        await AppPreferences.put('health_req_response_$normalized', false);
+        emit(
+          state.copyWith(
+            isHealthLoading: false,
+            remainingHealthSeconds: 0,
+            actionSuccess: 'Health status updated successfully.',
+          ),
+        );
+      } else {
+        final int elapsed =
+            (DateTime.now().millisecondsSinceEpoch - healthStartMs) ~/ 1000;
+        if (elapsed < totalTimeout) {
+          final remaining = totalTimeout - elapsed;
+          _healthRequestTime = requestTime;
+          _startHealthCountdown(remaining);
+        } else {
+          await AppPreferences.put('health_req_start_$normalized', 0);
+          await AppPreferences.put('health_req_response_$normalized', false);
+        }
       }
     }
     final int zoneStartMs = await AppPreferences.get(
@@ -152,23 +180,44 @@ class HealthDetailsCubit extends Cubit<HealthDetailsState> {
     final normalized = AppPreferences.normalizePhone(_phoneNo!);
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     await AppPreferences.put('health_req_start_$normalized', nowMs);
+    await AppPreferences.put('health_req_response_$normalized', false);
 
     _healthRequestTime = DateTime.fromMillisecondsSinceEpoch(nowMs);
     _startHealthCountdown(AppConstants.getTotalTimeoutSeconds());
 
     try {
-      sl<PanelCommandService>().healthCheck(_phoneNo!, _userId);
+      final command = await sl<PanelCommandService>().healthCheck(
+        _phoneNo!,
+        _userId,
+      );
+      if (command == null) {
+        _healthTimer?.cancel();
+        await AppPreferences.put('health_req_start_$normalized', 0);
+        await AppPreferences.put('health_req_response_$normalized', false);
+        if (!isClosed) {
+          emit(
+            state.copyWith(
+              isHealthLoading: false,
+              remainingHealthSeconds: 0,
+              actionError: 'Unable to queue health status request.',
+            ),
+          );
+        }
+      }
     } catch (error) {
       debugPrint('[HealthDetailsCubit] Health check error: $error');
       _healthTimer?.cancel();
       await AppPreferences.put('health_req_start_$normalized', 0);
-      emit(
-        state.copyWith(
-          isHealthLoading: false,
-          remainingHealthSeconds: 0,
-          actionError: 'Unable to request health status: $error',
-        ),
-      );
+      await AppPreferences.put('health_req_response_$normalized', false);
+      if (!isClosed) {
+        emit(
+          state.copyWith(
+            isHealthLoading: false,
+            remainingHealthSeconds: 0,
+            actionError: 'Unable to request health status: $error',
+          ),
+        );
+      }
     }
   }
 
@@ -193,6 +242,7 @@ class HealthDetailsCubit extends Cubit<HealthDetailsState> {
       if (state.remainingHealthSeconds <= 1) {
         timer.cancel();
         await AppPreferences.put('health_req_start_$normalized', 0);
+        await AppPreferences.put('health_req_response_$normalized', false);
         if (state.isHealthLoading) {
           emit(
             state.copyWith(
@@ -224,18 +274,36 @@ class HealthDetailsCubit extends Cubit<HealthDetailsState> {
     _startZoneCountdown(AppConstants.getTotalTimeoutSeconds());
 
     try {
-      sl<PanelCommandService>().fetchZonesAll(_phoneNo!, 'Test Label');
+      final command = await sl<PanelCommandService>().fetchZonesAll(
+        _phoneNo!,
+        'Test Label',
+      );
+      if (command == null) {
+        _zoneTimer?.cancel();
+        await AppPreferences.put('zone_req_start_$normalized', 0);
+        if (!isClosed) {
+          emit(
+            state.copyWith(
+              isZoneLoading: false,
+              remainingZoneSeconds: 0,
+              actionError: 'Unable to queue zone sync request.',
+            ),
+          );
+        }
+      }
     } catch (error) {
       debugPrint('[HealthDetailsCubit] Zone fetch error: $error');
       _zoneTimer?.cancel();
       await AppPreferences.put('zone_req_start_$normalized', 0);
-      emit(
-        state.copyWith(
-          isZoneLoading: false,
-          remainingZoneSeconds: 0,
-          actionError: 'Unable to request zone status: $error',
-        ),
-      );
+      if (!isClosed) {
+        emit(
+          state.copyWith(
+            isZoneLoading: false,
+            remainingZoneSeconds: 0,
+            actionError: 'Unable to request zone status: $error',
+          ),
+        );
+      }
     }
   }
 
@@ -287,39 +355,44 @@ class HealthDetailsCubit extends Cubit<HealthDetailsState> {
 
     if (cleanedTarget != cleanedIncoming) return;
 
-    final isPanicStatus =
-        updatedDevice.systemStatus.toUpperCase() == 'PANIC' ||
-        updatedDevice.wiredStatus.toUpperCase() == 'PANIC' ||
-        updatedDevice.rfStatus.toUpperCase() == 'PANIC' ||
-        updatedDevice.fireSystem.toUpperCase() == 'ALARM';
-
-    if (state.isHealthLoading && !isPanicStatus) {
-      bool isUpdated = false;
-      if (_healthRequestTime != null) {
-        final receivedAt = DateTime.tryParse(updatedDevice.receivedAt);
-        if (receivedAt != null && receivedAt.isAfter(_healthRequestTime!)) {
-          isUpdated = true;
-        }
-      } else {
-        isUpdated = true;
-      }
-
-      if (isUpdated) {
-        _healthTimer?.cancel();
-        await AppPreferences.put('health_req_start_$cleanedTarget', 0);
-        emit(
-          state.copyWith(
-            isHealthLoading: false,
-            remainingHealthSeconds: 0,
-            device: updatedDevice,
-            actionSuccess: 'Health status updated successfully.',
-          ),
-        );
-        return;
-      }
+    final hasCompleteResponse = await AppPreferences.get(
+      'health_req_response_$cleanedTarget',
+      false,
+    );
+    if (state.isHealthLoading &&
+        hasCompleteResponse == true &&
+        !_isPanicStatus(updatedDevice) &&
+        (_healthRequestTime == null ||
+            _isHealthStatusAfterRequest(updatedDevice, _healthRequestTime!))) {
+      _healthTimer?.cancel();
+      await AppPreferences.put('health_req_start_$cleanedTarget', 0);
+      await AppPreferences.put('health_req_response_$cleanedTarget', false);
+      emit(
+        state.copyWith(
+          isHealthLoading: false,
+          remainingHealthSeconds: 0,
+          device: updatedDevice,
+          actionSuccess: 'Health status updated successfully.',
+        ),
+      );
+      return;
     }
 
     emit(state.copyWith(device: updatedDevice));
+  }
+
+  bool _isHealthStatusAfterRequest(DeviceStatus device, DateTime requestTime) {
+    final receivedAt = DateTime.tryParse(device.receivedAt);
+    return !_isPanicStatus(device) &&
+        receivedAt != null &&
+        receivedAt.isAfter(requestTime);
+  }
+
+  bool _isPanicStatus(DeviceStatus device) {
+    return device.systemStatus.toUpperCase() == 'PANIC' ||
+        device.wiredStatus.toUpperCase() == 'PANIC' ||
+        device.rfStatus.toUpperCase() == 'PANIC' ||
+        device.fireSystem.toUpperCase() == 'ALARM';
   }
 
   Future<void> handleIncomingZoneSync({
@@ -380,9 +453,7 @@ class HealthDetailsCubit extends Cubit<HealthDetailsState> {
     if (_phoneNo == null) return;
     final cleanedTarget = AppPreferences.normalizePhone(_phoneNo!);
     final matches = list
-        .where(
-          (s) => AppPreferences.normalizePhone(s.phoneNo) == cleanedTarget,
-        )
+        .where((s) => AppPreferences.normalizePhone(s.phoneNo) == cleanedTarget)
         .toList();
     if (matches.isNotEmpty) {
       matches.sort((a, b) => b.receivedAt.compareTo(a.receivedAt));

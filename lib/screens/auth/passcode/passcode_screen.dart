@@ -122,7 +122,7 @@ class _PasscodeView extends StatelessWidget {
               Positioned(
                 top: -60,
                 right: -40,
-                child: Container(
+                child: CommonContainer(
                   width: 220,
                   height: 220,
                   decoration: BoxDecoration(

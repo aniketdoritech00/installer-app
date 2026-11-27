@@ -49,6 +49,7 @@ flutter {
 dependencies {
     implementation(libs.androidx.appcompat)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
+    testImplementation("junit:junit:4.13.2")
 }
 android {
     namespace = "com.doritech.di_cqur"

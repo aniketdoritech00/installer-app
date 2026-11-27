@@ -1,7 +1,6 @@
-
 import 'package:di_cqur/screens/settings/repositories/setting_table_repo.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:di_cqur/domain/use_cases/settings/manage_app_settings_usecase.dart';
+import 'package:di_cqur/domain/use_cases/settings/manage_app_settings_use_case.dart';
 import 'package:di_cqur/core/di/injection_container.dart';
 
 part 'app_setting_state.dart';
@@ -11,8 +10,8 @@ class SettingsCubit extends Cubit<SettingsState> {
   final SettingsRepository repo = SettingsRepository();
 
   SettingsCubit({ManageAppSettingsUseCase? useCase})
-      : _useCase = useCase ?? sl<ManageAppSettingsUseCase>(),
-        super(SettingsInitial());
+    : _useCase = useCase ?? sl<ManageAppSettingsUseCase>(),
+      super(SettingsInitial());
 
   Future<void> loadSettings() async {
     emit(SettingsLoading());

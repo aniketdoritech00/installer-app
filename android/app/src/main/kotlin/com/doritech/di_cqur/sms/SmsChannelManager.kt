@@ -21,7 +21,9 @@ object SmsChannelManager {
 
     private var methodChannel: MethodChannel? = null
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val smsQueue = ConcurrentLinkedQueue<Pair<String, String>>()
+    private data class QueuedSms(val sender: String, val body: String, val inboxId: Long?)
+
+    private val smsQueue = ConcurrentLinkedQueue<QueuedSms>()
     private val isDispatching = AtomicBoolean(false)
 
     @Volatile
@@ -63,10 +65,10 @@ object SmsChannelManager {
     }
 
     @JvmStatic
-    fun notifySmsReceived(sender: String, body: String) {
+    fun notifySmsReceived(sender: String, body: String, inboxId: Long?) {
         if (sender.isBlank() || body.isBlank()) return
 
-        smsQueue.add(Pair(sender, body))
+        smsQueue.add(QueuedSms(sender, body, inboxId))
         Log.d(TAG, "Enqueued SMS from $sender. Queue size: ${smsQueue.size}")
 
         processNextInQueue()
@@ -103,9 +105,13 @@ object SmsChannelManager {
             try {
                 methodChannel?.invokeMethod(
                     "onSmsReceived",
-                    mapOf("sender" to nextMsg.first, "body" to nextMsg.second)
+                    mapOf(
+                        "sender" to nextMsg.sender,
+                        "body" to nextMsg.body,
+                        "inboxId" to nextMsg.inboxId
+                    )
                 )
-                Log.d(TAG, "Forwarded queued SMS to Flutter: [${nextMsg.first}] ${nextMsg.second}")
+                Log.d(TAG, "Forwarded queued SMS to Flutter: [${nextMsg.sender}] ${nextMsg.body}")
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to invoke onSmsReceived on Flutter MethodChannel", e)
             }

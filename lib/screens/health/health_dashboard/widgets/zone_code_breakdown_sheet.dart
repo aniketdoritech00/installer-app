@@ -88,7 +88,7 @@ class _ZoneCodeBreakdownContent extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Center(
-          child: Container(
+          child: CommonContainer(
             width: 38,
             height: 4,
             margin: const EdgeInsets.only(bottom: 16),
@@ -100,7 +100,7 @@ class _ZoneCodeBreakdownContent extends StatelessWidget {
         ),
         Row(
           children: [
-            Container(
+            CommonContainer(
               width: 44,
               height: 44,
               decoration: BoxDecoration(
@@ -166,7 +166,7 @@ class _ZoneCodeBreakdownContent extends StatelessWidget {
             itemBuilder: (context, index) {
               final item = items[index];
 
-              return Container(
+              return CommonContainer(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
                   color: item.color.commonOpacity(0.08),
@@ -178,7 +178,7 @@ class _ZoneCodeBreakdownContent extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Container(
+                    CommonContainer(
                       width: 32,
                       height: 32,
                       decoration: BoxDecoration(
@@ -208,7 +208,7 @@ class _ZoneCodeBreakdownContent extends StatelessWidget {
                           2.verticalSpace,
                           Row(
                             children: [
-                              Container(
+                              CommonContainer(
                                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                                 decoration: BoxDecoration(
                                   color: item.color.commonOpacity(0.20),
@@ -256,7 +256,7 @@ class _ZoneCodeBreakdownContent extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
+        CommonContainer(
           width: 16,
           height: 16,
           decoration: BoxDecoration(

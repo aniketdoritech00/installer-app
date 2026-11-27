@@ -11,6 +11,7 @@ import 'package:di_cqur/data/data_sources/local/db/tables/create_pending_command
 import 'package:di_cqur/data/data_sources/local/db/tables/create_site_table.dart';
 import 'package:di_cqur/data/data_sources/local/db/tables/create_user_table.dart';
 import 'package:di_cqur/data/data_sources/local/db/tables/settings/createZoneMaster.dart';
+import 'package:di_cqur/data/data_sources/local/db/tables/settings/create_external_zone_master.dart';
 import 'package:di_cqur/data/data_sources/local/db/tables/settings/create_dial_count.dart';
 import 'package:di_cqur/data/data_sources/local/db/tables/settings/create_pannel_user.dart';
 import 'package:di_cqur/data/data_sources/local/db/tables/settings/create_sync_log.dart';
@@ -24,7 +25,7 @@ import 'package:sqflite/sqflite.dart';
 class AppDatabase {
   static final AppDatabase instance = AppDatabase._internal();
   static Database? _database;
-  static const int _dbVersion = 19;
+  static const int _dbVersion = 21;
 
   AppDatabase._internal();
 
@@ -74,6 +75,7 @@ class AppDatabase {
     await createAlarmTriggerTable(db);
 
     await createZoneMaster(db);
+    await createExternalZoneMaster(db);
     await createZonePropertyConfig(db);
     await createUserForPanel(db);
     await createDialCount(db);
@@ -233,6 +235,21 @@ class AppDatabase {
           );
         } catch (_) {}
       });
+    }
+
+    if (oldVersion < 20) {
+      final columns = await db.rawQuery('PRAGMA table_info(device_status)');
+      if (!columns.any(
+        (column) => column['name'] == 'hooter_status_reported_at',
+      )) {
+        await db.execute(
+          "ALTER TABLE device_status ADD COLUMN hooter_status_reported_at TEXT",
+        );
+      }
+    }
+
+    if (oldVersion < 21) {
+      await createExternalZoneMaster(db);
     }
   }
 

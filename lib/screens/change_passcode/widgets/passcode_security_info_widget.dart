@@ -10,7 +10,7 @@ class PasscodeSecurityInfoWidget extends StatelessWidget {
     final dark = theme.brightness == Brightness.dark;
     final warningColor = dark ? Colors.amber.shade400 : Colors.orange.shade800;
 
-    return Container(
+    return CommonContainer(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
@@ -24,7 +24,7 @@ class PasscodeSecurityInfoWidget extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Container(
+          CommonContainer(
             padding: const EdgeInsets.all(7),
             decoration: BoxDecoration(
               color: warningColor.commonOpacity(0.12),

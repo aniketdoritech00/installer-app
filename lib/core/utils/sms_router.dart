@@ -4,16 +4,18 @@ import 'package:di_cqur/core/helper/device_control.dart';
 import 'package:di_cqur/core/helper/panel_user_data.dart';
 import 'package:di_cqur/core/helper/status_save_helper.dart';
 import 'package:di_cqur/core/helper/system_log_save_helper.dart';
+import 'package:di_cqur/core/preferences/app_preferences.dart';
 import 'package:di_cqur/core/services/command_dispatcher.dart';
 import 'package:di_cqur/core/services/site_lookup.dart';
 import 'package:di_cqur/core/utils/sms_detector.dart';
+import 'package:di_cqur/core/utils/panel_status_response.dart';
 import 'package:di_cqur/data/models/command_log_model.dart' as model;
 import 'package:di_cqur/screens/alarms/cubits/alarm_cubit.dart';
-import 'package:di_cqur/screens/control/cubits/controls_cubit.dart';
-import 'package:di_cqur/screens/health/cubits/device_status_cubit.dart';
 import 'package:di_cqur/screens/command_logs/repositories/command_log_repository.dart'
     as repo;
-import 'package:di_cqur/screens/panel_users/cubits/panel_user_setting_cubit.dart';
+import 'package:di_cqur/screens/control/cubits/controls_cubit.dart';
+import 'package:di_cqur/screens/health/cubits/device_status_cubit.dart';
+import 'package:di_cqur/screens/panel_users/penal_user/cubits/panel_user_setting_cubit.dart';
 import 'package:di_cqur/screens/timing_and_protection/cubits/sync_time_cubit.dart';
 import 'package:di_cqur/screens/zones/cubits/zone_label_cubit.dart';
 import 'package:flutter/material.dart';
@@ -30,21 +32,46 @@ Future<void> processIncomingSms(
   bool isBackground = false,
 }) async {
   final upper = body.toUpperCase();
-  final isReset = upper.contains("SYSTEM RESET") ||
-      (upper.contains("RESET") &&
-          (upper.contains("SYSTEM") ||
-              upper.contains("PANEL") ||
-              upper.contains("CQUR")));
+  final isReset = isSystemResetMessage(body);
+  final type = detectSmsCategory(body);
 
-  if (!upper.contains("DIGITALS ALERT") && !isReset) return;
+  if (!upper.contains("DIGITALS ALERT") &&
+      !isReset &&
+      type != SmsCategory.systemStatus) {
+    return;
+  }
 
   final clean = body
       .replaceAll(RegExp(r'DIGITALS\s+ALERT:?', caseSensitive: false), '')
       .trim();
-  final type = detectSmsCategory(clean);
   debugPrint("Type of message detected: $type from $sender");
 
-  // Hook into CommandDispatcher for 90s auto-retry command matching
+  final bool isActionResponse =
+      (type == SmsCategory.systemStatus ||
+      type == SmsCategory.configurationChange ||
+      type == SmsCategory.alarmEvent);
+
+  final isSiteEnabled = await SiteLookup.isSiteEnabled(sender);
+  if (!isSiteEnabled) {
+    debugPrint(
+      "Ignoring SMS category $type from disabled or unknown site: $sender",
+    );
+    return;
+  }
+
+  // Mark a health request complete only for a full DIGITALS ALERT response.
+  if (isPanelHealthStatusResponseMessage(body)) {
+    final normalized = AppPreferences.normalizePhone(sender);
+    final requestStartedAt = await AppPreferences.get(
+      'health_req_start_$normalized',
+      0,
+    );
+    if (requestStartedAt is int && requestStartedAt > 0) {
+      await AppPreferences.put('health_req_response_$normalized', true);
+    }
+  }
+
+  // Only process panel responses after confirming that the sender is registered.
   try {
     await sl<CommandDispatcher>().handleIncomingSms(
       senderPhone: sender,
@@ -53,30 +80,6 @@ Future<void> processIncomingSms(
     );
   } catch (e) {
     debugPrint("[SmsRouter] CommandDispatcher error: $e");
-  }
-
-  final bool isActionResponse =
-      (type == SmsCategory.systemStatus ||
-      type == SmsCategory.configurationChange ||
-      type == SmsCategory.alarmEvent);
-
-  // For NEW/UPDATING sites, allow configuration changes even if site not yet in DB.
-  if (type != SmsCategory.configurationChange &&
-      type != SmsCategory.panelUserData) {
-    final isSiteEnabled = await SiteLookup.isSiteEnabled(sender);
-    if (!isSiteEnabled) {
-      debugPrint(
-        "Ignoring SMS category $type from disabled or unknown site: $sender",
-      );
-      await controlCubit?.addCommandLogs(
-        sender,
-        body,
-        "IGNORED",
-        1,
-        isAction: isActionResponse,
-      );
-      return;
-    }
   }
 
   // Log the received message (foreground or background)
@@ -93,7 +96,7 @@ Future<void> processIncomingSms(
   switch (type) {
     case SmsCategory.healthStatus:
       debugPrint("Save sms health called inside processIncoming sms");
-      sl<StatusSaveHelper>().healthStatus(
+      await sl<StatusSaveHelper>().healthStatus(
         body,
         sender,
         cubit: cubit,
@@ -109,8 +112,8 @@ Future<void> processIncomingSms(
       );
       break;
     case SmsCategory.alarmEvent:
-      sl<AlarmControl>().handleAlarm(
-        clean,
+      await sl<AlarmControl>().handleAlarm(
+        body,
         sender,
         controlCubit: controlCubit,
         isBackground: isBackground,
@@ -119,7 +122,7 @@ Future<void> processIncomingSms(
       );
       break;
     case SmsCategory.configurationChange:
-      ConfigurationStatusSaveHelper().configurationSave(
+      await ConfigurationStatusSaveHelper().configurationSave(
         clean,
         sender,
         controlCubit: controlCubit,
@@ -130,7 +133,7 @@ Future<void> processIncomingSms(
       );
       break;
     case SmsCategory.panelUserData:
-      PanelUserData().panelUserData(
+      await PanelUserData().panelUserData(
         clean,
         sender,
         panelUserCubit: panelUserCubit,

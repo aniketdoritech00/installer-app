@@ -17,7 +17,7 @@ class SyncInfoCard extends StatelessWidget {
           child: Opacity(opacity: value, child: child),
         );
       },
-      child: Container(
+      child: CommonContainer(
         width: double.infinity,
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
@@ -30,7 +30,7 @@ class SyncInfoCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
+            CommonContainer(
               width: 42,
               height: 42,
               decoration: BoxDecoration(

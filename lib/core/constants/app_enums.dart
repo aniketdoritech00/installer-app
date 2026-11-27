@@ -1,53 +1,21 @@
 class AppEnums {
   AppEnums._();
 
-  // =============================================================
-  // APP STATUS
-  // =============================================================
-
   static const AppStatus appStatus = AppStatus.initial;
-
-  // =============================================================
-  // MESSAGE TYPE
-  // =============================================================
 
   static const MessageType messageType = MessageType.text;
 
-  // =============================================================
-  // USER ROLE
-  // =============================================================
-
   static const UserRole userRole = UserRole.user;
-
-  // =============================================================
-  // NETWORK STATUS
-  // =============================================================
 
   static const NetworkStatus networkStatus = NetworkStatus.connected;
 
-  // =============================================================
-  // REQUEST STATUS
-  // =============================================================
-
   static const RequestStatus requestStatus = RequestStatus.idle;
-
-  // =============================================================
-  // PERMISSION STATUS
-  // =============================================================
 
   static const PermissionStatusType permissionStatus =
       PermissionStatusType.granted;
 
-  // =============================================================
-  // THEME TYPE
-  // =============================================================
-
   static const ThemeType themeType = ThemeType.system;
 }
-
-// ===============================================================
-// ENUM DEFINITIONS
-// ===============================================================
 
 enum AppStatus { initial, loading, success, error }
 

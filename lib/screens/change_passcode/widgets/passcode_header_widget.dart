@@ -13,7 +13,7 @@ class PasscodeHeaderWidget extends StatelessWidget {
 
     return Column(
       children: [
-        Container(
+        CommonContainer(
           width: 76,
           height: 76,
           decoration: BoxDecoration(

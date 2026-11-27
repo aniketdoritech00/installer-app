@@ -2,7 +2,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:di_cqur/domain/entities/sim_detail_entity.dart';
-import 'package:di_cqur/domain/use_cases/settings/get_sim_details_usecase.dart';
+import 'package:di_cqur/domain/use_cases/settings/get_sim_details_use_case.dart';
 import 'package:di_cqur/core/di/injection_container.dart';
 import 'package:di_cqur/data/models/sim_detail_model.dart';
 
@@ -13,8 +13,8 @@ class SimDetailCubit extends Cubit<SimDetailState> {
   final SimDetailRepository repository = SimDetailRepository();
 
   SimDetailCubit({GetSimDetailsUseCase? useCase})
-      : _useCase = useCase ?? sl<GetSimDetailsUseCase>(),
-        super(SimDetailInitial());
+    : _useCase = useCase ?? sl<GetSimDetailsUseCase>(),
+      super(SimDetailInitial());
 
   Future<void> loadByUser(int userId) async {
     debugPrint('🟡 loadByUser called with userId = $userId');

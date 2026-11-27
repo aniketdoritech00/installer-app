@@ -27,7 +27,7 @@ Future<void> showBiometricSettings({
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
+                CommonContainer(
                   width: 60,
                   height: 6,
                   decoration: BoxDecoration(
@@ -36,7 +36,7 @@ Future<void> showBiometricSettings({
                   ),
                 ),
                 12.verticalSpace,
-                Container(
+                CommonContainer(
                   decoration: BoxDecoration(
                     color: colors.surface,
                     borderRadius: const BorderRadius.vertical(
@@ -62,7 +62,7 @@ Future<void> showBiometricSettings({
                           builder: (context, value, child) {
                             return Transform.scale(
                               scale: value,
-                              child: Container(
+                              child: CommonContainer(
                                 width: 86,
                                 height: 86,
                                 decoration: BoxDecoration(
@@ -131,7 +131,7 @@ Future<void> showBiometricSettings({
                           ),
                           child: Row(
                             children: [
-                              Container(
+                              CommonContainer(
                                 width: 48,
                                 height: 48,
                                 decoration: BoxDecoration(
@@ -211,8 +211,9 @@ Future<void> showBiometricSettings({
 
                         32.verticalSpace,
 
-                        AppButton(
-                          text: 'Done',
+                        CommandGlassButton(
+                          label: 'Done',
+                          expanded: true,
                           onPressed: () {
                             Navigator.of(modalContext).pop();
                           },

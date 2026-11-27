@@ -1,27 +1,27 @@
+import 'package:di_cqur/core/constants/app_navigation_key.dart';
+import 'package:di_cqur/core/di/injection_container.dart';
+import 'package:di_cqur/core/router/app_router.dart';
 import 'package:di_cqur/core/services/alert_notification_service.dart';
+import 'package:di_cqur/core/sync/foreground_sync_observer.dart';
+import 'package:di_cqur/core/theme/app_theme.dart';
+import 'package:di_cqur/core/utils/app_bloc_observer.dart';
 import 'package:di_cqur/screens/alarms/cubits/alarm_cubit.dart';
 import 'package:di_cqur/screens/alarms_devices/cubit/alarm_devices_cubit.dart';
 import 'package:di_cqur/screens/audit_logs/cubits/audit_log_cubit.dart';
 import 'package:di_cqur/screens/auth/cubits/permission_cubit.dart';
 import 'package:di_cqur/screens/auth/cubits/user_cubit.dart';
+import 'package:di_cqur/screens/command_execution/cubits/command_cubit.dart';
 import 'package:di_cqur/screens/command_logs/cubits/command_log_cubit.dart';
 import 'package:di_cqur/screens/control/cubits/controls_cubit.dart';
 import 'package:di_cqur/screens/devices/devices_presentation.dart';
 import 'package:di_cqur/screens/health/cubits/device_status_cubit.dart';
-import 'package:di_cqur/screens/panel_users/cubits/panel_user_setting_cubit.dart';
+import 'package:di_cqur/screens/panel_users/penal_user/cubits/panel_user_setting_cubit.dart';
 import 'package:di_cqur/screens/settings/cubits/sim_detail_cubit.dart';
 import 'package:di_cqur/screens/settings/cubits/theme_cubit.dart';
 import 'package:di_cqur/screens/timing_and_protection/cubits/sync_time_cubit.dart';
 import 'package:di_cqur/screens/zones/cubits/zone_label_cubit.dart';
-import 'package:di_cqur/screens/command_execution/cubits/command_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:di_cqur/core/theme/app_theme.dart';
-import 'package:di_cqur/core/constants/app_navigation_key.dart';
-import 'package:di_cqur/core/di/injection_container.dart';
-import 'package:di_cqur/core/router/app_router.dart';
-import 'package:di_cqur/core/sync/foreground_sync_observer.dart';
-import 'package:di_cqur/core/utils/app_bloc_observer.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();

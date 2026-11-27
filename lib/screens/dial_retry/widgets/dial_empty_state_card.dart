@@ -15,7 +15,7 @@ class DialEmptyStateCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    return Container(
+    return CommonContainer(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
       decoration: BoxDecoration(
@@ -47,7 +47,7 @@ class DialEmptyStateCard extends StatelessWidget {
           Stack(
             alignment: Alignment.center,
             children: [
-              Container(
+              CommonContainer(
                 width: 92,
                 height: 92,
                 decoration: BoxDecoration(
@@ -55,7 +55,7 @@ class DialEmptyStateCard extends StatelessWidget {
                   color: colors.primary.commonOpacity(0.06),
                 ),
               ),
-              Container(
+              CommonContainer(
                 width: 74,
                 height: 74,
                 decoration: BoxDecoration(
@@ -67,7 +67,7 @@ class DialEmptyStateCard extends StatelessWidget {
                   ),
                 ),
               ),
-              Container(
+              CommonContainer(
                 width: 56,
                 height: 56,
                 decoration: BoxDecoration(
@@ -97,7 +97,7 @@ class DialEmptyStateCard extends StatelessWidget {
             ],
           ),
           16.verticalSpace,
-          Container(
+          CommonContainer(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
             decoration: BoxDecoration(
               color: Colors.amber.shade700.commonOpacity(0.12),
@@ -110,7 +110,7 @@ class DialEmptyStateCard extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
+                CommonContainer(
                   width: 7,
                   height: 7,
                   decoration: BoxDecoration(
@@ -178,26 +178,6 @@ class DialEmptyStateCard extends StatelessWidget {
               ),
             ],
           ),
-          20.verticalSpace,
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.swipe_down_rounded,
-                size: 14,
-                color: colors.onSurfaceVariant.commonOpacity(0.7),
-              ),
-              6.horizontalSpace,
-              Text(
-                "You can also pull down anytime to refresh",
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w500,
-                  color: colors.onSurfaceVariant.commonOpacity(0.7),
-                ),
-              ),
-            ],
-          ),
         ],
       ),
     );
@@ -214,7 +194,7 @@ class DialEmptyStateCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    return Container(
+    return CommonContainer(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: colors.surfaceContainerHighest.commonOpacity(0.35),
@@ -230,7 +210,7 @@ class DialEmptyStateCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Container(
+              CommonContainer(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
                   color: accentColor.commonOpacity(0.12),
@@ -238,7 +218,7 @@ class DialEmptyStateCard extends StatelessWidget {
                 ),
                 child: Icon(icon, color: accentColor, size: 16),
               ),
-              Container(
+              CommonContainer(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
                   color: accentColor.commonOpacity(0.08),

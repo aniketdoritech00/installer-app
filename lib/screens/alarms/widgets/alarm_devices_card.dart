@@ -184,7 +184,7 @@ class _AlarmDevicesCardState extends State<AlarmDevicesCard>
     final count = widget.summary.activeAlertsCount;
     final scheme = Theme.of(context).colorScheme;
 
-    return Container(
+    return CommonContainer(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       color: scheme.error,
@@ -286,7 +286,7 @@ class _AlarmDevicesCardState extends State<AlarmDevicesCard>
     required IconData icon,
     required String text,
   }) {
-    return Container(
+    return CommonContainer(
       constraints: const BoxConstraints(maxWidth: 140),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
@@ -334,7 +334,7 @@ class _AlarmDevicesCardState extends State<AlarmDevicesCard>
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
+          CommonContainer(
             width: 4,
             height: 4,
             decoration: BoxDecoration(
@@ -365,7 +365,7 @@ class _AlarmDevicesCardState extends State<AlarmDevicesCard>
   }
 
   Widget _buildChevron(ColorScheme scheme, bool isAlarmActive) {
-    return Container(
+    return CommonContainer(
       width: 34,
       height: 34,
       decoration: BoxDecoration(
@@ -394,7 +394,7 @@ class _AlarmDevicesCardState extends State<AlarmDevicesCard>
         ? alert.eventType
         : alert.alertType;
 
-    return Container(
+    return CommonContainer(
       margin: const EdgeInsets.fromLTRB(8, 0, 12, 14),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(

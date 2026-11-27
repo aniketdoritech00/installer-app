@@ -146,7 +146,7 @@ class __SiteSettingsDetailsBodyState extends State<_SiteSettingsDetailsBody>
             final isLoading = isForCurrentSite && state.isSilentLoading;
             final isDisabled = isLoading || isCommandActive;
 
-            return Container(
+            return CommonContainer(
               margin: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(
                 color: colors.surface,
@@ -223,7 +223,7 @@ class __SiteSettingsDetailsBodyState extends State<_SiteSettingsDetailsBody>
             opacity: isDisabled ? 0.6 : 1.0,
             child: Row(
               children: [
-                Container(
+                CommonContainer(
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(

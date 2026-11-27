@@ -1,15 +1,14 @@
-
-import 'package:di_cqur/screens/panel_users/cubits/panel_user_setting_cubit.dart';
-import 'package:di_cqur/screens/panel_users/repositories/panel_code_window_repo.dart';
-import 'package:di_cqur/screens/panel_users/repositories/panel_user_repository.dart';
-import 'package:di_cqur/screens/panel_users/screens/show_panel_user_list.dart';
-import 'package:intl/intl.dart' as intl;
-import 'package:di_cqur/data/models/panel_code_window_map_model.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/core/utils/panel_user_data_reader.dart';
+import 'package:di_cqur/data/models/panel_code_window_map_model.dart';
+import 'package:di_cqur/screens/panel_users/penal_user/cubits/panel_user_setting_cubit.dart';
+import 'package:di_cqur/screens/panel_users/repositories/panel_code_window_repo.dart';
+import 'package:di_cqur/screens/panel_users/repositories/panel_user_repository.dart';
+import 'package:di_cqur/screens/panel_users/services/panel_user_update_service.dart';
+import 'package:intl/intl.dart' as intl;
 
 class PanelUserData {
-  void panelUserData(
+  Future<void> panelUserData(
     String body,
     String phone, {
     PanelUserCubit? panelUserCubit,
@@ -30,25 +29,8 @@ class PanelUserData {
       debugPrint("Parsed Users Count: ${parsed.users.length}");
       final senderNumber = AppUtils.cleanPhoneNumber(phone);
 
-      // --- Notify UI for highlight & Persist ---
-      if (parsed.code.isNotEmpty) {
-        final windowStart = int.tryParse(parsed.code) ?? 0;
-        final groupIndex = windowStart ~/ 5;
-        final updatedTime = intl.DateFormat('hh:mm a').format(DateTime.now());
-
-        await AppPreferences.addUpdatedUserGroup(senderNumber, groupIndex, {
-          'time': updatedTime,
-          'lastUserIndex': windowStart,
-        });
-
-        PanelUserUpdateService().notifyUserUpdated(
-          userIndex: windowStart,
-          updatedTime: updatedTime,
-          simNumber: senderNumber,
-        );
-      }
-
       // 3. Persist to Database (Directly for Background reliability)
+      var usersPersisted = false;
       if (parsed.code.isNotEmpty) {
         final getCode = int.tryParse(parsed.code) ?? 0;
         // senderNumber is already defined above
@@ -80,11 +62,37 @@ class PanelUserData {
               updatedAt: DateTime.now().toIso8601String(),
             ),
           );
+          usersPersisted = parsed.users.isNotEmpty;
           debugPrint(
             "✅ Panel users & window mapping saved to DB for $senderNumber",
           );
         } catch (e) {
           debugPrint("❌ Failed to save panel users to DB: $e");
+          rethrow;
+        }
+
+        // Mark and open groups only after their user records have been persisted.
+        if (usersPersisted) {
+          final updatedTime = intl.DateFormat('hh:mm a').format(DateTime.now());
+          final usersByGroup = <int, List<int>>{};
+          for (final user in parsed.users) {
+            if (user.panelCode < 0 || user.panelCode >= 50) continue;
+            final groupIndex = user.panelCode ~/ 5;
+            usersByGroup.putIfAbsent(groupIndex, () => []).add(user.panelCode);
+          }
+
+          for (final entry in usersByGroup.entries) {
+            final lastUserIndex = entry.value.last;
+            await AppPreferences.addUpdatedUserGroup(senderNumber, entry.key, {
+              'time': updatedTime,
+              'lastUserIndex': lastUserIndex,
+            });
+            PanelUserUpdateService().notifyUserUpdated(
+              userIndex: lastUserIndex,
+              updatedTime: updatedTime,
+              simNumber: senderNumber,
+            );
+          }
         }
 
         // Notify Cubit if available for immediate UI update
@@ -126,6 +134,7 @@ class PanelUserData {
       // 5. Catch and print any runtime exceptions
       debugPrint("ERROR in panelUserData processing: $e");
       debugPrint("Stack trace:\n$stackTrace");
+      rethrow;
     }
 
     debugPrint("=== [PanelUserData] Method Finished ===");

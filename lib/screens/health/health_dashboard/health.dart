@@ -193,13 +193,13 @@ class _HealthScreenState extends State<HealthScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
+            CommonContainer(
               padding: const EdgeInsets.all(28),
               decoration: BoxDecoration(
                 color: iconColor.commonOpacity(0.08),
                 shape: BoxShape.circle,
               ),
-              child: Container(
+              child: CommonContainer(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   color: iconColor.commonOpacity(0.15),
@@ -273,7 +273,7 @@ class _HealthCard extends StatelessWidget {
       device.systemStatus,
       site.panelType,
     );
-    return Container(
+    return CommonContainer(
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(20),
@@ -295,7 +295,7 @@ class _HealthCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(width: 6, color: deviceHealth.color),
+              CommonContainer(width: 6, color: deviceHealth.color),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
@@ -377,7 +377,7 @@ class _HealthCard extends StatelessWidget {
   }
 
   Widget _buildBadge(String label, IconData icon, Color color) {
-    return Container(
+    return CommonContainer(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: color.commonOpacity(0.1),

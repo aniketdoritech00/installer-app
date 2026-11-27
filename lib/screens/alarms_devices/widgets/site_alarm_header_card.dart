@@ -20,7 +20,7 @@ class SiteAlarmHeaderCard extends StatelessWidget {
     final colors = theme.colorScheme;
     final hasActive = activeCount > 0;
 
-    return Container(
+    return CommonContainer(
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -72,7 +72,7 @@ class SiteAlarmHeaderCard extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Container(
+              CommonContainer(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
                   vertical: 4,

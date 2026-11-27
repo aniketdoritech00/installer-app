@@ -13,6 +13,7 @@ Future<void> createDeviceStatusTable(Database db) async {
       system_status TEXT,
       silence_status TEXT,
       hooter_status TEXT,
+      hooter_status_reported_at TEXT,
       fire_system TEXT,
       wired_zone TEXT,
       rf_zone TEXT,

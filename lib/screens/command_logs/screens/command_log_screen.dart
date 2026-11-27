@@ -193,7 +193,7 @@ class _CommandLogScreenState extends State<CommandLogScreen> {
         ),
         slivers: [
           SliverToBoxAdapter(
-            child: Container(
+            child: CommonContainer(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
               color: colors.surface,
               child: TextField(
@@ -237,7 +237,7 @@ class _CommandLogScreenState extends State<CommandLogScreen> {
             pinned: true,
             delegate: _FilterHeaderDelegate(
               height: 54.0,
-              child: Container(
+              child: CommonContainer(
                 color: colors.surface,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,

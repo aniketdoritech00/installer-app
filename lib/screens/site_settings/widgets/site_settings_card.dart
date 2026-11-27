@@ -26,7 +26,7 @@ class SiteSettingsCard extends StatelessWidget {
         ? scheme.outlineVariant.commonOpacity(0.15)
         : scheme.outlineVariant.commonOpacity(0.4);
 
-    return Container(
+    return CommonContainer(
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(22),
@@ -60,7 +60,7 @@ class SiteSettingsCard extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Container(
+                    CommonContainer(
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(

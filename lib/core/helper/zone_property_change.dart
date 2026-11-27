@@ -1,9 +1,9 @@
 ﻿import 'package:flutter/foundation.dart';
 import 'package:di_cqur/screens/control/cubits/controls_cubit.dart';
-import 'package:di_cqur/core/preferences/control_status_prefs.dart';
+import 'package:di_cqur/core/preferences/control_status_pref.dart';
 
 class ZonePropertyChange {
-  final ControlStatusPrefs _prefs = ControlStatusPrefs.instance;
+  final ControlStatusPref _pref = ControlStatusPref.instance;
 
   Future<void> zonePropertyChangeFun(
     String body,
@@ -11,7 +11,7 @@ class ZonePropertyChange {
     ControlCubit? controlCubit,
   }) async {
     try {
-      _prefs.savePropertyString(body);
+      _pref.savePropertyString(body);
       if (controlCubit != null) {
         debugPrint("Refreshing UI via cubit.loadAll()");
         await controlCubit.loadPropertyChange();

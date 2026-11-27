@@ -16,12 +16,12 @@ import 'package:di_cqur/domain/repositories/user_repository.dart';
 import 'package:di_cqur/domain/repositories/zone_repository.dart';
 import 'package:di_cqur/domain/repositories/panel_user_repository.dart';
 
-import 'package:di_cqur/domain/use_cases/site/get_sites_usecase.dart';
+import 'package:di_cqur/domain/use_cases/site/get_sites_use_case.dart';
 import 'package:di_cqur/domain/use_cases/alarm/get_alarms_use_case.dart';
-import 'package:di_cqur/domain/use_cases/control/send_arm_command_usecase.dart';
-import 'package:di_cqur/domain/use_cases/user/get_user_usecase.dart';
+import 'package:di_cqur/domain/use_cases/control/send_arm_command_use_case.dart';
+import 'package:di_cqur/domain/use_cases/user/get_user_use_case.dart';
 import 'package:di_cqur/domain/use_cases/zone/get_zones_use_case.dart';
-import 'package:di_cqur/domain/use_cases/panel_user/get_panel_users_usecase.dart';
+import 'package:di_cqur/domain/use_cases/panel_user/get_panel_users_use_case.dart';
 
 class FakeSiteRepository implements ISiteRepository {
   final List<SiteEntity> sites = [];
@@ -85,7 +85,8 @@ class FakeAlarmRepository implements IAlarmRepository {
   Future<int> acknowledgeAllAlerts() async => alerts.length;
 
   @override
-  Future<int> getUnacknowledgedCount() async => alerts.where((a) => a.isUnread).length;
+  Future<int> getUnacknowledgedCount() async =>
+      alerts.where((a) => a.isUnread).length;
 
   Future<int> deleteAlert(int id) async => 1;
 }
@@ -188,12 +189,22 @@ class FakeZoneRepository implements IZoneRepository {
   Future<int> updateZone(ZoneEntity zone) async => 1;
 
   @override
-  Future<int> updateZoneProperty(int siteId, int zoneIndex, bool isActive, bool isRfActive) async => 1;
+  Future<int> updateZoneProperty(
+    int siteId,
+    int zoneIndex,
+    bool isActive,
+    bool isRfActive,
+  ) async => 1;
 
   @override
-  Future<int> updateZoneLabel(int siteId, int zoneIndex, String label) async => 1;
+  Future<int> updateZoneLabel(int siteId, int zoneIndex, String label) async =>
+      1;
 
-  Future<int> updateZoneEnabled(int siteId, int zoneIndex, bool isEnabled) async => 1;
+  Future<int> updateZoneEnabled(
+    int siteId,
+    int zoneIndex,
+    bool isEnabled,
+  ) async => 1;
 }
 
 class FakePanelUserRepository implements IPanelUserRepository {

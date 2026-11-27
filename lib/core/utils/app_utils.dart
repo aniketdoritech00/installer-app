@@ -220,7 +220,14 @@ class AppUtils {
 
     if (isFire && device != null) return getFireGuardHealthInfo(device);
 
-    final value = status?.trim().toUpperCase() ?? '';
+    final systemValue = cleanSystemStatusBody(status).toUpperCase();
+    final wiredValue = cleanSystemStatusBody(device?.wiredStatus).toUpperCase();
+    hasArmState(String value) => value == 'ARMED' || value == 'DISARMED';
+    final value = hasArmState(systemValue)
+        ? systemValue
+        : hasArmState(wiredValue)
+        ? wiredValue
+        : systemValue;
     if (value.contains('PANIC')) {
       return const SystemStatusInfo(
         label: 'Panic',

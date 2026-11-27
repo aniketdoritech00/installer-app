@@ -113,13 +113,13 @@ class _DeviceSettingsState extends State<DeviceSettings> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
+            CommonContainer(
               padding: const EdgeInsets.all(28),
               decoration: BoxDecoration(
                 color: Colors.blue.commonOpacity(0.08),
                 shape: BoxShape.circle,
               ),
-              child: Container(
+              child: CommonContainer(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   color: Colors.blue.commonOpacity(0.15),
@@ -198,7 +198,7 @@ class _DeviceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
 
-    return Container(
+    return CommonContainer(
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(20),
@@ -227,7 +227,7 @@ class _DeviceCard extends StatelessWidget {
             padding: const EdgeInsets.all(16.0),
             child: Row(
               children: [
-                Container(
+                CommonContainer(
                   width: 56,
                   height: 56,
                   decoration: BoxDecoration(

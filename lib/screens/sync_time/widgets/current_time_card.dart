@@ -28,7 +28,7 @@ class CurrentTimeCard extends StatelessWidget {
           child: Opacity(opacity: value, child: child),
         );
       },
-      child: Container(
+      child: CommonContainer(
         width: double.infinity,
         padding: const EdgeInsets.fromLTRB(22, 22, 22, 24),
         decoration: BoxDecoration(
@@ -122,7 +122,7 @@ class _TimeChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
 
-    return Container(
+    return CommonContainer(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: colors.onPrimary.withValues(alpha: 0.14),

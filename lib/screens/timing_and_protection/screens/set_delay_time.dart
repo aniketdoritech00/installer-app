@@ -272,7 +272,7 @@ class _SetDelayPageState extends State<SetDelayPage>
   }
 
   Widget _buildModernIntroCard(ColorScheme scheme) {
-    return Container(
+    return CommonContainer(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -288,7 +288,7 @@ class _SetDelayPageState extends State<SetDelayPage>
       ),
       child: Row(
         children: [
-          Container(
+          CommonContainer(
             height: 48,
             width: 48,
             decoration: BoxDecoration(
@@ -390,7 +390,7 @@ class _DelayInputCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
 
-    return Container(
+    return CommonContainer(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: colors.surface,
@@ -411,7 +411,7 @@ class _DelayInputCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
+              CommonContainer(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   color: accentColor.withValues(alpha: 0.1),
@@ -446,7 +446,7 @@ class _DelayInputCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 20),
-          Container(
+          CommonContainer(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: colors.surfaceContainerHighest.withValues(alpha: 0.25),
@@ -465,7 +465,7 @@ class _DelayInputCard extends StatelessWidget {
                   onTap: onDecrement,
                 ),
                 Expanded(
-                  child: Container(
+                  child: CommonContainer(
                     margin: const EdgeInsets.symmetric(horizontal: 12),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,

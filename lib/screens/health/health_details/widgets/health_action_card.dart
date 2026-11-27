@@ -14,7 +14,7 @@ class HealthActionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return CommonContainer(
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
         color: scheme.surface,
@@ -25,7 +25,7 @@ class HealthActionCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
+          CommonContainer(
             height: 42,
             width: 42,
             decoration: BoxDecoration(

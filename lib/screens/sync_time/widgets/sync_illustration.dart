@@ -67,7 +67,7 @@ class _SyncIllustrationState extends State<SyncIllustration> with SingleTickerPr
         child: Stack(
           alignment: Alignment.center,
           children: [
-            Container(
+            CommonContainer(
               width: 175,
               height: 175,
               decoration: BoxDecoration(
@@ -75,7 +75,7 @@ class _SyncIllustrationState extends State<SyncIllustration> with SingleTickerPr
                 color: widget.color.withValues(alpha: 0.05),
               ),
             ),
-            Container(
+            CommonContainer(
               width: 140,
               height: 140,
               decoration: BoxDecoration(
@@ -88,7 +88,7 @@ class _SyncIllustrationState extends State<SyncIllustration> with SingleTickerPr
               builder: (context, child) {
                 return Transform.rotate(
                   angle: _controller.value * 2 * math.pi,
-                  child: Container(
+                  child: CommonContainer(
                     width: 108,
                     height: 108,
                     decoration: BoxDecoration(
@@ -135,7 +135,7 @@ class _FloatingIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
 
-    return Container(
+    return CommonContainer(
       width: 38,
       height: 38,
       decoration: BoxDecoration(

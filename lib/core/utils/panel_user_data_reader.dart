@@ -80,90 +80,93 @@ ParsedUSPData parseUSPData(String input) {
 
   var payload = normalized;
 
-  // Remove message header.
+  // Remove message header (DIGITALS ALERT:)
   payload = payload
       .replaceFirst(RegExp(r'^DIGITALS\s+ALERT:?\s*', caseSensitive: false), '')
       .trim();
 
-  // Remove optional USP prefix.
+  // Remove optional USP prefix
   payload = payload
       .replaceFirst(RegExp(r'^USP\s*', caseSensitive: false), '')
       .trim();
 
-  // Extract leading index/window code.
-  final codeMatch = RegExp(r'^(\d{1,3})\s*,').firstMatch(payload);
-
-  if (codeMatch == null) {
-    debugPrint('Invalid message: leading code not found.');
-
-    return ParsedUSPData(code: '0', users: []);
-  }
-
-  final code = codeMatch.group(1)!;
-  final windowStart = int.tryParse(code) ?? 0;
-
-  payload = payload.substring(codeMatch.end);
-
-  debugPrint('Code: $code');
   debugPrint('Payload: $payload');
 
+  String code = '0';
+  int windowStart = 0;
   final users = <PanelUserDataReader>[];
-  final chunks = payload.split(RegExp(r',,{1}'));
 
-  for (final rawChunk in chunks) {
-    if (users.length >= 5) {
-      debugPrint('Maximum of five users reached.');
-      break;
+  // Split records by '%' (or newline) if present
+  List<String> rawRecords;
+  if (payload.contains('%')) {
+    rawRecords = payload
+        .split('%')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+  } else if (payload.contains('\n')) {
+    rawRecords = payload
+        .split('\n')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+  } else {
+    rawRecords = [payload];
+  }
+
+  for (int i = 0; i < rawRecords.length; i++) {
+    if (users.length >= 5) break;
+
+    final recordStr = rawRecords[i];
+    var parts = recordStr.split(',').map((e) => e.trim()).toList();
+
+    // Extract starting code / index from first record
+    if (code == '0' &&
+        parts.length >= 5 &&
+        RegExp(r'^\d{1,3}$').hasMatch(parts[0])) {
+      code = parts[0];
+      windowStart = int.tryParse(code) ?? 0;
+      parts = parts.sublist(1);
+    } else if (code == '0' &&
+        parts.length == 4 &&
+        RegExp(r'^\d{1,3}$').hasMatch(parts[0]) &&
+        parts[1].isEmpty) {
+      // Format e.g. "9,,1,1" -> code is 9, name is empty
+      code = parts[0];
+      windowStart = int.tryParse(code) ?? 0;
+      parts[0] = '';
     }
 
-    final chunk = rawChunk.trim();
+    if (parts.length >= 4) {
+      final name = parts[0];
+      final mobile = parts[1];
+      final userRole = parts[2].isEmpty ? 0 : int.tryParse(parts[2]) ?? 0;
+      final receiverGroup = parts[3].isEmpty ? 0 : int.tryParse(parts[3]) ?? 0;
 
-    if (chunk.isEmpty) {
-      continue;
-    }
+      final absoluteIndex = windowStart + users.length;
 
-    // Preserve empty values when splitting.
-    final parts = chunk.split(',').map((value) => value.trim()).toList();
-
-    debugPrint('Record candidate: $parts');
-
-    if (parts.length != 4) {
-      debugPrint(
-        'Ambiguous record skipped. '
-        'Expected 4 fields, got ${parts.length}: $chunk',
+      users.add(
+        PanelUserDataReader(
+          name: name,
+          mobile: mobile,
+          userRole: userRole,
+          receiverGroup: receiverGroup,
+          panelCode: absoluteIndex,
+        ),
       );
-      continue;
+
+      debugPrint(
+        'Parsed user [$absoluteIndex]: name="$name", mobile="$mobile", role=$userRole, group=$receiverGroup',
+      );
+    } else {
+      debugPrint(
+        'Record skipped due to insufficient parts (${parts.length}): $recordStr',
+      );
     }
-
-    final name = parts[0];
-    final mobile = parts[1];
-
-    final userRole = parts[2].isEmpty ? 0 : int.tryParse(parts[2]) ?? 0;
-
-    final receiverGroup = parts[3].isEmpty ? 0 : int.tryParse(parts[3]) ?? 0;
-
-    users.add(
-      PanelUserDataReader(
-        name: name,
-        mobile: mobile,
-        userRole: userRole,
-        receiverGroup: receiverGroup,
-        panelCode: windowStart + users.length,
-      ),
-    );
-
-    debugPrint(
-      'Parsed user: '
-      'name="$name", '
-      'mobile="$mobile", '
-      'role=$userRole, '
-      'group=$receiverGroup',
-    );
   }
 
   debugPrint(
-    '=== [parseUSPData] Finished. '
-    'Code: $code, Users: ${users.length} ===',
+    '=== [parseUSPData] Finished. Code: $code, Users: ${users.length} ===',
   );
 
   return ParsedUSPData(code: code, users: users);
