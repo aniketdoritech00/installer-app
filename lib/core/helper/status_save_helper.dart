@@ -1,4 +1,5 @@
 import 'package:di_cqur/core/utils/app_exports.dart';
+import 'package:di_cqur/core/utils/zone_fault.dart';
 import 'package:di_cqur/data/models/settings_model/zone_master_model.dart';
 import 'package:di_cqur/core/helper/device_control.dart';
 import 'package:di_cqur/data/models/device_status_model.dart';
@@ -272,10 +273,14 @@ class StatusSaveHelper {
                   ? false
                   : (hasExtAlarm ? false : true);
 
+              final zoneFaultMessage =
+                  ZoneFault.typeFromStatusMessage(zone.zoneMessage) != null
+                  ? zone.zoneMessage
+                  : '';
               return zone.copyWith(
                 isActive: newIsActive,
                 isRfActive: newIsRfActive,
-                zoneMessage: '',
+                zoneMessage: zoneFaultMessage,
               );
             }).toList();
 

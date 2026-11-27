@@ -147,9 +147,7 @@ object CommandLocalDataSource {
                 "PIN"
             ) || cleanUpper.contains("OK") || cleanUpper.contains("SET")
 
-            "healthcheck", "health_check" -> cleanUpper.contains("HEALTH") || cleanUpper.contains("STATUS") || cleanUpper.contains(
-                "MAINS"
-            ) || cleanUpper.contains("BATTERY") || cleanUpper.contains("OK")
+            "healthcheck", "health_check" -> isCompleteHealthStatusResponse(rawSms)
 
             "testusp", "test_usp" -> cleanUpper.contains("USP") || cleanUpper.contains("USER") || cleanUpper.contains("%") || cleanUpper.contains("OK") || cleanUpper.contains("SUCCESS") || cleanUpper.contains("DIGITALS ALERT")
 
@@ -157,6 +155,29 @@ object CommandLocalDataSource {
                 "SET"
             ) || cleanUpper.contains("DIGITALS ALERT")
         }
+    }
+
+    private fun isCompleteHealthStatusResponse(rawSms: String): Boolean {
+        val lines = rawSms.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
+        val hasHeader = lines.any {
+            it.equals("DIGITALS ALERT", ignoreCase = true) ||
+                it.equals("DIGITALS ALERT:", ignoreCase = true)
+        }
+        if (!hasHeader) return false
+
+        fun hasLabels(labels: List<String>): Boolean = labels.all { label ->
+            lines.any { line ->
+                line.contains(':') &&
+                    line.substringBefore(':').trim().equals(label, ignoreCase = true)
+            }
+        }
+
+        val commonLabels = listOf("Mains Power", "Solar Power", "Battery", "Signal", "System")
+        val legacyAlarmLabels = listOf("Wired Alarm", "RF Alarm", "Ext Alarm")
+        val zoneStatusLabels = listOf("Silence", "Hooter", "Wired zone", "RF zone")
+
+        return hasLabels(commonLabels) &&
+            (hasLabels(legacyAlarmLabels) || hasLabels(zoneStatusLabels))
     }
 
     private fun isGenericPositiveAcknowledgement(body: String): Boolean {

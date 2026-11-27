@@ -149,4 +149,17 @@ class SimSmsService {
       return false;
     }
   }
+
+  static Future<bool> cancelCommandNotification(int commandId) async {
+    try {
+      final dynamic result = await _channel.invokeMethod(
+        'cancelCommandNotification',
+        {'commandId': commandId},
+      );
+      return result == true;
+    } catch (e) {
+      debugPrint('[SimSmsService] cancelCommandNotification error: $e');
+      return false;
+    }
+  }
 }

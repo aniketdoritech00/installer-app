@@ -231,7 +231,11 @@ class _ControlScreenState extends State<ControlScreen>
                   deviceName: widget.deviceName,
                   deviceStatus: state.deviceStatus,
                 ),
-                ZoneFaultStatus(zones: _panelZones),
+                ZoneFaultStatus(
+                  zones: _panelZones,
+                  hooterStatus: state.deviceStatus?.hooterStatus,
+                  isHooterOn: state.isHooterOn,
+                ),
                 20.verticalSpace,
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,

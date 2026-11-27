@@ -72,6 +72,15 @@ object ProcessIncomingSmsUseCase {
         val category = SmsClassifier.classify(body)
 
         when (category) {
+            SmsCategory.ZONE_FAULT -> {
+                Log.i(TAG, "Executing ZONE_FAULT notification rule for [$sender] ($displaySiteName)")
+                NotificationManagerHelper.showZoneFaultNotification(
+                    context,
+                    sender,
+                    displaySiteName,
+                    body
+                )
+            }
             SmsCategory.ALARM_EVENT -> {
                 Log.i(TAG, "Executing ALARM_EVENT rule for [$sender] ($displaySiteName)")
                 if (!AlertLocalDataSource.persistAlert(context, sender, body)) {
@@ -86,6 +95,7 @@ object ProcessIncomingSmsUseCase {
             SmsCategory.SYSTEM_RESET -> {
                 Log.i(TAG, "Executing SYSTEM_RESET rule for [$sender] ($displaySiteName)")
                 NotificationManagerHelper.cancelAlert(context)
+                NotificationManagerHelper.cancelZoneFaultNotifications(context)
                 if (!AlertLocalDataSource.persistReset(context, sender, body)) {
                     Log.e(TAG, "Failed to persist reset SMS from [$sender]")
                 }

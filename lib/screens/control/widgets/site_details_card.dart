@@ -205,33 +205,34 @@ class _SiteDetailsCardState extends State<SiteDetailsCard>
                               opacity: 0.2,
                             ),
                             12.verticalSpace,
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.history_rounded,
-                                  size: 14,
-                                  color: widget.colors.onSurfaceVariant
-                                      .commonOpacity(0.6),
-                                ),
-                                6.horizontalSpace,
-                                Expanded(
-                                  child: Text(
-                                    status.receivedAt == "NA" ||
-                                            status.receivedAt.isEmpty
-                                        ? "No data received"
-                                        : "Updated ${AppDateTimeUtils.formatRelative(status.receivedAt)}",
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w500,
-                                      color: widget.colors.onSurfaceVariant
-                                          .commonOpacity(0.7),
-                                      letterSpacing: -0.2,
-                                    ),
-                                    overflow: TextOverflow.ellipsis,
+                            if (widget.deviceStatus != null)
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.history_rounded,
+                                    size: 14,
+                                    color: widget.colors.onSurfaceVariant
+                                        .commonOpacity(0.6),
                                   ),
-                                ),
-                              ],
-                            ),
+                                  6.horizontalSpace,
+                                  Expanded(
+                                    child: Text(
+                                      status.receivedAt == "NA" ||
+                                              status.receivedAt.isEmpty
+                                          ? "No data received"
+                                          : "Updated ${AppDateTimeUtils.formatRelative(status.receivedAt)}",
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w500,
+                                        color: widget.colors.onSurfaceVariant
+                                            .commonOpacity(0.7),
+                                        letterSpacing: -0.2,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
                           ],
                         ),
                       ),

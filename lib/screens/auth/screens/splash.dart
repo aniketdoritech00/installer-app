@@ -1,4 +1,3 @@
-import 'package:di_cqur/core/router/app_router.dart';
 import 'package:di_cqur/core/services/alert_notification_service.dart';
 import 'package:di_cqur/core/services/sim_sms_service.dart';
 import 'package:di_cqur/core/services/sms_listing_service.dart';
@@ -172,20 +171,22 @@ class _SplashScreenState extends State<SplashScreen>
         isAppAuthenticated = true;
         final isAlarmLaunch = coldStartAlertPayload != null;
         final isHealthLaunch = coldStartStatusPayload != null;
+        final isZoneFaultLaunch = coldStartZoneFaultPayload != null;
 
         final String targetPath = isAlarmLaunch
             ? AppRoutePaths.alarms
             : AppRoutePaths.devices;
 
         final Map? savedStatusMap = coldStartStatusPayload;
+        final Map? savedFaultMap = coldStartZoneFaultPayload;
         coldStartAlertPayload = null;
         coldStartStatusPayload = null;
+        coldStartZoneFaultPayload = null;
 
         if (mounted) {
           context.go(targetPath);
           WidgetsBinding.instance.addPostFrameCallback((_) {
             try {
-              appRouter.go(targetPath);
               final ctx = navigatorKey.currentContext;
               if (ctx != null && ctx.mounted) {
                 if (isAlarmLaunch) {
@@ -200,6 +201,10 @@ class _SplashScreenState extends State<SplashScreen>
                     ctx,
                     sender,
                     siteName,
+                  );
+                } else if (isZoneFaultLaunch) {
+                  AlertNotificationService.navigateToZoneFaultControl(
+                    savedFaultMap,
                   );
                 }
               }

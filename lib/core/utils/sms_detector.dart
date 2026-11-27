@@ -102,6 +102,30 @@ SmsCategory detectSmsCategory(String body) {
   return SmsCategory.unknown;
 }
 
+bool isCompleteHealthStatusMessage(String body) {
+  final lines = body.split('\n');
+  final hasHeader = lines.any((line) {
+    final normalized = line.trim().toUpperCase();
+    return normalized == 'DIGITALS ALERT' || normalized == 'DIGITALS ALERT:';
+  });
+  if (!hasHeader) return false;
+
+  const requiredLabels = <String>[
+    'MAINS POWER:',
+    'SOLAR POWER:',
+    'BATTERY:',
+    'SIGNAL:',
+    'SYSTEM:',
+    'WIRED ALARM:',
+    'RF ALARM:',
+    'EXT ALARM:',
+  ];
+  return requiredLabels.every(
+    (label) =>
+        lines.any((line) => line.trimLeft().toUpperCase().startsWith(label)),
+  );
+}
+
 bool isFormattedAlarmMessage(String body) {
   final lines = body
       .split(RegExp(r'\r?\n'))

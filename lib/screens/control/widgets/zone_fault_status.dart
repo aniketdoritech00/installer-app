@@ -4,17 +4,35 @@ import 'package:di_cqur/data/models/settings_model/zone_master_model.dart';
 
 class ZoneFaultStatus extends StatelessWidget {
   final List<ZoneMasterModel> zones;
+  final String? hooterStatus;
+  final bool isHooterOn;
 
-  const ZoneFaultStatus({super.key, required this.zones});
+  const ZoneFaultStatus({
+    super.key,
+    required this.zones,
+    this.hooterStatus,
+    this.isHooterOn = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final faults = zones
-        .where(
-          (zone) => ZoneFault.typeFromStatusMessage(zone.zoneMessage) != null,
+        .expand(
+          (zone) => ZoneFault.parseStatusMessages(
+            zone.zoneIndex ?? 0,
+            zone.zoneMessage,
+          ),
         )
         .toList();
+    final normalizedHooterStatus = hooterStatus?.trim().toUpperCase();
+    final showHooterOpen =
+        isHooterOn ||
+        normalizedHooterStatus == 'OPEN' ||
+        normalizedHooterStatus == 'ON';
+    final faultsKey = faults
+        .map((fault) => '${fault.zoneIndex}:${fault.type}')
+        .join('|');
 
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 360),
@@ -31,29 +49,31 @@ class ZoneFaultStatus extends StatelessWidget {
           child: child,
         ),
       ),
-      child: faults.isEmpty
+      child: faults.isEmpty && !showHooterOpen
           ? const SizedBox.shrink(key: ValueKey('no-zone-faults'))
           : Padding(
-              key: ValueKey(
-                faults
-                    .map(
-                      (zone) =>
-                          '${zone.zoneIndex}:${ZoneFault.typeFromStatusMessage(zone.zoneMessage)}',
-                    )
-                    .join('|'),
-              ),
+              key: ValueKey('$faultsKey|hooter:$showHooterOpen'),
               padding: const EdgeInsets.only(top: 14),
-              child: _FaultPanel(faults: faults, colors: colors),
+              child: _FaultPanel(
+                faults: faults,
+                showHooterOpen: showHooterOpen,
+                colors: colors,
+              ),
             ),
     );
   }
 }
 
 class _FaultPanel extends StatelessWidget {
-  final List<ZoneMasterModel> faults;
+  final List<ZoneFault> faults;
+  final bool showHooterOpen;
   final ColorScheme colors;
 
-  const _FaultPanel({required this.faults, required this.colors});
+  const _FaultPanel({
+    required this.faults,
+    required this.showHooterOpen,
+    required this.colors,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -137,7 +157,7 @@ class _FaultPanel extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  '${faults.length} ACTIVE',
+                  '${faults.length + (showHooterOpen ? 1 : 0)} ACTIVE',
                   style: const TextStyle(
                     color: accent,
                     fontSize: 10,
@@ -149,7 +169,63 @@ class _FaultPanel extends StatelessWidget {
             ],
           ),
           14.verticalSpace,
-          ...faults.map((zone) => _FaultRow(zone: zone, colors: colors)),
+          if (showHooterOpen) _HooterOpenRow(colors: colors),
+          ...faults.map((fault) => _FaultRow(fault: fault, colors: colors)),
+        ],
+      ),
+    );
+  }
+}
+
+class _HooterOpenRow extends StatelessWidget {
+  final ColorScheme colors;
+
+  const _HooterOpenRow({required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    const accent = Colors.deepOrange;
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+      decoration: BoxDecoration(
+        color: colors.surface.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: colors.outlineVariant.withValues(alpha: 0.35),
+        ),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.volume_up_rounded, color: accent, size: 22),
+          10.horizontalSpace,
+          Expanded(
+            child: Text(
+              'Hooter Open',
+              style: TextStyle(
+                color: colors.onSurface,
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: accent.withValues(alpha: 0.18)),
+            ),
+            child: const Text(
+              'OPEN',
+              style: TextStyle(
+                color: accent,
+                fontSize: 10,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 0.3,
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -157,20 +233,16 @@ class _FaultPanel extends StatelessWidget {
 }
 
 class _FaultRow extends StatelessWidget {
-  final ZoneMasterModel zone;
+  final ZoneFault fault;
   final ColorScheme colors;
 
-  const _FaultRow({required this.zone, required this.colors});
+  const _FaultRow({required this.fault, required this.colors});
 
   @override
   Widget build(BuildContext context) {
     const accent = Colors.deepOrange;
-    final faultType = ZoneFault.typeFromStatusMessage(zone.zoneMessage)!;
-    final description = (zone.zoneMessage ?? '')
-        .split('->')
-        .skip(1)
-        .join('->')
-        .trim();
+    final faultType = fault.type;
+    final description = fault.description;
 
     return Container(
       margin: const EdgeInsets.only(top: 8),
@@ -204,7 +276,7 @@ class _FaultRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Zone ${zone.zoneIndex ?? ''}',
+                  'Zone ${fault.zoneIndex}',
                   style: TextStyle(
                     color: colors.onSurface,
                     fontSize: 13,

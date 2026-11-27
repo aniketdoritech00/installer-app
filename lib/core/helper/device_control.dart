@@ -59,9 +59,25 @@ class DeviceControl {
               phone,
             ))?.panelType.toLowerCase().contains('fire guard') ==
             true;
+    final dynamic targetStateVal = await AppPreferences.get(
+      "${PreferenceKeys.armDisarmTargetState}_$normalizedPhone",
+      null,
+    );
+    final bool? targetState = targetStateVal is bool ? targetStateVal : null;
+    final bool isRetry = await AppPreferences.get(
+      "${PreferenceKeys.armDisarmIsRetry}_$normalizedPhone",
+      false,
+    );
+    final bool isPendingDisarmResetResponse =
+        isPending && targetState == false;
+    final bool isSystemResetResponse = RegExp(
+      r'\bSYSTEM\s+(?:RESET|REST)\b',
+    ).hasMatch(upperBody);
     final bool isPanelReset =
-        upperBody.contains("SYSTEM RESET") ||
-        (isFireGuardPanel && upperBody.contains("RESET"));
+        !isPendingDisarmResetResponse &&
+        ((isFireGuardPanel &&
+                (isSystemResetResponse || upperBody.contains("RESET"))) ||
+            isSystemResetResponse);
 
     if (isPanelReset) {
       finalBody = 'Normal';
@@ -118,31 +134,18 @@ class DeviceControl {
         false,
       );
       isArmedDisarmedMsg = true;
-    } else if (upperBody.contains("RESET")) {
-      final dynamic targetStateVal = await AppPreferences.get(
-        "${PreferenceKeys.armDisarmTargetState}_$normalizedPhone",
-        null,
-      );
-      final bool? targetState = targetStateVal is bool ? targetStateVal : null;
-
-      final bool isRetry = await AppPreferences.get(
-        "${PreferenceKeys.armDisarmIsRetry}_$normalizedPhone",
-        false,
-      );
-
-      // --- IGNORE RESET & KEEP LOADING CASES ---
-      // Case 1: Currently ARMING (Target = true) -> Ignore RESET
-      // Case 2: Currently DISARMING (Target = false) but FIRST ATTEMPT (Retry = false) -> Ignore RESET
-      if (isPending &&
-          (targetState == true || (targetState == false && !isRetry))) {
+    } else if (upperBody.contains("RESET") || isSystemResetResponse) {
+      // RESET confirms a pending disarm because the panel is already disarmed.
+      // While arming, keep waiting for an explicit armed response.
+      if (isPending && targetState == true) {
         debugPrint(
           "Ignoring RESET message for $normalizedPhone. Pending: $isPending, Target: $targetState, Retry: $isRetry. Loader will continue.",
         );
         return;
       }
 
-      if (isPending && targetState == false && isRetry) {
-        // Only treat RESET as DISARMED success if it's a RETRY attempt
+      if (isPending && targetState == false) {
+        // Treat RESET as DISARMED success for any pending disarm attempt.
         newIsArmed = false;
         finalBody = 'DISARMED';
         await AppPreferences.put(
@@ -222,8 +225,9 @@ class DeviceControl {
       "SMS Processed: $body -> $finalBody (Armed: $newIsArmed, Pending: false, Failed: $hasFailed)",
     );
 
-    if (controlCubit != null) {
-      await controlCubit.loadStatus(
+    if (controlCubit != null || (isPending && isArmedDisarmedMsg)) {
+      final cubit = controlCubit ?? sl<ControlCubit>();
+      await cubit.loadStatus(
         phoneNo: phone,
         manualIsArmed: newIsArmed,
         manualIsPending: false,

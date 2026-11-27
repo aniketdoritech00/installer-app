@@ -14,3 +14,6 @@ String? coldStartAlertPayload;
 /// Stores the status report payload if the app was opened via Status Notification tap before authentication.
 /// Allows SplashScreen / AuthGateway to navigate to the Health tab ONLY AFTER authentication succeeds.
 Map? coldStartStatusPayload;
+
+/// Stores a zone fault notification payload until the user completes authentication.
+Map? coldStartZoneFaultPayload;

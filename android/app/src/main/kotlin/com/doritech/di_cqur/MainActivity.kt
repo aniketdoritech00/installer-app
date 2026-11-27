@@ -52,8 +52,17 @@ class MainActivity: FlutterFragmentActivity() {
         if (intent == null) return
         val isOpenAlert = intent.getBooleanExtra("open_alert", false)
         val isOpenStatus = intent.getBooleanExtra("open_status", false)
+        val isOpenZoneFault = intent.getBooleanExtra("open_zone_fault", false)
 
-        if (isOpenAlert) {
+        if (isOpenZoneFault) {
+            val payload = mapOf(
+                "sender" to (intent.getStringExtra("sender") ?: ""),
+                "siteName" to (intent.getStringExtra("siteName") ?: ""),
+                "body" to (intent.getStringExtra("body") ?: "")
+            )
+            initialZoneFaultPayload = payload
+            alertMethodChannel?.invokeMethod("onZoneFaultReceived", payload)
+        } else if (isOpenAlert) {
             val body = intent.getStringExtra("body") ?: "Emergency Security Alert"
             val siteName = intent.getStringExtra("siteName")
             val payload = if (!siteName.isNullOrEmpty()) "$siteName: $body" else body
@@ -134,6 +143,11 @@ class MainActivity: FlutterFragmentActivity() {
                     val status = initialStatusPayload
                     initialStatusPayload = null
                     result.success(status)
+                }
+                "getInitialZoneFault" -> {
+                    val fault = initialZoneFaultPayload
+                    initialZoneFaultPayload = null
+                    result.success(fault)
                 }
                 "triggerAlert" -> {
                     val title = call.argument<String>("title") ?: "Emergency Alert"
@@ -302,6 +316,13 @@ class MainActivity: FlutterFragmentActivity() {
                 alertMethodChannel?.invokeMethod("onStatusReceived", statusToDeliver)
             }, 1200)
         }
+
+        if (initialZoneFaultPayload != null) {
+            val faultToDeliver = initialZoneFaultPayload
+            Handler(Looper.getMainLooper()).postDelayed({
+                alertMethodChannel?.invokeMethod("onZoneFaultReceived", faultToDeliver)
+            }, 500)
+        }
     }
 
     companion object {
@@ -315,6 +336,7 @@ class MainActivity: FlutterFragmentActivity() {
 
         private var initialAlertPayload: String? = null
         private var initialStatusPayload: Map<String, String>? = null
+        private var initialZoneFaultPayload: Map<String, String>? = null
         private var alertMethodChannel: MethodChannel? = null
 
         @JvmStatic

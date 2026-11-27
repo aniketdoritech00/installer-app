@@ -22,6 +22,7 @@ object NotificationManagerHelper {
 
     private const val TAG = "NotificationManagerHelper"
     private const val COMMAND_CHANNEL_ID = "command_retry_channel_v1"
+    private const val ZONE_FAULT_CHANNEL_ID = "panel_zone_faults_v1"
     private const val COMMAND_NOTIFICATION_ID_BASE = 10_000
     private const val COMMAND_NOTIFICATION_ID_RANGE = 1_000_000L
 
@@ -103,6 +104,62 @@ object NotificationManagerHelper {
     private var statusNotificationIdCounter = NativeConstants.STATUS_NOTIFICATION_START_ID
 
     @JvmStatic
+    fun showZoneFaultNotification(context: Context, sender: String, siteName: String, body: String) {
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+        val channelId = ZONE_FAULT_CHANNEL_ID
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            nm.createNotificationChannel(
+                NotificationChannel(
+                    channelId,
+                    "Panel Zone Faults",
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = "Open and short faults reported by alarm panels"
+                    enableVibration(true)
+                    lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+                }
+            )
+        }
+
+        val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
+            putExtra("open_zone_fault", true)
+            putExtra("sender", sender)
+            putExtra("siteName", siteName)
+            putExtra("body", body)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        } ?: return
+        val notificationId = statusNotificationIdCounter++
+        if (statusNotificationIdCounter > NativeConstants.STATUS_NOTIFICATION_END_ID) {
+            statusNotificationIdCounter = NativeConstants.STATUS_NOTIFICATION_START_ID
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            notificationId,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val displayName = siteName.ifBlank { sender }
+        val cleanBody = body
+            .replace("DIGITALS ALERT:", "", ignoreCase = true)
+            .replace("DIGITALS ALERT", "", ignoreCase = true)
+            .trim()
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(context, channelId)
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(context)
+        }
+        builder.setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle("Panel Fault: $displayName")
+            .setContentText(cleanBody)
+            .setStyle(Notification.BigTextStyle().bigText(cleanBody))
+            .setPriority(Notification.PRIORITY_HIGH)
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
+        nm.notify(notificationId, builder.build())
+    }
+
+    @JvmStatic
     fun showStatusNotification(context: Context, sender: String, siteName: String, body: String) {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
 
@@ -172,6 +229,15 @@ object NotificationManagerHelper {
         LockScreenAlertActivity.dismissLockScreenActivity()
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
         nm?.cancel(NativeConstants.ALARM_NOTIFICATION_ID)
+    }
+
+    @JvmStatic
+    fun cancelZoneFaultNotifications(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+        nm.activeNotifications
+            .filter { it.notification.channelId == ZONE_FAULT_CHANNEL_ID }
+            .forEach { nm.cancel(it.id) }
     }
 
     @JvmStatic

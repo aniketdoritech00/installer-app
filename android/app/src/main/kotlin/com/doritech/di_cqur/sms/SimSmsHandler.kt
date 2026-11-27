@@ -215,6 +215,16 @@ class SimSmsHandler private constructor(private val context: Context) {
                             result.success(false)
                         }
                     }
+                    "cancelCommandNotification" -> {
+                        val commandId = call.argument<Any>("commandId")?.toString()?.toLongOrNull()
+                        if (commandId != null) {
+                            com.doritech.di_cqur.presentation.notifications.NotificationManagerHelper
+                                .cancelCommandNotification(context.applicationContext, commandId)
+                            result.success(true)
+                        } else {
+                            result.success(false)
+                        }
+                    }
                     "checkActiveCommands" -> {
                         try {
                             val appContext = context.applicationContext

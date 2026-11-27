@@ -41,21 +41,17 @@ class AlarmControl {
 
   String _updateZoneString(String current, int zoneIndex, String char) {
     final len = current.isEmpty ? 4 : current.length;
-    List<String> chars = List.filled(len, 'N');
-    for (int i = 0; i < len; i++) {
-      if (i < current.length) {
-        chars[i] = current[i];
-      }
+    final chars = List<String>.filled(len, 'N', growable: true);
+    for (var i = 0; i < current.length && i < len; i++) {
+      chars[i] = current[i];
     }
-    int targetIdx = zoneIndex - 1;
-    if (targetIdx >= 0 && targetIdx < len) {
-      chars[targetIdx] = char;
-    } else {
-      while (chars.length <= targetIdx) {
-        chars.add('N');
-      }
-      chars[targetIdx] = char;
+
+    final targetIdx = zoneIndex - 1;
+    if (targetIdx < 0) return chars.join('');
+    while (chars.length <= targetIdx) {
+      chars.add('N');
     }
+    chars[targetIdx] = char;
     return chars.join('');
   }
 
@@ -531,20 +527,30 @@ class AlarmControl {
     ZoneCubit? zoneCubit,
   }) async {
     final zones = await _zoneService.getAllZonesBySiteId(siteId);
+    final updatedZonesByIndex = <int, ZoneMasterModel>{
+      for (final zone in zones)
+        if (zone.zoneIndex != null) zone.zoneIndex!: zone,
+    };
     for (final fault in faults) {
-      final existing = zones.where((zone) => zone.zoneIndex == fault.zoneIndex);
-      final zone = existing.isEmpty
+      final existing = updatedZonesByIndex[fault.zoneIndex];
+      final mergedMessage = _mergeZoneFaultMessages(
+        existing?.zoneMessage,
+        fault.statusMessage,
+        fault.type,
+      );
+      final zone = existing == null
           ? ZoneMasterModel(
               siteId: siteId,
               zoneIndex: fault.zoneIndex,
               zoneName: 'Zone ${fault.zoneIndex}',
               zoneLabel: 'Zone ${fault.zoneIndex}',
-              zoneMessage: fault.statusMessage,
+              zoneMessage: mergedMessage,
               isActive: true,
               isRfActive: true,
             )
-          : existing.first.copyWith(zoneMessage: fault.statusMessage);
+          : existing.copyWith(zoneMessage: mergedMessage);
       await _zoneService.upsertZone(zone);
+      updatedZonesByIndex[fault.zoneIndex] = zone;
     }
 
     final statusRepository = DeviceStatusRepository();
@@ -568,6 +574,20 @@ class AlarmControl {
     await sl<DeviceStatusCubit>().loadAll(updatedPhone: phone, silent: true);
     await (zoneCubit ?? sl<ZoneCubit>()).loadZones(siteId, silent: true);
     AlarmEventNotifier.notifyAlarmEvent();
+  }
+
+  String _mergeZoneFaultMessages(
+    String? currentMessage,
+    String newMessage,
+    String faultType,
+  ) {
+    final current = currentMessage?.trim() ?? '';
+    if (current.isEmpty) return newMessage;
+    final existingTypes = ZoneFault.parseStatusMessages(0, current)
+        .map((fault) => fault.type)
+        .toSet();
+    if (existingTypes.contains(faultType)) return current;
+    return '$current\n$newMessage';
   }
 
   String _clearZoneFaultCodes(String value) {

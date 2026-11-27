@@ -4,9 +4,11 @@ import 'package:di_cqur/core/helper/device_control.dart';
 import 'package:di_cqur/core/helper/panel_user_data.dart';
 import 'package:di_cqur/core/helper/status_save_helper.dart';
 import 'package:di_cqur/core/helper/system_log_save_helper.dart';
+import 'package:di_cqur/core/preferences/app_preferences.dart';
 import 'package:di_cqur/core/services/command_dispatcher.dart';
 import 'package:di_cqur/core/services/site_lookup.dart';
 import 'package:di_cqur/core/utils/sms_detector.dart';
+import 'package:di_cqur/core/utils/panel_status_response.dart';
 import 'package:di_cqur/data/models/command_log_model.dart' as model;
 import 'package:di_cqur/screens/alarms/cubits/alarm_cubit.dart';
 import 'package:di_cqur/screens/command_logs/repositories/command_log_repository.dart'
@@ -55,6 +57,18 @@ Future<void> processIncomingSms(
       "Ignoring SMS category $type from disabled or unknown site: $sender",
     );
     return;
+  }
+
+  // Mark a health request complete only for a full DIGITALS ALERT response.
+  if (isPanelHealthStatusResponseMessage(body)) {
+    final normalized = AppPreferences.normalizePhone(sender);
+    final requestStartedAt = await AppPreferences.get(
+      'health_req_start_$normalized',
+      0,
+    );
+    if (requestStartedAt is int && requestStartedAt > 0) {
+      await AppPreferences.put('health_req_response_$normalized', true);
+    }
   }
 
   // Only process panel responses after confirming that the sender is registered.

@@ -96,11 +96,17 @@ class HealthDetailsCubit extends Cubit<HealthDetailsState> {
     if (healthStartMs > 0) {
       final requestTime = DateTime.fromMillisecondsSinceEpoch(healthStartMs);
       final latestStatus = state.device;
-      if (latestStatus != null &&
+      final hasCompleteResponse = await AppPreferences.get(
+        'health_req_response_$normalized',
+        false,
+      );
+      if (hasCompleteResponse == true &&
+          latestStatus != null &&
           _isHealthStatusAfterRequest(latestStatus, requestTime)) {
         _healthTimer?.cancel();
         _healthRequestTime = null;
         await AppPreferences.put('health_req_start_$normalized', 0);
+        await AppPreferences.put('health_req_response_$normalized', false);
         emit(
           state.copyWith(
             isHealthLoading: false,
@@ -117,6 +123,7 @@ class HealthDetailsCubit extends Cubit<HealthDetailsState> {
           _startHealthCountdown(remaining);
         } else {
           await AppPreferences.put('health_req_start_$normalized', 0);
+          await AppPreferences.put('health_req_response_$normalized', false);
         }
       }
     }
@@ -173,6 +180,7 @@ class HealthDetailsCubit extends Cubit<HealthDetailsState> {
     final normalized = AppPreferences.normalizePhone(_phoneNo!);
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     await AppPreferences.put('health_req_start_$normalized', nowMs);
+    await AppPreferences.put('health_req_response_$normalized', false);
 
     _healthRequestTime = DateTime.fromMillisecondsSinceEpoch(nowMs);
     _startHealthCountdown(AppConstants.getTotalTimeoutSeconds());
@@ -185,6 +193,7 @@ class HealthDetailsCubit extends Cubit<HealthDetailsState> {
       if (command == null) {
         _healthTimer?.cancel();
         await AppPreferences.put('health_req_start_$normalized', 0);
+        await AppPreferences.put('health_req_response_$normalized', false);
         if (!isClosed) {
           emit(
             state.copyWith(
@@ -199,6 +208,7 @@ class HealthDetailsCubit extends Cubit<HealthDetailsState> {
       debugPrint('[HealthDetailsCubit] Health check error: $error');
       _healthTimer?.cancel();
       await AppPreferences.put('health_req_start_$normalized', 0);
+      await AppPreferences.put('health_req_response_$normalized', false);
       if (!isClosed) {
         emit(
           state.copyWith(
@@ -232,6 +242,7 @@ class HealthDetailsCubit extends Cubit<HealthDetailsState> {
       if (state.remainingHealthSeconds <= 1) {
         timer.cancel();
         await AppPreferences.put('health_req_start_$normalized', 0);
+        await AppPreferences.put('health_req_response_$normalized', false);
         if (state.isHealthLoading) {
           emit(
             state.copyWith(
@@ -344,12 +355,18 @@ class HealthDetailsCubit extends Cubit<HealthDetailsState> {
 
     if (cleanedTarget != cleanedIncoming) return;
 
+    final hasCompleteResponse = await AppPreferences.get(
+      'health_req_response_$cleanedTarget',
+      false,
+    );
     if (state.isHealthLoading &&
+        hasCompleteResponse == true &&
         !_isPanicStatus(updatedDevice) &&
         (_healthRequestTime == null ||
             _isHealthStatusAfterRequest(updatedDevice, _healthRequestTime!))) {
       _healthTimer?.cancel();
       await AppPreferences.put('health_req_start_$cleanedTarget', 0);
+      await AppPreferences.put('health_req_response_$cleanedTarget', false);
       emit(
         state.copyWith(
           isHealthLoading: false,

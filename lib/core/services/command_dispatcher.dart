@@ -6,6 +6,7 @@ import 'package:di_cqur/core/preferences/app_preferences.dart';
 import 'package:di_cqur/core/services/send_command_service.dart';
 import 'package:di_cqur/core/services/sim_sms_service.dart';
 import 'package:di_cqur/core/utils/sms_detector.dart';
+import 'package:di_cqur/core/utils/panel_status_response.dart';
 import 'package:di_cqur/data/data_sources/local/db/db_helper/helper.dart';
 import 'package:di_cqur/domain/entities/command_key.dart';
 import 'package:di_cqur/domain/entities/command_status.dart';
@@ -392,7 +393,8 @@ class CommandDispatcher with WidgetsBindingObserver {
       debugPrint(
         '[CommandDispatcher] Command ${activeCommand.id} SUCCESS matched for panelId=$panelId!',
       );
-      SimSmsService.cancelCommandTimeout(panelId);
+      await SimSmsService.cancelCommandTimeout(panelId);
+      await SimSmsService.cancelCommandNotification(activeCommand.id!);
       _globalTimer?.cancel();
       _globalTimer = null;
       repository.notifyListeners();
@@ -432,6 +434,7 @@ class CommandDispatcher with WidgetsBindingObserver {
           return false;
         }
         return RegExp(r'\bDISARMED\b').hasMatch(cleanUpper) ||
+            RegExp(r'\bSYSTEM\s+(?:RESET|REST)\b').hasMatch(cleanUpper) ||
             RegExp(r'\bMODE\s*0\b').hasMatch(cleanUpper) ||
             RegExp(
               r'\bDISARM\s+(?:OK|SUCCESS|ACCEPTED|DONE)\b',
@@ -463,7 +466,8 @@ class CommandDispatcher with WidgetsBindingObserver {
             cleanUpper.contains('SET');
 
       case CommandKey.healthCheck:
-        return category == SmsCategory.healthStatus;
+        return category == SmsCategory.healthStatus &&
+            isPanelHealthStatusResponseMessage(rawSms);
 
       case CommandKey.testUsp:
         return category == SmsCategory.panelUserData ||
@@ -480,6 +484,8 @@ class CommandDispatcher with WidgetsBindingObserver {
             cleanUpper.contains('SET');
     }
   }
+
+
 
   bool _hasGenericPositiveAcknowledgement(String body) {
     return RegExp(r'\b(?:OK|SUCCESS|ACCEPTED|DONE)\b').hasMatch(body) &&

@@ -16,6 +16,10 @@ object SmsClassifier {
             return SmsCategory.SYSTEM_RESET
         }
 
+        if (isZoneFault(lower)) {
+            return SmsCategory.ZONE_FAULT
+        }
+
         if (isAlert(lower)) {
             return SmsCategory.ALARM_EVENT
         }
@@ -34,6 +38,17 @@ object SmsClassifier {
 
     private fun isAlert(lower: String): Boolean {
         return AlarmMessageFormat.isFormattedAlarm(lower)
+    }
+
+    private fun isZoneFault(lower: String): Boolean {
+        val headerPattern = Regex("""^\s*DIGITALS\s+ALERT:?\s*""", RegexOption.IGNORE_CASE)
+        val faultPattern = Regex(
+            """^\s*ZONE\s*0*\d+\s*:\s*FAULT\s*-\s*(OPEN|SHORT)\b""",
+            RegexOption.IGNORE_CASE
+        )
+        return lower.lines().any { line ->
+            faultPattern.containsMatchIn(line.trim().replaceFirst(headerPattern, ""))
+        }
     }
 
     private fun isStatusReport(lower: String): Boolean {

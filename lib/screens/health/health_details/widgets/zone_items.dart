@@ -37,6 +37,13 @@ class ZoneStatusUI {
         icon: Icons.warning_amber_rounded,
       );
     }
+    if (upper.contains('OPEN') && upper.contains('SHORT')) {
+      return const ZoneStatusUI(
+        title: 'Open + Short',
+        color: Colors.deepOrangeAccent,
+        icon: Icons.sensors_off_rounded,
+      );
+    }
     if (upper.contains('OPEN') || upper == 'O') {
       return const ZoneStatusUI(
         title: 'Open',
@@ -113,19 +120,23 @@ class ZoneItems extends StatelessWidget {
       defaultIcon: Icons.wifi_tethering_rounded,
     );
 
-    final bool isFireOrShortOrAlarm =
+    final bool isFaultOrAlarm =
         wiredUI.title == 'Fire' ||
+        wiredUI.title == 'Open' ||
+        wiredUI.title == 'Open + Short' ||
         wiredUI.title == 'Short' ||
         wiredUI.title == 'Alarm' ||
         rfUI.title == 'Fire' ||
+        rfUI.title == 'Open' ||
+        rfUI.title == 'Open + Short' ||
         rfUI.title == 'Short' ||
         rfUI.title == 'Alarm';
 
     final bool isIsolated =
-        !isFireOrShortOrAlarm &&
+        !isFaultOrAlarm &&
         (wiredUI.title == 'Isolate' || rfUI.title == 'Isolate');
 
-    final Color overallColor = isFireOrShortOrAlarm
+    final Color overallColor = isFaultOrAlarm
         ? Colors.redAccent
         : (isIsolated ? Colors.amber.shade900 : Colors.green);
 
@@ -153,7 +164,7 @@ class ZoneItems extends StatelessWidget {
         children: [
           _buildZoneIcon(
             overallColor: overallColor,
-            isFireOrShort: isFireOrShortOrAlarm,
+            isFireOrShort: isFaultOrAlarm,
           ),
           10.horizontalSpace,
           Expanded(
