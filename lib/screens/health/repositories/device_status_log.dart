@@ -224,6 +224,7 @@ class DeviceStatusRepository {
       wiredZone: recover(latest.wiredZone, (status) => status.wiredZone),
       rfZone: recover(latest.rfZone, (status) => status.rfZone),
       systemStatus: recover(latest.systemStatus, (status) => status.systemStatus),
+      receivedAt: recover(latest.receivedAt, (status) => status.receivedAt),
     );
   }
 

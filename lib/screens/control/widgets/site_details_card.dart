@@ -52,6 +52,12 @@ class _SiteDetailsCardState extends State<SiteDetailsCard>
   @override
   Widget build(BuildContext context) {
     final status = widget.deviceStatus ?? DeviceStatus.empty();
+    final receivedAt = status.receivedAt.trim();
+    final hasReceivedAt =
+        receivedAt.isNotEmpty &&
+        receivedAt.toUpperCase() != 'NA' &&
+        receivedAt.toUpperCase() != 'N/A' &&
+        receivedAt.toUpperCase() != 'NOT RECEIVED';
     final isFire = AppUtils.isFireGuard(widget.site.panelType);
 
     final info = AppUtils.getSystemStatusInfo(
@@ -217,10 +223,9 @@ class _SiteDetailsCardState extends State<SiteDetailsCard>
                                   6.horizontalSpace,
                                   Expanded(
                                     child: Text(
-                                      status.receivedAt == "NA" ||
-                                              status.receivedAt.isEmpty
+                                      !hasReceivedAt
                                           ? "No data received"
-                                          : "Updated ${AppDateTimeUtils.formatRelative(status.receivedAt)}",
+                                          : "Updated ${AppDateTimeUtils.formatRelative(receivedAt)}",
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w500,

@@ -228,6 +228,14 @@ class AppUtils {
         : hasArmState(wiredValue)
         ? wiredValue
         : systemValue;
+    if (value.isEmpty || value == 'UNKNOWN' || value == 'NA') {
+      return const SystemStatusInfo(
+        label: 'Unknown',
+        color: Colors.grey,
+        icon: Icons.help_outline_rounded,
+        description: 'Status unknown',
+      );
+    }
     if (value.contains('PANIC')) {
       return const SystemStatusInfo(
         label: 'Panic',

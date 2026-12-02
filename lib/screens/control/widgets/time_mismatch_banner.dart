@@ -54,13 +54,8 @@ class _TimeMismatchBannerState extends State<TimeMismatchBanner> {
     super.dispose();
   }
 
-  /// Calculates the real-time difference in seconds between the device clock
-  /// and panel clock by adding elapsed time since the mismatch event was created.
-  int get _liveDifferenceSeconds {
-    final now = DateTime.now();
-    final elapsed = now.difference(widget.mismatchEvent.deviceTime).inSeconds;
-    return (widget.mismatchEvent.differenceSeconds + elapsed).abs();
-  }
+  /// Keeps the recorded panel/device gap stable while the current-time row updates.
+  int get _liveDifferenceSeconds => widget.mismatchEvent.differenceSeconds.abs();
 
   /// Formats [totalSeconds] into a human-readable duration string
   /// (e.g., "1d 2h 15m 30s").
@@ -92,9 +87,10 @@ class _TimeMismatchBannerState extends State<TimeMismatchBanner> {
     final nowTime = DateTime.now();
 
     if (!AlarmTimeMismatchNotifier.phonesMatch(
-      widget.mismatchEvent.phone,
-      widget.phoneNo,
-    )) {
+          widget.mismatchEvent.phone,
+          widget.phoneNo,
+        ) ||
+        liveDiffSecs <= AlarmTimeMismatchNotifier.minimumMismatchSeconds) {
       return const SizedBox.shrink();
     }
 

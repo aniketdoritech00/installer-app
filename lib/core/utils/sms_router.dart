@@ -33,7 +33,12 @@ Future<void> processIncomingSms(
 }) async {
   final upper = body.toUpperCase();
   final isReset = isSystemResetMessage(body);
-  final type = detectSmsCategory(body);
+  // Complete health reports can contain alarm text in their status fields.
+  // Route the whole report through health parsing before generic alarm detection.
+  final isHealthResponse = isPanelHealthStatusResponseMessage(body);
+  final type = isHealthResponse
+      ? SmsCategory.healthStatus
+      : detectSmsCategory(body);
 
   if (!upper.contains("DIGITALS ALERT") &&
       !isReset &&

@@ -4,6 +4,7 @@ import 'package:di_cqur/core/di/injection_container.dart';
 import 'package:di_cqur/core/helper/status_save_helper.dart';
 import 'package:di_cqur/core/preferences/app_preferences.dart';
 import 'package:di_cqur/core/services/alarm_handle.dart';
+import 'package:di_cqur/core/utils/app_utils.dart';
 import 'package:di_cqur/core/utils/sms_detector.dart';
 import 'package:di_cqur/core/utils/alarm_zone_descriptor.dart';
 import 'package:di_cqur/core/utils/zone_fault.dart';
@@ -414,12 +415,22 @@ class AlarmControl {
 
           final now = DateTime.now().toIso8601String();
           final baseStatus = preAlarmStatus ?? existing ?? DeviceStatus.empty();
+          final savedSystemStatus = AppUtils.cleanSystemStatusBody(
+            await AppPreferences.getSystemStatus(normalized),
+          );
+          final priorSystemStatus = [
+            savedSystemStatus,
+            AppUtils.cleanSystemStatusBody(preAlarmStatus?.systemStatus),
+            AppUtils.cleanSystemStatusBody(existing?.systemStatus),
+            AppUtils.cleanSystemStatusBody(baseStatus.wiredStatus),
+          ].firstWhere(
+            (value) => value == 'ARMED' || value == 'DISARMED',
+            orElse: () => '',
+          );
           final restoredStatus = baseStatus.copyWith(
             userId: baseStatus.userId ?? 1,
             phoneNo: phone,
-            systemStatus: preAlarmStatus?.systemStatus.isNotEmpty == true
-                ? preAlarmStatus!.systemStatus
-                : 'Normal',
+            systemStatus: priorSystemStatus,
             fireSystem: preAlarmStatus?.fireSystem.isNotEmpty == true
                 ? preAlarmStatus!.fireSystem
                 : 'Normal',
@@ -531,8 +542,41 @@ class AlarmControl {
       for (final zone in zones)
         if (zone.zoneIndex != null) zone.zoneIndex!: zone,
     };
+    var nextZoneIndex = updatedZonesByIndex.keys.fold<int>(
+      0,
+      (currentMax, index) => index > currentMax ? index : currentMax,
+    ) + 1;
+
+    String normalizeLabel(String value) =>
+        value.trim().toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
+
+    ZoneMasterModel? findZoneByLabel(String normalizedLabel) {
+      if (normalizedLabel.isEmpty) return null;
+      for (final zone in updatedZonesByIndex.values) {
+        final labels = [
+          zone.zoneLabel ?? '',
+          zone.zoneRfLabel ?? '',
+          zone.zoneName ?? '',
+        ];
+        if (labels.any((label) => normalizeLabel(label) == normalizedLabel)) {
+          return zone;
+        }
+      }
+      return null;
+    }
+
     for (final fault in faults) {
-      final existing = updatedZonesByIndex[fault.zoneIndex];
+      final normalizedLabel = normalizeLabel(fault.label ?? '');
+      final matchingZone = findZoneByLabel(normalizedLabel);
+
+      final targetIndex =
+          matchingZone?.zoneIndex ??
+          (fault.zoneIndex > 0
+              ? fault.zoneIndex
+              : normalizedLabel == 'SYSMAIN'
+              ? 0
+              : nextZoneIndex++);
+      final existing = matchingZone ?? updatedZonesByIndex[targetIndex];
       final mergedMessage = _mergeZoneFaultMessages(
         existing?.zoneMessage,
         fault.statusMessage,
@@ -541,27 +585,41 @@ class AlarmControl {
       final zone = existing == null
           ? ZoneMasterModel(
               siteId: siteId,
-              zoneIndex: fault.zoneIndex,
-              zoneName: 'Zone ${fault.zoneIndex}',
-              zoneLabel: 'Zone ${fault.zoneIndex}',
+              zoneIndex: targetIndex,
+              zoneName: fault.label ?? 'Zone $targetIndex',
+              zoneLabel: fault.label ?? 'Zone $targetIndex',
               zoneMessage: mergedMessage,
               isActive: true,
               isRfActive: true,
             )
           : existing.copyWith(zoneMessage: mergedMessage);
       await _zoneService.upsertZone(zone);
-      updatedZonesByIndex[fault.zoneIndex] = zone;
+      updatedZonesByIndex[targetIndex] = zone;
     }
 
     final statusRepository = DeviceStatusRepository();
     final existingStatus = await statusRepository.getLatestByPhone(phone);
     var wiredZones = existingStatus?.wiredZone ?? '';
     for (final fault in faults) {
-      wiredZones = _updateZoneString(
-        wiredZones,
-        fault.zoneIndex,
-        fault.type == 'OPEN' ? 'O' : 'S',
-      );
+      final normalizedLabel = normalizeLabel(fault.label ?? '');
+      final matchingIndex = findZoneByLabel(normalizedLabel)?.zoneIndex;
+      final targetIndex = matchingIndex ??
+          (fault.zoneIndex > 0
+              ? fault.zoneIndex
+              : normalizedLabel == 'SYSMAIN'
+              ? 0
+              : null);
+      if (targetIndex != null && targetIndex > 0) {
+        wiredZones = _updateZoneString(
+          wiredZones,
+          targetIndex,
+          fault.type == 'OPEN'
+              ? 'O'
+              : fault.type == 'SHORT'
+              ? 'S'
+              : 'I',
+        );
+      }
     }
     final updatedStatus = (existingStatus ?? DeviceStatus.empty()).copyWith(
       userId: existingStatus?.userId ?? 1,
@@ -593,7 +651,10 @@ class AlarmControl {
   String _clearZoneFaultCodes(String value) {
     return value
         .split('')
-        .map((code) => code == 'O' || code == 'S' || code == 'F' ? 'N' : code)
+        .map((code) => code == 'O' ||
+            code == 'S' ||
+            code == 'F' ||
+            code == 'I' ? 'N' : code)
         .join();
   }
 

@@ -22,6 +22,7 @@ class ZoneFaultStatus extends StatelessWidget {
           (zone) => ZoneFault.parseStatusMessages(
             zone.zoneIndex ?? 0,
             zone.zoneMessage,
+            label: zone.zoneLabel ?? zone.zoneName,
           ),
         )
         .toList();
@@ -276,7 +277,9 @@ class _FaultRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Zone ${fault.zoneIndex}',
+                  fault.label?.isNotEmpty == true
+                      ? fault.label!
+                      : 'Zone ${fault.zoneIndex}',
                   style: TextStyle(
                     color: colors.onSurface,
                     fontSize: 13,

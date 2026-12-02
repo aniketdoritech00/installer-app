@@ -50,7 +50,7 @@ class AlarmSummaryHeaderCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                MarqueeTextView(
                   hasActiveAlarms
                       ? 'EMERGENCY ALERTS ACTIVE'
                       : 'SYSTEM PROTECTED & SECURE',
@@ -62,7 +62,7 @@ class AlarmSummaryHeaderCard extends StatelessWidget {
                   ),
                 ),
                 4.verticalSpace,
-                Text(
+                MarqueeTextView(
                   hasActiveAlarms
                       ? '${state.totalActiveAlarms} active alert${state.totalActiveAlarms > 1 ? 's' : ''} across ${state.totalActiveSitesCount} site${state.totalActiveSitesCount > 1 ? 's' : ''}'
                       : '${state.summaries.length} registered device${state.summaries.length > 1 ? 's' : ''} monitored',

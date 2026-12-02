@@ -1,10 +1,12 @@
 class ZoneFault {
   final int zoneIndex;
+  final String? label;
   final String type;
   final String description;
 
   const ZoneFault({
     required this.zoneIndex,
+    this.label,
     required this.type,
     required this.description,
   });
@@ -15,7 +17,7 @@ class ZoneFault {
   ].join(' ');
 
   static final RegExp _linePattern = RegExp(
-    r'^\s*ZONE\s*0*(\d+)\s*:\s*FAULT\s*-\s*(OPEN|SHORT)\s*(?:->\s*(.*))?$',
+    r'^\s*(?:ZONE\s*0*(\d+)|([^:]+))\s*:\s*FAULT\s*-\s*(OPEN|SHORT|ISOLATE)\s*(?:->\s*(.*))?$',
     caseSensitive: false,
   );
 
@@ -29,25 +31,31 @@ class ZoneFault {
       final match = _linePattern.firstMatch(content);
       if (match == null) continue;
 
-      final zoneIndex = int.tryParse(match.group(1)!);
-      if (zoneIndex == null || zoneIndex < 1) continue;
+      final zoneIndex = int.tryParse(match.group(1) ?? '') ?? 0;
+      final label = match.group(2)?.trim();
+      if (zoneIndex < 1 && (label == null || label.isEmpty)) continue;
 
       faults.add(
         ZoneFault(
           zoneIndex: zoneIndex,
-          type: match.group(2)!.toUpperCase(),
-          description: match.group(3)?.trim() ?? '',
+          label: label,
+          type: match.group(3)!.toUpperCase(),
+          description: match.group(4)?.trim() ?? '',
         ),
       );
     }
     return faults;
   }
 
-  static List<ZoneFault> parseStatusMessages(int zoneIndex, String? message) {
+  static List<ZoneFault> parseStatusMessages(
+    int zoneIndex,
+    String? message, {
+    String? label,
+  }) {
     if (message == null || message.trim().isEmpty) return const [];
     final faults = <ZoneFault>[];
     final pattern = RegExp(
-      r'FAULT\s*-\s*(OPEN|SHORT)\b(?:\s*->\s*([^\r\n]*))?',
+      r'FAULT\s*-\s*(OPEN|SHORT|ISOLATE)\b(?:\s*->\s*([^\r\n]*))?',
       caseSensitive: false,
     );
     for (final match in pattern.allMatches(message)) {
@@ -56,6 +64,7 @@ class ZoneFault {
       faults.add(
         ZoneFault(
           zoneIndex: zoneIndex,
+          label: label,
           type: type,
           description: match.group(2)?.trim() ?? '',
         ),

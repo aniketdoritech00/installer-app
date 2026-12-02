@@ -17,6 +17,7 @@ class AlarmTimeMismatchEvent {
 }
 
 class AlarmTimeMismatchNotifier {
+  static const int minimumMismatchSeconds = 15 * 60;
   static final StreamController<AlarmTimeMismatchEvent?> _controller =
       StreamController<AlarmTimeMismatchEvent?>.broadcast();
 
