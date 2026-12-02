@@ -180,7 +180,12 @@ class _ToggleViewState extends State<ToggleView> {
     final isLoading = widget.state.isArmingDisarming;
     final isDisabled = isLoading || isCommandActive;
 
-    String subtitleText = armed ? 'System is Armed' : 'System is Disarmed';
+    final hasKnownStatus = widget.state.status.toUpperCase() != 'UNKNOWN';
+    final subtitleText = !hasKnownStatus
+        ? 'System status Unknown'
+        : armed
+        ? 'System is Armed'
+        : 'System is Disarmed';
 
     return _buildToggle(
       title: 'ARM / DISARM',

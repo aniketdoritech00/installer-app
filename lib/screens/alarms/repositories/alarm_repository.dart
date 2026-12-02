@@ -30,7 +30,7 @@ class AlarmRepository {
       final alert = DigitalAlertModel.parse(body.toString(), phone.toString());
       debugPrint("✅ Parsed DigitalAlertModel: ${alert.toMap()}");
 
-      // 1.2. Save panel alarm time & check 15-second time mismatch between panel alarm time and device time
+      // Save panel alarm time and detect mismatches greater than 15 minutes.
       try {
         await AppPreferences.setLastPanelAlarmTime(
           phone.toString(),
@@ -46,11 +46,11 @@ class AlarmRepository {
             .abs()
             .inSeconds;
 
-        if (diffSeconds > 15) {
+        if (diffSeconds > AlarmTimeMismatchNotifier.minimumMismatchSeconds) {
           debugPrint(
-            "⚠️ [AlarmRepository] Panel alarm time (${alert.dateTime}) differs from device time ($deviceNow) by $diffSeconds seconds (> 15s threshold)!",
+            "⚠️ [AlarmRepository] Panel alarm time (${alert.dateTime}) differs from device time ($deviceNow) by $diffSeconds seconds (> 15-minute threshold)!",
           );
-          AlarmTimeMismatchNotifier.notifyMismatch(
+          await AlarmTimeMismatchNotifier.notifyMismatch(
             AlarmTimeMismatchEvent(
               phone: phone.toString(),
               message: body.toString(),
@@ -59,6 +59,8 @@ class AlarmRepository {
               deviceTime: deviceNow,
             ),
           );
+        } else {
+          await AlarmTimeMismatchNotifier.clearMismatch(phone.toString());
         }
       } catch (e) {
         debugPrint("Failed to save/verify panel alarm time mismatch: $e");

@@ -111,10 +111,10 @@ object NotificationManagerHelper {
             nm.createNotificationChannel(
                 NotificationChannel(
                     channelId,
-                    "Panel Zone Faults",
+                    "Panel Alerts",
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
-                    description = "Open and short faults reported by alarm panels"
+                    description = "Open, short, isolate, and hooter-open alerts from alarm panels"
                     enableVibration(true)
                     lockscreenVisibility = Notification.VISIBILITY_PRIVATE
                 }
@@ -150,7 +150,7 @@ object NotificationManagerHelper {
             Notification.Builder(context)
         }
         builder.setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("Panel Fault: $displayName")
+            .setContentTitle("Panel Alert: $displayName")
             .setContentText(cleanBody)
             .setStyle(Notification.BigTextStyle().bigText(cleanBody))
             .setPriority(Notification.PRIORITY_HIGH)

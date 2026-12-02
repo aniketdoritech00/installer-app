@@ -80,9 +80,28 @@ class DeviceControl {
             isSystemResetResponse);
 
     if (isPanelReset) {
-      finalBody = 'Normal';
-      await AppPreferences.setSystemStatus(normalizedPhone, 'Normal');
-      await ControlStatusPref.instance.saveString('Normal');
+      final previousArmStatus = AppUtils.cleanSystemStatusBody(
+        await AppPreferences.getSystemStatus(normalizedPhone),
+      );
+      final hasKnownArmStatus =
+          await AppPreferences.get(
+            'arm_disarm_status_known_$normalizedPhone',
+            false,
+          ) ||
+          previousArmStatus == 'ARMED' ||
+          previousArmStatus == 'DISARMED';
+      final savedArmed = await AppPreferences.get(
+        '${PreferenceKeys.isArmDisarm}$normalizedPhone',
+        false,
+      );
+      finalBody = hasKnownArmStatus
+          ? (previousArmStatus == 'ARMED' ||
+                    (previousArmStatus != 'DISARMED' && savedArmed)
+                ? 'ARMED'
+                : 'DISARMED')
+          : 'UNKNOWN';
+      await AppPreferences.setSystemStatus(normalizedPhone, finalBody);
+      await ControlStatusPref.instance.saveString(finalBody);
 
       try {
         final existing = await _statusRepo.getLatestByPhone(phone);
@@ -161,28 +180,54 @@ class DeviceControl {
           "RESET message received during RETRY DISARM. Setting state to DISARMED.",
         );
       } else {
-        // Restoration logic for non-pending cases (e.g. status sync after Panic)
-        final bool prePanicIsArmed = await AppPreferences.get(
-          '${PreferenceKeys.prePanicArmState}_$normalizedPhone',
-          await AppPreferences.get(
+        final savedArmStatus = AppUtils.cleanSystemStatusBody(
+          await AppPreferences.getSystemStatus(normalizedPhone),
+        );
+        final hasKnownArmStatus =
+            await AppPreferences.get(
+              'arm_disarm_status_known_$normalizedPhone',
+              false,
+            ) ||
+            savedArmStatus == 'ARMED' ||
+            savedArmStatus == 'DISARMED';
+
+        if (hasKnownArmStatus) {
+          final bool prePanicIsArmed = savedArmStatus == 'ARMED'
+              ? true
+              : savedArmStatus == 'DISARMED'
+              ? false
+              : await AppPreferences.get(
+                  '${PreferenceKeys.prePanicArmState}_$normalizedPhone',
+                  await AppPreferences.get(
+                    '${PreferenceKeys.isArmDisarm}$normalizedPhone',
+                    false,
+                  ),
+                );
+          newIsArmed = prePanicIsArmed;
+          finalBody = prePanicIsArmed ? 'ARMED' : 'DISARMED';
+          await AppPreferences.put(
             '${PreferenceKeys.isArmDisarm}$normalizedPhone',
-            false,
-          ),
-        );
-        newIsArmed = prePanicIsArmed;
-        finalBody = prePanicIsArmed ? 'ARMED' : 'DISARMED';
-        await AppPreferences.put(
-          '${PreferenceKeys.isArmDisarm}$normalizedPhone',
-          prePanicIsArmed,
-        );
-        // If we were pending something else, we don't treat RESET as success
-        isArmedDisarmedMsg = isPending ? false : true;
-        debugPrint(
-          "RESET message received. Restored pre-panic state: $finalBody",
-        );
+            prePanicIsArmed,
+          );
+          isArmedDisarmedMsg = !isPending;
+        } else {
+          newIsArmed = null;
+          finalBody = 'UNKNOWN';
+          isArmedDisarmedMsg = false;
+        }
+        debugPrint('RESET message received. Restored state: $finalBody');
       }
-      await AppPreferences.setSystemStatus(normalizedPhone, finalBody);
-      await ControlStatusPref.instance.saveString(finalBody);
+      if (newIsArmed != null) {
+        await AppPreferences.setSystemStatus(normalizedPhone, finalBody);
+        await ControlStatusPref.instance.saveString(finalBody);
+      }
+    }
+
+    if (newIsArmed != null) {
+      await AppPreferences.put(
+        'arm_disarm_status_known_$normalizedPhone',
+        true,
+      );
     }
 
     // 3. Save to database for reflection on Dashboard/List

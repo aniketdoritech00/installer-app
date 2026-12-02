@@ -337,7 +337,31 @@ class ControlCubit extends Cubit<ControlState> {
       body: body,
     );
 
-    deviceStatus = result.deviceStatus;
+    final normalizedPhone = AppPreferences.normalizePhone(phoneNo);
+    final previousStatus = state.deviceStatus ?? deviceStatus;
+    final incomingStatus = result.deviceStatus;
+    final incomingReceivedAt = incomingStatus?.receivedAt.trim() ?? '';
+    final incomingHasReceivedAt =
+        incomingReceivedAt.isNotEmpty &&
+        incomingReceivedAt.toUpperCase() != 'NA' &&
+        incomingReceivedAt.toUpperCase() != 'N/A' &&
+        incomingReceivedAt.toUpperCase() != 'NOT RECEIVED';
+    final previousReceivedAt = previousStatus?.receivedAt.trim() ?? '';
+    final previousHasReceivedAt =
+        previousReceivedAt.isNotEmpty &&
+        previousReceivedAt.toUpperCase() != 'NA' &&
+        previousReceivedAt.toUpperCase() != 'N/A' &&
+        previousReceivedAt.toUpperCase() != 'NOT RECEIVED';
+    final previousIsSamePanel =
+        previousStatus != null &&
+        AppPreferences.normalizePhone(previousStatus.phoneNo) ==
+            normalizedPhone;
+
+    final resolvedDeviceStatus =
+        !incomingHasReceivedAt && previousHasReceivedAt && previousIsSamePanel
+        ? incomingStatus?.copyWith(receivedAt: previousReceivedAt)
+        : incomingStatus;
+    deviceStatus = resolvedDeviceStatus;
 
     emit(
       state.copyWith(
@@ -348,9 +372,9 @@ class ControlCubit extends Cubit<ControlState> {
         isSilentLoading: result.isSilentLoading,
         silentFailed: result.silentFailed,
         isHooterOn: result.isSilent,
-        lastUpdatedPhone: AppPreferences.normalizePhone(phoneNo),
+        lastUpdatedPhone: normalizedPhone,
         errorMessage: null,
-        deviceStatus: result.deviceStatus,
+        deviceStatus: resolvedDeviceStatus,
       ),
     );
   }

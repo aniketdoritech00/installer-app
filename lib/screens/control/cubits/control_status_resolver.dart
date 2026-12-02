@@ -1,4 +1,3 @@
-import 'package:di_cqur/core/preferences/control_status_pref.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/data/models/device_status_model.dart';
 import 'package:di_cqur/screens/health/repositories/device_status_log.dart';
@@ -56,8 +55,9 @@ class ControlStatusResolver {
   }) async {
     final normalized = AppPreferences.normalizePhone(phoneNo);
 
-    // ── 1. Raw status string (for misc UI) ────────────────────────────────────
-    var statusString = await ControlStatusPref.instance.getString() ?? '';
+    // Arm/disarm is unknown until this panel has reported a real state.
+    var statusString = 'UNKNOWN';
+    final armStatusKnownKey = 'arm_disarm_status_known_$normalized';
 
     // ── 2. Arm/Disarm state ───────────────────────────────────────────────────
     bool isArmed;
@@ -71,6 +71,7 @@ class ControlStatusResolver {
         '${PreferenceKeys.prePanicArmState}_$normalized',
         isArmed,
       );
+      await AppPreferences.put(armStatusKnownKey, true);
     } else {
       isArmed = await AppPreferences.get(
         '${PreferenceKeys.isArmDisarm}$normalized',
@@ -122,6 +123,7 @@ class ControlStatusResolver {
       if (sysStatus == 'ARMED' || sysStatus == 'DISARMED') {
         resolvedDbArmState = sysStatus;
         statusString = sysStatus;
+        await AppPreferences.put(armStatusKnownKey, true);
         if (manualIsArmed == null) {
           isArmed = sysStatus == 'ARMED';
           await AppPreferences.put(
@@ -160,6 +162,28 @@ class ControlStatusResolver {
       }
     }
 
+    var hasKnownArmStatus = await AppPreferences.get(
+      armStatusKnownKey,
+      false,
+    );
+    final savedSystemStatus = AppUtils.cleanSystemStatusBody(
+      await AppPreferences.getSystemStatus(normalized),
+    );
+    if (savedSystemStatus == 'ARMED' || savedSystemStatus == 'DISARMED') {
+      hasKnownArmStatus = true;
+      await AppPreferences.put(armStatusKnownKey, true);
+      if (manualIsArmed == null && resolvedDbArmState == null) {
+        isArmed = savedSystemStatus == 'ARMED';
+        await AppPreferences.put(
+          '${PreferenceKeys.isArmDisarm}$normalized',
+          isArmed,
+        );
+      }
+    }
+    statusString = hasKnownArmStatus
+        ? (isArmed ? 'ARMED' : 'DISARMED')
+        : 'UNKNOWN';
+
     // Fallback DeviceStatus when DB has no record or empty systemStatus
     if (deviceStatus == null || deviceStatus.systemStatus.isEmpty) {
       final fallbackStatus = await AppPreferences.getSystemStatus(normalized);
@@ -180,6 +204,20 @@ class ControlStatusResolver {
             deviceStatus?.receivedAt ??
             (hasRealDbRecord ? DateTime.now().toIso8601String() : 'NA'),
       );
+    }
+
+    if (deviceStatus != null) {
+      final currentSystemStatus = AppUtils.cleanSystemStatusBody(
+        deviceStatus.systemStatus,
+      );
+      if (currentSystemStatus.isEmpty ||
+          currentSystemStatus == 'NORMAL' ||
+          currentSystemStatus == 'RESET' ||
+          currentSystemStatus == 'UNKNOWN') {
+        deviceStatus = deviceStatus.copyWith(
+          systemStatus: hasKnownArmStatus ? statusString : '',
+        );
+      }
     }
 
     // ── 5. Arm/Disarm pending / still-loading ─────────────────────────────────

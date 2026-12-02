@@ -120,14 +120,15 @@ ParsedUSPData parseUSPData(String input) {
     final recordStr = rawRecords[i];
     var parts = recordStr.split(',').map((e) => e.trim()).toList();
 
-    // Extract starting code / index from first record
-    if (code == '0' &&
+    // Only the first record can contain the starting window code. Code 0 is
+    // valid, so don't use its value to decide whether the header was parsed.
+    if (i == 0 &&
         parts.length >= 5 &&
         RegExp(r'^\d{1,3}$').hasMatch(parts[0])) {
       code = parts[0];
       windowStart = int.tryParse(code) ?? 0;
       parts = parts.sublist(1);
-    } else if (code == '0' &&
+    } else if (i == 0 &&
         parts.length == 4 &&
         RegExp(r'^\d{1,3}$').hasMatch(parts[0]) &&
         parts[1].isEmpty) {
