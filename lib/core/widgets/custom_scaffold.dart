@@ -2,7 +2,7 @@ import 'package:di_cqur/core/widgets/common_app_bar.dart';
 import 'package:di_cqur/core/widgets/common_container.dart';
 import 'package:di_cqur/core/widgets/global_command_overlay.dart'
     as di_cqur_overlay;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CustomScaffold extends StatelessWidget {
   final String? title;

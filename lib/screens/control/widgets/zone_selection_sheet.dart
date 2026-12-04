@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:vibration/vibration.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/data/models/create_site_model.dart';
 import 'package:di_cqur/data/models/settings_model/zone_master_model.dart';
@@ -378,10 +379,10 @@ class _HoldToFireZoneButtonState extends State<_HoldToFireZoneButton>
   late final Animation<double> _pulseOpacity;
 
   Timer? _holdTimer;
+  bool _isHoldVibrating = false;
   bool _isHolding = false;
   Offset? _startPosition;
   int? _activePointerId;
-  int _lastHapticTick = 0;
 
   static const Duration _holdDuration = Duration(seconds: 3);
   static const double _movementTolerance = 25.0;
@@ -393,8 +394,10 @@ class _HoldToFireZoneButtonState extends State<_HoldToFireZoneButton>
     activeZoneNotifier.addListener(_onActiveZoneChanged);
 
     // Hold controller
-    _holdController = AnimationController(vsync: this, duration: _holdDuration)
-      ..addListener(_onHoldProgressChanged);
+    _holdController = AnimationController(
+      vsync: this,
+      duration: _holdDuration,
+    );
 
     // Ambient Idle Pulse
     _pulseController = AnimationController(
@@ -415,19 +418,16 @@ class _HoldToFireZoneButtonState extends State<_HoldToFireZoneButton>
     if (mounted) setState(() {});
   }
 
-  void _onHoldProgressChanged() {
-    if (!_isHolding) return;
-    final progress = _holdController.value;
+  void _startHoldVibration() {
+    _stopHoldVibration();
+    _isHoldVibrating = true;
+    Vibration.vibrate(duration: _holdDuration.inMilliseconds + 500);
+  }
 
-    final tick = (progress * 3).floor();
-    if (tick > _lastHapticTick && tick > 0 && tick < 3) {
-      _lastHapticTick = tick;
-      if (tick == 1) {
-        HapticFeedback.lightImpact();
-      } else if (tick == 2) {
-        HapticFeedback.mediumImpact();
-      }
-    }
+  void _stopHoldVibration() {
+    if (!_isHoldVibrating) return;
+    _isHoldVibrating = false;
+    Vibration.cancel();
   }
 
   @override
@@ -437,6 +437,7 @@ class _HoldToFireZoneButtonState extends State<_HoldToFireZoneButton>
       activeZoneNotifier.value = null;
     }
     _holdTimer?.cancel();
+    _stopHoldVibration();
     _holdController.dispose();
     _pulseController.dispose();
     super.dispose();
@@ -453,7 +454,6 @@ class _HoldToFireZoneButtonState extends State<_HoldToFireZoneButton>
     _activePointerId = event.pointer;
     activeZoneNotifier.value = this;
     _startPosition = event.position;
-    _lastHapticTick = 0;
     _holdTimer?.cancel();
 
     HapticFeedback.mediumImpact();
@@ -461,6 +461,7 @@ class _HoldToFireZoneButtonState extends State<_HoldToFireZoneButton>
     setState(() {
       _isHolding = true;
     });
+    _startHoldVibration();
 
     _holdController
       ..stop()
@@ -505,6 +506,7 @@ class _HoldToFireZoneButtonState extends State<_HoldToFireZoneButton>
 
     _holdTimer?.cancel();
     _holdTimer = null;
+    _stopHoldVibration();
     _startPosition = null;
 
     _holdController
@@ -516,8 +518,6 @@ class _HoldToFireZoneButtonState extends State<_HoldToFireZoneButton>
     setState(() {
       _isHolding = false;
     });
-
-    HapticFeedback.selectionClick();
   }
 
   void _completeAction() {
@@ -526,6 +526,7 @@ class _HoldToFireZoneButtonState extends State<_HoldToFireZoneButton>
     _activePointerId = null;
     _holdTimer?.cancel();
     _holdTimer = null;
+    _stopHoldVibration();
     _startPosition = null;
 
     _holdController

@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:vibration/vibration.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/domain/entities/command_status.dart';
 import 'package:di_cqur/screens/command_execution/cubits/command_cubit.dart';
@@ -70,11 +71,11 @@ class _HoldActionButtonState extends State<HoldActionButton>
   late final AnimationController _sendingController;
 
   Timer? _holdTimer;
+  bool _isHoldVibrating = false;
   bool _isHolding = false;
   bool _isSending = false;
   Offset? _startPosition;
   int? _activePointerId;
-  int _lastHapticTick = 0;
 
   @override
   void initState() {
@@ -85,7 +86,7 @@ class _HoldActionButtonState extends State<HoldActionButton>
     _holdController = AnimationController(
       vsync: this,
       duration: widget.holdDuration,
-    )..addListener(_onHoldProgressChanged);
+    );
 
     _pulseController = AnimationController(
       vsync: this,
@@ -110,19 +111,18 @@ class _HoldActionButtonState extends State<HoldActionButton>
     if (mounted) setState(() {});
   }
 
-  void _onHoldProgressChanged() {
-    if (!_isHolding) return;
-    final progress = _holdController.value;
+  void _startHoldHaptics() {
+    _stopHoldHaptics();
+    _isHoldVibrating = true;
+    Vibration.vibrate(
+      duration: widget.holdDuration.inMilliseconds + 500,
+    );
+  }
 
-    final tick = (progress * 3).floor();
-    if (tick > _lastHapticTick && tick > 0 && tick < 3) {
-      _lastHapticTick = tick;
-      if (tick == 1) {
-        HapticFeedback.lightImpact();
-      } else if (tick == 2) {
-        HapticFeedback.mediumImpact();
-      }
-    }
+  void _stopHoldHaptics() {
+    if (!_isHoldVibrating) return;
+    _isHoldVibrating = false;
+    Vibration.cancel();
   }
 
   @override
@@ -132,6 +132,7 @@ class _HoldActionButtonState extends State<HoldActionButton>
       activeButtonNotifier.value = null;
     }
     _holdTimer?.cancel();
+    _stopHoldHaptics();
     _holdController.dispose();
     _pulseController.dispose();
     _sendingController.dispose();
@@ -146,7 +147,6 @@ class _HoldActionButtonState extends State<HoldActionButton>
     _activePointerId = event.pointer;
     activeButtonNotifier.value = this;
     _startPosition = event.position;
-    _lastHapticTick = 0;
     _holdTimer?.cancel();
 
     HapticFeedback.mediumImpact();
@@ -154,6 +154,7 @@ class _HoldActionButtonState extends State<HoldActionButton>
     setState(() {
       _isHolding = true;
     });
+    _startHoldHaptics();
 
     _holdController
       ..stop()
@@ -199,6 +200,7 @@ class _HoldActionButtonState extends State<HoldActionButton>
 
     _holdTimer?.cancel();
     _holdTimer = null;
+    _stopHoldHaptics();
     _startPosition = null;
 
     _holdController
@@ -210,8 +212,6 @@ class _HoldActionButtonState extends State<HoldActionButton>
     setState(() {
       _isHolding = false;
     });
-
-    HapticFeedback.selectionClick();
   }
 
   Future<void> _completeAction() async {
@@ -220,6 +220,7 @@ class _HoldActionButtonState extends State<HoldActionButton>
     _activePointerId = null;
     _holdTimer?.cancel();
     _holdTimer = null;
+    _stopHoldHaptics();
     _startPosition = null;
 
     _holdController
@@ -253,8 +254,8 @@ class _HoldActionButtonState extends State<HoldActionButton>
 
     _holdTimer?.cancel();
     _holdTimer = null;
+    _stopHoldHaptics();
     _startPosition = null;
-    _lastHapticTick = 0;
 
     _sendingController.stop();
     _holdController

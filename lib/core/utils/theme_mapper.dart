@@ -1,5 +1,5 @@
 import 'package:di_cqur/screens/settings/cubits/theme_cubit.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 ThemeMode mapThemeMode(AppThemeMode mode) {
   switch (mode) {

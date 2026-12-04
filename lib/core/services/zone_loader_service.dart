@@ -1,7 +1,7 @@
 import 'package:di_cqur/core/preferences/app_preferences.dart';
 import 'package:di_cqur/screens/devices/repositories/devices_repo.dart';
 import 'package:di_cqur/screens/zones/repositories/zone_label_repo.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:di_cqur/data/models/settings_model/zone_master_model.dart';
 
 class ZoneLoaderService {

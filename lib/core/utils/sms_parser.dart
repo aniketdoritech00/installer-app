@@ -63,6 +63,10 @@ class SmsParser {
       r'\b(?:OPEN)?HOOTER\s*:?\s*(?:->\s*)?(OPEN|CLOSE|CLOSED|NORMAL|ON|OFF)\b',
       caseSensitive: false,
     ).firstMatch(body);
+    final openHooterMatch = RegExp(
+      r'\bOPEN\s+HOOTER\b',
+      caseSensitive: false,
+    ).hasMatch(body);
 
     for (int i = 0; i < lines.length; i++) {
       var line = lines[i].trim();
@@ -130,6 +134,8 @@ class SmsParser {
 
     if (hooterMatch != null) {
       data['hooter'] = hooterMatch.group(1)!;
+    } else if (openHooterMatch) {
+      data['hooter'] = 'Open';
     }
 
     var systemVal = data['system'] ?? '';

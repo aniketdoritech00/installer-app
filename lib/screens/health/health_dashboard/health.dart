@@ -155,6 +155,10 @@ class _HealthScreenState extends State<HealthScreen> {
                       child: GestureDetector(
                         onTap: () {
                           HapticFeedback.selectionClick();
+                          AppSingleton.isFireGuard = AppUtils.isFireGuard(
+                            site.panelType,
+                          );
+                          AppUtils.deviceType(site.panelType);
                           context.pushScreen(
                             HealthDetails(
                               device: deviceStatus,
@@ -162,6 +166,7 @@ class _HealthScreenState extends State<HealthScreen> {
                               siteName: site.siteName,
                               phoneNo: site.simNumber,
                               userId: userId,
+                              panelType: site.panelType,
                             ),
                           );
                         },

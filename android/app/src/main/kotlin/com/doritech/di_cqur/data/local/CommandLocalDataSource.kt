@@ -52,10 +52,11 @@ object CommandLocalDataSource {
             db.use { database ->
                 var commandIdToResolve: Long? = null
                 var commandKeyStr = ""
+                var commandText = ""
 
                 database.query(
                     "pending_commands",
-                    arrayOf("id", "command_key"),
+                    arrayOf("id", "command_key", "command"),
                     "panel_id = ? AND status = 'waiting'",
                     arrayOf(panelId.toString()),
                     null, null, null, "1"
@@ -63,11 +64,12 @@ object CommandLocalDataSource {
                     if (cursor.moveToFirst()) {
                         commandIdToResolve = cursor.getLong(0)
                         commandKeyStr = cursor.getString(1) ?: ""
+                        commandText = cursor.getString(2) ?: ""
                     }
                 }
 
                 val id = commandIdToResolve
-                if (id != null && matchesResponse(commandKeyStr, rawSms)) {
+                if (id != null && matchesResponse(commandKeyStr, rawSms, commandText)) {
                     val now = System.currentTimeMillis()
                     val cv = ContentValues().apply {
                         put("status", "success")
@@ -96,7 +98,11 @@ object CommandLocalDataSource {
         }
     }
 
-    internal fun matchesResponse(commandKey: String, rawSms: String): Boolean {
+    internal fun matchesResponse(
+        commandKey: String,
+        rawSms: String,
+        command: String = ""
+    ): Boolean {
         val cleanUpper = rawSms.uppercase()
         val key = commandKey.lowercase().trim()
 
@@ -149,7 +155,18 @@ object CommandLocalDataSource {
 
             "healthcheck", "health_check" -> isCompleteHealthStatusResponse(rawSms)
 
-            "testusp", "test_usp" -> cleanUpper.contains("USP") || cleanUpper.contains("USER") || cleanUpper.contains("%") || cleanUpper.contains("OK") || cleanUpper.contains("SUCCESS") || cleanUpper.contains("DIGITALS ALERT")
+            "testusp", "test_usp" -> {
+                if (!PanelUserLocalDataSource.hasDigitalsAlertHeader(rawSms)) {
+                    false
+                } else if (command.trim().uppercase().startsWith("USP ")) {
+                    cleanUpper.contains("USP CHANGED") ||
+                        cleanUpper.contains("USP UPDATED") ||
+                        cleanUpper.contains("USP SET") ||
+                        PanelUserLocalDataSource.hasValidResponse(rawSms)
+                } else {
+                    PanelUserLocalDataSource.hasValidResponse(rawSms)
+                }
+            }
 
             else -> cleanUpper.contains("OK") || cleanUpper.contains("SUCCESS") || cleanUpper.contains(
                 "SET"

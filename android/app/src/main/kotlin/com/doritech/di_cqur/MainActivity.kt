@@ -334,6 +334,7 @@ class MainActivity: FlutterFragmentActivity() {
         private const val INSTALL_SOURCE_CHANNEL = "com.doritech.di_cqur/install_source"
         private const val PERMISSION_SERVICE_CHANNEL = "di_cqur/permission_service"
 
+
         private var initialAlertPayload: String? = null
         private var initialStatusPayload: Map<String, String>? = null
         private var initialZoneFaultPayload: Map<String, String>? = null

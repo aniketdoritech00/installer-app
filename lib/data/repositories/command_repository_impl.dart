@@ -34,11 +34,27 @@ class CommandRepositoryImpl implements ICommandRepository {
   }
 
   @override
-  Stream<PendingCommand?> watchCommand(int commandId) async* {
-    yield await _dataSource.getCommandById(commandId);
-    yield* _dataSource.changeStream.asyncMap((_) async {
-      return await _dataSource.getCommandById(commandId);
-    });
+  Stream<PendingCommand?> watchCommand(int commandId) {
+    late final StreamController<PendingCommand?> controller;
+    StreamSubscription<void>? sub;
+    controller = StreamController<PendingCommand?>(
+      onListen: () async {
+        sub = _dataSource.changeStream.listen((_) async {
+          final latest = await _dataSource.getCommandById(commandId);
+          if (!controller.isClosed) {
+            controller.add(latest);
+          }
+        });
+        final initial = await _dataSource.getCommandById(commandId);
+        if (!controller.isClosed) {
+          controller.add(initial);
+        }
+      },
+      onCancel: () async {
+        await sub?.cancel();
+      },
+    );
+    return controller.stream;
   }
 
   @override

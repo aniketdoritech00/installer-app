@@ -18,7 +18,7 @@ import 'package:di_cqur/screens/health/cubits/device_status_cubit.dart';
 import 'package:di_cqur/screens/panel_users/penal_user/cubits/panel_user_setting_cubit.dart';
 import 'package:di_cqur/screens/timing_and_protection/cubits/sync_time_cubit.dart';
 import 'package:di_cqur/screens/zones/cubits/zone_label_cubit.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 Future<void> processIncomingSms(
   String body,

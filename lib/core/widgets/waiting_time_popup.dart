@@ -1,5 +1,5 @@
 import 'package:di_cqur/core/widgets/command_glass_button.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:di_cqur/core/preferences/waiting_time_prefs.dart';
 

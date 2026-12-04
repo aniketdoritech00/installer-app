@@ -5,7 +5,7 @@ import 'package:di_cqur/domain/entities/command_status.dart';
 import 'package:di_cqur/domain/entities/pending_command.dart';
 import 'package:di_cqur/screens/command_execution/cubits/command_cubit.dart';
 import 'package:di_cqur/screens/command_execution/cubits/command_state.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class CommandActionButton extends StatelessWidget {

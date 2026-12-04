@@ -211,8 +211,20 @@ class AlertNotificationService {
     appRouter.go(AppRoutePaths.devices);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       try {
-        final site = await SiteRepository().getByPhone(sender);
+        var site = await SiteRepository().getByPhone(sender);
+        if (site == null && siteName.trim().isNotEmpty) {
+          final allSites = await SiteRepository().getAll();
+          for (final candidate in allSites) {
+            if (candidate.siteName.trim().toLowerCase() ==
+                siteName.trim().toLowerCase()) {
+              site = candidate;
+              break;
+            }
+          }
+        }
         if (site == null) return;
+        AppSingleton.isFireGuard = AppUtils.isFireGuard(site.panelType);
+        AppUtils.deviceType(site.panelType);
         appRouter.pushNamed(
           AppRouteNames.control,
           extra: ScreenArgs(site: site, phoneNo: sender),
@@ -284,11 +296,8 @@ class AlertNotificationService {
       final userRepository = UserRepository();
       final user = await userRepository.getFirstUser();
       final userId = user?.id ?? 0;
-      AppSingleton.isFireGuard =
-          (await SiteRepository().getByPhone(
-            senderPhone,
-          ))?.panelType.toLowerCase().contains('fire guard') ==
-          true;
+      AppSingleton.isFireGuard = AppUtils.isFireGuard(matchedSite.panelType);
+      AppUtils.deviceType(matchedSite.panelType);
 
       if (context.mounted) {
         context.pushScreen(
@@ -298,6 +307,7 @@ class AlertNotificationService {
             siteName: matchedSite.siteName,
             phoneNo: matchedSite.simNumber,
             userId: userId,
+            panelType: matchedSite.panelType,
           ),
         );
       }

@@ -77,10 +77,11 @@ class AlarmSummaryHeaderCard extends StatelessWidget {
           ),
           10.horizontalSpace,
           CommonContainer(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: hasActiveAlarms ? colors.error : Colors.green,
-              borderRadius: BorderRadius.circular(10),
+              color: (hasActiveAlarms ? colors.error : Colors.green)
+                  .commonOpacity(0.6),
+              borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
               hasActiveAlarms
@@ -88,8 +89,8 @@ class AlarmSummaryHeaderCard extends StatelessWidget {
                   : 'ALL CLEAR',
               style: const TextStyle(
                 color: Colors.white,
-                fontWeight: FontWeight.w900,
-                fontSize: 10.5,
+                fontSize: 8,
+                fontWeight: FontWeight.w600,
                 letterSpacing: 0.3,
               ),
             ),

@@ -7,11 +7,13 @@ import 'package:di_cqur/data/models/device_status_model.dart';
 class HealthOverviewWidget extends StatefulWidget {
   final ColorScheme scheme;
   final DeviceStatus device;
+  final bool? isFireGuard;
 
   const HealthOverviewWidget({
     super.key,
     required this.scheme,
     required this.device,
+    this.isFireGuard,
   });
 
   @override
@@ -160,7 +162,7 @@ class _HealthOverviewWidgetState extends State<HealthOverviewWidget> {
   }
 
   MetricUIConfig _getSystemUI(String val) {
-    if (AppSingleton.isFireGuard) {
+    if (widget.isFireGuard ?? AppSingleton.isFireGuard) {
       final cleanVal = val.trim().toUpperCase();
       final wiredVal = widget.device.wiredZone.trim().toUpperCase();
       final rfVal = widget.device.rfZone.trim().toUpperCase();
@@ -305,7 +307,7 @@ class _HealthOverviewWidgetState extends State<HealthOverviewWidget> {
   @override
   Widget build(BuildContext context) {
     final hasData = _hasHealthData;
-    final bool isFireGuard = AppSingleton.isFireGuard;
+    final bool isFireGuard = widget.isFireGuard ?? AppSingleton.isFireGuard;
     final metrics = <Widget>[];
 
     if (!isFireGuard) {

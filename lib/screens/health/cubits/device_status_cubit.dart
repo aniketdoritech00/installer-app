@@ -1,5 +1,5 @@
-import 'package:di_cqur/data/models/device_status_model.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
+import 'package:di_cqur/data/models/device_status_model.dart';
 import 'package:di_cqur/screens/health/repositories/device_status_log.dart';
 
 part 'device_status_state.dart';

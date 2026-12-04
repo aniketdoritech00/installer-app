@@ -2,10 +2,11 @@ import 'package:di_cqur/core/helper/alarm_time_mismatch_notifier.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/data/data_sources/local/db/database_helper.dart';
 import 'package:di_cqur/data/models/create_site_model.dart';
+import 'package:di_cqur/data/models/device_status_model.dart';
 import 'package:di_cqur/data/models/settings_model/zone_master_model.dart';
 import 'package:di_cqur/data/models/settings_model/zone_status_check.dart';
-import 'package:di_cqur/screens/alarms/repositories/alarm_repository.dart';
 import 'package:di_cqur/domain/entities/command_status.dart';
+import 'package:di_cqur/screens/alarms/repositories/alarm_repository.dart';
 import 'package:di_cqur/screens/auth/repositories/user_repo.dart';
 import 'package:di_cqur/screens/command_execution/cubits/command_cubit.dart';
 import 'package:di_cqur/screens/command_execution/cubits/command_state.dart';
@@ -49,7 +50,7 @@ class ControlScreen extends StatefulWidget {
 }
 
 class _ControlScreenState extends State<ControlScreen>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   static const Duration _panicDuration = Duration(seconds: 3);
   static const Duration _resetDuration = Duration(seconds: 3);
 
@@ -62,6 +63,8 @@ class _ControlScreenState extends State<ControlScreen>
 
   late final AnimationController _panicController;
   late final AnimationController _resetController;
+  DeviceStatus? _lastKnownDeviceStatus;
+  bool _lastKnownIsHooterOn = false;
 
   late final UserRepository userRepository = UserRepository();
   UserModel? userModel;
@@ -69,6 +72,10 @@ class _ControlScreenState extends State<ControlScreen>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+
+    AppSingleton.isFireGuard = AppUtils.isFireGuard(widget.site.panelType);
+    AppUtils.deviceType(widget.site.panelType);
 
     _panicController = AnimationController(
       vsync: this,
@@ -86,6 +93,42 @@ class _ControlScreenState extends State<ControlScreen>
     });
   }
 
+  @override
+  void didUpdateWidget(covariant ControlScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_phonesMatch(oldWidget.phoneNo, widget.phoneNo)) {
+      _lastKnownDeviceStatus = null;
+      _lastKnownIsHooterOn = false;
+      _refreshPanelDetails();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refreshPanelDetails();
+    }
+  }
+
+  bool _phonesMatch(String? a, String? b) {
+    final normA = AppPreferences.normalizePhone(a ?? '');
+    final normB = AppPreferences.normalizePhone(b ?? '');
+    if (normA.isNotEmpty && normB.isNotEmpty) {
+      return normA == normB;
+    }
+    return (a ?? '').trim() == (b ?? '').trim();
+  }
+
+  bool _hasKnownPanelStatus(DeviceStatus? status) {
+    if (status == null) return false;
+    final info = AppUtils.getSystemStatusInfo(
+      status.systemStatus,
+      widget.site.panelType,
+      device: status,
+    );
+    return info.label != 'Unknown' || AppUtils.hasReceivedStatus(status);
+  }
+
   Future<void> initialLoad() async {
     context.read<ControlCubit>().loadStatus(phoneNo: widget.phoneNo);
     await _loadPanelZones();
@@ -94,6 +137,7 @@ class _ControlScreenState extends State<ControlScreen>
   Future<void> _refreshPanelDetails() async {
     if (!mounted) return;
     try {
+      await AppPreferences.reload();
       await _loadPanelZones();
       if (mounted) {
         await context.read<ControlCubit>().loadStatus(phoneNo: widget.phoneNo);
@@ -124,6 +168,7 @@ class _ControlScreenState extends State<ControlScreen>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _alarmSubscription?.cancel();
     _panicTimer?.cancel();
     _resetTimer?.cancel();
@@ -190,6 +235,29 @@ class _ControlScreenState extends State<ControlScreen>
       },
       builder: (context, state) {
         final cubit = context.read<ControlCubit>();
+        final stateDevice = state.deviceStatus;
+        final stateDevicePhone =
+            (stateDevice?.phoneNo.trim().isNotEmpty ?? false)
+            ? stateDevice!.phoneNo
+            : state.lastUpdatedPhone;
+        final stateMatchesPanel = _phonesMatch(
+          stateDevicePhone,
+          widget.phoneNo,
+        );
+        final incomingHasKnownStatus =
+            stateMatchesPanel && _hasKnownPanelStatus(stateDevice);
+        if (incomingHasKnownStatus) {
+          _lastKnownDeviceStatus = stateDevice;
+          _lastKnownIsHooterOn = state.isHooterOn;
+        }
+        final effectiveDeviceStatus = incomingHasKnownStatus
+            ? stateDevice
+            : (_lastKnownDeviceStatus ??
+                  (stateMatchesPanel ? stateDevice : null));
+        final effectiveIsHooterOn = stateMatchesPanel
+            ? state.isHooterOn
+            : _lastKnownIsHooterOn;
+
         return CustomScaffold(
           title: 'Control Panel',
           actions: [
@@ -229,12 +297,12 @@ class _ControlScreenState extends State<ControlScreen>
                   colors: colors,
                   site: widget.site,
                   deviceName: widget.deviceName,
-                  deviceStatus: state.deviceStatus,
+                  deviceStatus: effectiveDeviceStatus,
                 ),
                 ZoneFaultStatus(
                   zones: _panelZones,
-                  hooterStatus: state.deviceStatus?.hooterStatus,
-                  isHooterOn: state.isHooterOn,
+                  hooterStatus: effectiveDeviceStatus?.hooterStatus,
+                  isHooterOn: effectiveIsHooterOn,
                 ),
                 20.verticalSpace,
                 Row(
@@ -246,7 +314,8 @@ class _ControlScreenState extends State<ControlScreen>
                   ],
                 ),
                 30.verticalSpace,
-                if (AppSingleton.panelType != PanelType.fireGuard) ...[
+                if (AppSingleton.panelType != PanelType.fireGuard &&
+                    !AppUtils.isFireGuard(widget.site.panelType)) ...[
                   _buildSectionHeader('System Controls', colors),
                   _buildSystemControls(context, colors, state, cubit),
                   30.verticalSpace,

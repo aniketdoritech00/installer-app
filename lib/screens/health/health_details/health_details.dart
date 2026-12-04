@@ -17,6 +17,7 @@ class HealthDetails extends StatelessWidget {
   final String siteName;
   final String phoneNo;
   final int userId;
+  final String? panelType;
 
   const HealthDetails({
     super.key,
@@ -25,19 +26,26 @@ class HealthDetails extends StatelessWidget {
     required this.device,
     required this.phoneNo,
     this.userId = 0,
+    this.panelType,
   });
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider<HealthDetailsCubit>(
       create: (_) => sl<HealthDetailsCubit>()
-        ..initialize(phoneNo: phoneNo, initialDevice: device, userId: userId),
+        ..initialize(
+          phoneNo: phoneNo,
+          initialDevice: device,
+          userId: userId,
+          panelType: panelType,
+        ),
       child: _HealthDetailsView(
         device: device,
         noOfZones: noOfZones,
         siteName: siteName,
         phoneNo: phoneNo,
         userId: userId,
+        panelType: panelType,
       ),
     );
   }
@@ -49,6 +57,7 @@ class _HealthDetailsView extends StatefulWidget {
   final String siteName;
   final String phoneNo;
   final int userId;
+  final String? panelType;
 
   const _HealthDetailsView({
     required this.device,
@@ -56,6 +65,7 @@ class _HealthDetailsView extends StatefulWidget {
     required this.siteName,
     required this.phoneNo,
     required this.userId,
+    this.panelType,
   });
 
   @override
@@ -129,6 +139,12 @@ class _HealthDetailsViewState extends State<_HealthDetailsView>
         child: BlocBuilder<HealthDetailsCubit, HealthDetailsState>(
           builder: (context, state) {
             final currentDevice = state.device ?? widget.device;
+            final bool isFireGuard =
+                state.isFireGuard ??
+                (widget.panelType != null &&
+                        widget.panelType!.trim().isNotEmpty
+                    ? AppUtils.isFireGuard(widget.panelType)
+                    : AppSingleton.isFireGuard);
 
             return ListView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -149,7 +165,11 @@ class _HealthDetailsViewState extends State<_HealthDetailsView>
                   subtitle: 'Current status of your panel',
                 ),
                 12.verticalSpace,
-                HealthOverviewWidget(scheme: scheme, device: currentDevice),
+                HealthOverviewWidget(
+                  scheme: scheme,
+                  device: currentDevice,
+                  isFireGuard: isFireGuard,
+                ),
                 26.verticalSpace,
                 BlocBuilder<ZoneCubit, ZoneState>(
                   builder: (context, zoneState) {
@@ -184,6 +204,7 @@ class _HealthDetailsViewState extends State<_HealthDetailsView>
                   scheme: scheme,
                   device: currentDevice,
                   initialZones: _lastKnownZones,
+                  isFireGuard: isFireGuard,
                 ),
                 BlocBuilder<ZoneCubit, ZoneState>(
                   builder: (context, zoneState) {

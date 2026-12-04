@@ -1,6 +1,6 @@
 import 'package:di_cqur/core/utils/extensions.dart';
 import 'package:di_cqur/core/widgets/common_container.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class DeviceDashboardHeader extends StatelessWidget {
   final int totalCount;

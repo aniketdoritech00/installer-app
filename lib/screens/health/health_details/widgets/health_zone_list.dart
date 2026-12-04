@@ -9,12 +9,14 @@ class HealthZoneList extends StatelessWidget {
   final ColorScheme scheme;
   final DeviceStatus device;
   final List<ZoneMasterModel>? initialZones;
+  final bool? isFireGuard;
 
   const HealthZoneList({
     super.key,
     required this.scheme,
     required this.device,
     this.initialZones,
+    this.isFireGuard,
   });
 
   static String resolveZoneCharStatus(String codeString, int index) {
@@ -70,7 +72,7 @@ class HealthZoneList extends StatelessWidget {
                 final zoneNumber = zoneModel.zoneIndex ?? (index + 1);
                 String? wiredOverride;
                 String? rfOverride;
-                if (AppSingleton.isFireGuard) {
+                if (isFireGuard ?? AppSingleton.isFireGuard) {
                   wiredOverride = resolveZoneCharStatus(
                     device.wiredZone.isNotEmpty
                         ? device.wiredZone

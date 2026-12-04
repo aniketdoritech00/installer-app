@@ -21,7 +21,7 @@ import 'package:di_cqur/screens/health/cubits/device_status_cubit.dart';
 import 'package:di_cqur/screens/health/repositories/device_status_log.dart';
 import 'package:di_cqur/screens/zones/cubits/zone_label_cubit.dart';
 import 'package:di_cqur/screens/zones/repositories/zone_label_repo.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'device_control.dart';
 
 class AlarmControl {

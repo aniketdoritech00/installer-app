@@ -2,7 +2,7 @@ import 'package:di_cqur/core/services/zone_loader_service.dart';
 import 'package:di_cqur/data/models/settings_model/external_zone_model.dart';
 import 'package:di_cqur/data/models/settings_model/zone_master_model.dart';
 import 'package:di_cqur/screens/zones/repositories/zone_label_repo.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 part 'zone_label_state.dart';

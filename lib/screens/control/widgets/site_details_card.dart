@@ -108,6 +108,8 @@ class _SiteDetailsCardState extends State<SiteDetailsCard>
                 highlightColor: statusColor.commonOpacity(0.04),
                 onTap: () {
                   HapticFeedback.lightImpact();
+                  AppSingleton.isFireGuard = isFire;
+                  AppUtils.deviceType(widget.site.panelType);
                   context.pushScreen(
                     HealthDetails(
                       device: status,
@@ -115,6 +117,7 @@ class _SiteDetailsCardState extends State<SiteDetailsCard>
                       siteName: widget.site.siteName,
                       phoneNo: widget.site.simNumber,
                       userId: 0,
+                      panelType: widget.site.panelType,
                     ),
                   );
                 },

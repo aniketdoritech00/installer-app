@@ -285,6 +285,10 @@ class CommandCubit extends Cubit<CommandState> with WidgetsBindingObserver {
     }
   }
 
+  Future<bool> abortCommand(int commandId) async {
+    return dispatcher.abortCommand(commandId);
+  }
+
   void dismissCommand() {
     _autoDismissTimer?.cancel();
     emit(state.copyWith(clearActiveCommand: true, isLoading: false));

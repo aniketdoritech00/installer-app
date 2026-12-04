@@ -2,9 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
-import 'package:flutter/material.dart';
+
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:gal/gal.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CustomImageZoom extends StatefulWidget {
   final File? file;
@@ -180,16 +181,17 @@ class _CustomImageZoomState extends State<CustomImageZoom> {
       );
     } on GalException catch (e) {
       if (!mounted) return;
-      final bool isPermissionIssue = e.type == GalExceptionType.accessDenied;
+      final bool isPermissionIssue =
+          e.type == GalExceptionType.permissionDenied;
       _showNotification(
         message: isPermissionIssue
-            ? 'Gallery access permission need. Settings se enable karein.'
-            : 'Image save nahi ho payi.',
+            ? 'Gallery access permission is required. Please enable it in Settings.'
+            : 'Failed to save image.',
         isError: true,
       );
     } catch (e) {
       if (!mounted) return;
-      _showNotification(message: 'Kuch galat ho gaya: $e', isError: true);
+      _showNotification(message: 'Something went wrong: $e', isError: true);
     } finally {
       if (mounted) setState(() => _isDownloading = false);
     }

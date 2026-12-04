@@ -127,82 +127,82 @@ class _DeviceCardViewState extends State<DeviceCardView> {
             AppPreferences.normalizePhone(site.simNumber),
         listener: (context, state) => _loadStatus(),
         child: Semantics(
-        button: true,
-        label: '$deviceName, $panelType, ID $userId, ${statuses.label}',
-        child: AnimatedScale(
-          scale: _pressed ? 0.98 : 1.0,
-          duration: const Duration(milliseconds: 120),
-          curve: Curves.easeOut,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(_radius),
-              boxShadow: [
-                BoxShadow(
-                  color: statusColor.commonOpacity(0.1),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            child: Material(
-              color: scheme.surfaceContainerLow,
-              clipBehavior: Clip.antiAlias,
-              shape: RoundedRectangleBorder(
+          button: true,
+          label: '$deviceName, $panelType, ID $userId, ${statuses.label}',
+          child: AnimatedScale(
+            scale: _pressed ? 0.98 : 1.0,
+            duration: const Duration(milliseconds: 120),
+            curve: Curves.easeOut,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(_radius),
-                side: BorderSide(
-                  color: scheme.outlineVariant.commonOpacity(0.5),
-                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: statusColor.commonOpacity(0.1),
+                    blurRadius: 18,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
               ),
-              child: InkWell(
-                splashColor: scheme.primary.commonOpacity(0.08),
-                highlightColor: scheme.primary.commonOpacity(0.04),
-                onHighlightChanged: (v) {
-                  if (_pressed != v) setState(() => _pressed = v);
-                },
-                onTap: () => _openControlScreen(context),
-                child: IntrinsicHeight(
-                  child: Row(
-                    children: [
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 300),
-                        width: 5,
-                        color: statusColor,
-                      ),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(8, 15, 4, 15),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              _buildDeviceAvatar(
-                                scheme,
-                                AppUtils.deviceLogo(site.panelType),
-                              ),
-                              12.horizontalSpace,
-                              Expanded(
-                                child: _buildInfo(
+              child: Material(
+                color: scheme.surfaceContainerLow,
+                clipBehavior: Clip.antiAlias,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(_radius),
+                  side: BorderSide(
+                    color: scheme.outlineVariant.commonOpacity(0.5),
+                  ),
+                ),
+                child: InkWell(
+                  splashColor: scheme.primary.commonOpacity(0.08),
+                  highlightColor: scheme.primary.commonOpacity(0.04),
+                  onHighlightChanged: (v) {
+                    if (_pressed != v) setState(() => _pressed = v);
+                  },
+                  onTap: () => _openControlScreen(context),
+                  child: IntrinsicHeight(
+                    child: Row(
+                      children: [
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 300),
+                          width: 5,
+                          color: statusColor,
+                        ),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(8, 15, 4, 15),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                _buildDeviceAvatar(
                                   scheme,
-                                  textTheme,
-                                  deviceName,
-                                  panelType,
-                                  userId,
-                                  statuses,
+                                  AppUtils.deviceLogo(site.panelType),
                                 ),
-                              ),
-                              _buildMoreActionsMenu(scheme),
-                              10.horizontalSpace,
-                            ],
+                                12.horizontalSpace,
+                                Expanded(
+                                  child: _buildInfo(
+                                    scheme,
+                                    textTheme,
+                                    deviceName,
+                                    panelType,
+                                    userId,
+                                    statuses,
+                                  ),
+                                ),
+                                _buildMoreActionsMenu(scheme),
+                                10.horizontalSpace,
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
           ),
         ),
-      ),
       ),
     );
   }

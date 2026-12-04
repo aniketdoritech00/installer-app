@@ -68,7 +68,19 @@ class CommandDispatcher with WidgetsBindingObserver {
     bool cancelExisting = true,
   }) async {
     if (cancelExisting) {
-      await repository.cancelPanelCommands(panelId);
+      final activeBeforeCancel = await repository.getAllActiveCommands();
+      final cancelledCount = await repository.cancelPanelCommands(panelId);
+      if (cancelledCount > 0) {
+        for (final existing in activeBeforeCancel) {
+          if (existing.panelId == panelId &&
+              existing.commandKey != commandKey) {
+            await _clearPendingRequestPrefsForPanel(
+              panelId: panelId,
+              commandKey: existing.commandKey,
+            );
+          }
+        }
+      }
     }
 
     final pending = await enqueueCommandUseCase(
@@ -91,15 +103,26 @@ class CommandDispatcher with WidgetsBindingObserver {
     required CommandStatus status,
     int? attempt,
     int? resolvedAt,
+    CommandStatus? expectedCurrentStatus,
   }) async {
-    await repository.updateCommandStatus(
+    final updated = await repository.updateCommandStatus(
       id: commandId,
       status: status,
       attempt: attempt,
       resolvedAt: resolvedAt,
+      expectedCurrentStatus: expectedCurrentStatus,
     );
+    if (!updated) return;
     if (status == CommandStatus.failed) {
       unawaited(_cleanupPendingOnFailure(commandId));
+    } else if (status == CommandStatus.cancelled) {
+      final cmd = await repository.getCommandById(commandId);
+      if (cmd != null) {
+        await _clearPendingRequestPrefsForPanel(
+          panelId: cmd.panelId,
+          commandKey: cmd.commandKey,
+        );
+      }
     }
     repository.notifyListeners();
     pumpGlobal();
@@ -107,6 +130,13 @@ class CommandDispatcher with WidgetsBindingObserver {
 
   Future<void> _cleanupPendingOnFailure(int commandId) async {
     try {
+      final cmd = await repository.getCommandById(commandId);
+      if (cmd != null) {
+        await _clearPendingRequestPrefsForPanel(
+          panelId: cmd.panelId,
+          commandKey: cmd.commandKey,
+        );
+      }
       final db = await AppDatabase.instance.database;
       final res = await db.query(
         'pending_commands',
@@ -138,6 +168,37 @@ class CommandDispatcher with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _clearPendingRequestPrefsForPanel({
+    required int panelId,
+    required CommandKey commandKey,
+  }) async {
+    if (commandKey != CommandKey.healthCheck &&
+        commandKey != CommandKey.zoneUpdate) {
+      return;
+    }
+    try {
+      final phone = await _getPanelPhoneNo(panelId);
+      if (phone == null || phone.isEmpty) return;
+      final phones = <String>{
+        AppPreferences.normalizePhone(phone),
+        phone.trim(),
+      }..removeWhere((p) => p.isEmpty);
+
+      for (final p in phones) {
+        if (commandKey == CommandKey.healthCheck) {
+          await AppPreferences.put('health_req_start_$p', 0);
+          await AppPreferences.put('health_req_response_$p', false);
+        } else if (commandKey == CommandKey.zoneUpdate) {
+          await AppPreferences.put('zone_req_start_$p', 0);
+        }
+      }
+    } catch (e) {
+      debugPrint(
+        '[CommandDispatcher] Error clearing request prefs for panelId=$panelId: $e',
+      );
+    }
+  }
+
   bool _isPumping = false;
 
   Future<void> pumpGlobal() async {
@@ -157,6 +218,10 @@ class CommandDispatcher with WidgetsBindingObserver {
       }
     } finally {
       _isPumping = false;
+      final next = await repository.getGlobalActiveCommand();
+      if (next?.status == CommandStatus.queued) {
+        unawaited(pumpGlobal());
+      }
     }
   }
 
@@ -172,6 +237,7 @@ class CommandDispatcher with WidgetsBindingObserver {
         commandId: command.id!,
         status: CommandStatus.failed,
         resolvedAt: DateTime.now().millisecondsSinceEpoch,
+        expectedCurrentStatus: CommandStatus.queued,
       );
       return;
     }
@@ -185,6 +251,7 @@ class CommandDispatcher with WidgetsBindingObserver {
         commandId: command.id!,
         status: CommandStatus.failed,
         resolvedAt: now,
+        expectedCurrentStatus: CommandStatus.queued,
       );
       return;
     }
@@ -197,6 +264,7 @@ class CommandDispatcher with WidgetsBindingObserver {
       attempt: nextAttempt,
       lastSentAt: now,
       deadlineAt: deadline,
+      expectedCurrentStatus: CommandStatus.queued,
     );
 
     if (!updated) return;
@@ -208,6 +276,15 @@ class CommandDispatcher with WidgetsBindingObserver {
         rawCommand: command.command,
       );
 
+      // The user may abort while the platform is sending the SMS.
+      // Do not schedule retries or overwrite cancellation after that point.
+      final currentCommand = await repository.getCommandById(command.id!);
+      if (currentCommand?.status != CommandStatus.waiting) {
+        await SimSmsService.cancelCommandTimeout(panelId);
+        await SimSmsService.cancelCommandNotification(command.id!);
+        return;
+      }
+
       if (!result.success) {
         debugPrint(
           '[CommandDispatcher] Send failed on attempt $nextAttempt: ${result.error}',
@@ -217,6 +294,7 @@ class CommandDispatcher with WidgetsBindingObserver {
             commandId: command.id!,
             status: CommandStatus.failed,
             resolvedAt: now,
+            expectedCurrentStatus: CommandStatus.waiting,
           );
         } else {
           await Future.delayed(const Duration(milliseconds: 1000));
@@ -224,6 +302,7 @@ class CommandDispatcher with WidgetsBindingObserver {
             commandId: command.id!,
             status: CommandStatus.queued,
             attempt: nextAttempt,
+            expectedCurrentStatus: CommandStatus.waiting,
           );
         }
         return;
@@ -240,6 +319,15 @@ class CommandDispatcher with WidgetsBindingObserver {
         );
       }
 
+      // Abort may race with native timeout registration. Recheck after scheduling
+      // and remove any alarm/notification if cancellation won the race.
+      final afterScheduling = await repository.getCommandById(command.id!);
+      if (afterScheduling?.status != CommandStatus.waiting) {
+        await SimSmsService.cancelCommandTimeout(panelId);
+        await SimSmsService.cancelCommandNotification(command.id!);
+        return;
+      }
+
       // Native alarm (CommandRetryService) will handle the timeout and call onNativeResolved.
     } catch (e) {
       debugPrint(
@@ -250,6 +338,7 @@ class CommandDispatcher with WidgetsBindingObserver {
           commandId: command.id!,
           status: CommandStatus.failed,
           resolvedAt: now,
+          expectedCurrentStatus: CommandStatus.waiting,
         );
       } else {
         await Future.delayed(const Duration(milliseconds: 1000));
@@ -257,9 +346,38 @@ class CommandDispatcher with WidgetsBindingObserver {
           commandId: command.id!,
           status: CommandStatus.queued,
           attempt: nextAttempt,
+          expectedCurrentStatus: CommandStatus.waiting,
         );
       }
     }
+  }
+
+  Future<bool> abortCommand(int commandId) async {
+    final command = await repository.getCommandById(commandId);
+    if (command == null || !command.status.isActive) return false;
+
+    final cancelled = await repository.updateCommandStatus(
+      id: commandId,
+      status: CommandStatus.cancelled,
+      resolvedAt: DateTime.now().millisecondsSinceEpoch,
+      expectedCurrentStatus: command.status,
+    );
+    if (!cancelled) return false;
+
+    _globalTimer?.cancel();
+    _globalTimer = null;
+    await SimSmsService.cancelCommandTimeout(command.panelId);
+    await SimSmsService.cancelCommandNotification(commandId);
+    await _clearPendingRequestPrefsForPanel(
+      panelId: command.panelId,
+      commandKey: command.commandKey,
+    );
+    repository.notifyListeners();
+
+    // pumpGlobal's finally block starts the next queued command if a send was
+    // already in progress; this delayed pump covers cancellation while idle.
+    Future.delayed(const Duration(milliseconds: 150), pumpGlobal);
+    return true;
   }
 
   bool _isTimeoutRunning = false;
@@ -317,12 +435,14 @@ class CommandDispatcher with WidgetsBindingObserver {
           commandId: cmd.id!,
           status: CommandStatus.queued,
           attempt: cmd.attempt,
+          expectedCurrentStatus: CommandStatus.waiting,
         );
       } else {
         await _finalizeCommandStatus(
           commandId: cmd.id!,
           status: CommandStatus.failed,
           resolvedAt: DateTime.now().millisecondsSinceEpoch,
+          expectedCurrentStatus: CommandStatus.waiting,
         );
       }
     } finally {
@@ -347,6 +467,12 @@ class CommandDispatcher with WidgetsBindingObserver {
           '[CommandDispatcher] Native retry monitoring did not resume for commandId=${command.id}',
         );
       }
+
+      final latest = await repository.getCommandById(command.id!);
+      if (latest?.status != CommandStatus.waiting) {
+        await SimSmsService.cancelCommandTimeout(command.panelId);
+        await SimSmsService.cancelCommandNotification(command.id!);
+      }
     }
   }
 
@@ -369,6 +495,7 @@ class CommandDispatcher with WidgetsBindingObserver {
 
     final isMatch = _matchesResponse(
       commandKey: activeCommand.commandKey,
+      command: activeCommand.command,
       category: category,
       rawSms: rawSms,
       parsedData: parsedData,
@@ -406,6 +533,7 @@ class CommandDispatcher with WidgetsBindingObserver {
 
   bool _matchesResponse({
     required CommandKey commandKey,
+    String command = '',
     required SmsCategory category,
     required String rawSms,
     Map<String, dynamic>? parsedData,
@@ -470,13 +598,14 @@ class CommandDispatcher with WidgetsBindingObserver {
             isPanelHealthStatusResponseMessage(rawSms);
 
       case CommandKey.testUsp:
-        return category == SmsCategory.panelUserData ||
-            cleanUpper.contains('USP') ||
-            cleanUpper.contains('USER') ||
-            cleanUpper.contains('%') ||
-            cleanUpper.contains('OK') ||
-            cleanUpper.contains('SUCCESS') ||
-            isPanelUserDataMessage(rawSms);
+        if (!hasDigitalsAlertHeader(rawSms)) return false;
+        if (command.trim().toUpperCase().startsWith('USP ')) {
+          return cleanUpper.contains('USP CHANGED') ||
+              cleanUpper.contains('USP UPDATED') ||
+              cleanUpper.contains('USP SET') ||
+              isPanelUserDataMessage(rawSms);
+        }
+        return isPanelUserDataMessage(rawSms);
 
       default:
         return cleanUpper.contains('OK') ||

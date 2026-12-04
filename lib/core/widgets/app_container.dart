@@ -1,7 +1,7 @@
 import 'dart:ui';
 import 'package:di_cqur/core/widgets/common_container.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 enum AppContainerVariant { tinted, glass, filled }
 

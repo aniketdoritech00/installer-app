@@ -37,7 +37,7 @@ export 'package:di_cqur/data/models/screen_args.dart';
 export 'package:di_cqur/screens/site_settings/widgets/app_bar_with_subtitle.dart';
 export 'package:equatable/equatable.dart';
 export 'package:flutter/foundation.dart';
-export 'package:flutter/material.dart';
+export 'package:material_ui/material_ui.dart';
 export 'package:flutter/services.dart';
 export 'package:flutter_bloc/flutter_bloc.dart';
 export 'package:go_router/go_router.dart';

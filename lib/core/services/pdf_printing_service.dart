@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 import 'package:di_cqur/core/constants/app_assets.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;

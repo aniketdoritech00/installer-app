@@ -33,7 +33,7 @@ import 'package:di_cqur/screens/timing_and_protection/screens/change_protection_
 import 'package:di_cqur/screens/timing_and_protection/screens/set_alarm_time.dart';
 import 'package:di_cqur/screens/timing_and_protection/screens/set_delay_time.dart';
 import 'package:di_cqur/screens/zones/screens/zone_setting_menu.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';

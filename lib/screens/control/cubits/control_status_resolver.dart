@@ -113,8 +113,7 @@ class ControlStatusResolver {
       final wiredState = AppUtils.cleanSystemStatusBody(
         deviceStatus.wiredStatus,
       );
-      final sysStatus =
-          systemState == 'ARMED' || systemState == 'DISARMED'
+      final sysStatus = systemState == 'ARMED' || systemState == 'DISARMED'
           ? systemState
           : wiredState == 'ARMED' || wiredState == 'DISARMED'
           ? wiredState
@@ -162,10 +161,7 @@ class ControlStatusResolver {
       }
     }
 
-    var hasKnownArmStatus = await AppPreferences.get(
-      armStatusKnownKey,
-      false,
-    );
+    var hasKnownArmStatus = await AppPreferences.get(armStatusKnownKey, false);
     final savedSystemStatus = AppUtils.cleanSystemStatusBody(
       await AppPreferences.getSystemStatus(normalized),
     );
@@ -187,37 +183,48 @@ class ControlStatusResolver {
     // Fallback DeviceStatus when DB has no record or empty systemStatus
     if (deviceStatus == null || deviceStatus.systemStatus.isEmpty) {
       final fallbackStatus = await AppPreferences.getSystemStatus(normalized);
-      final hasRealDbRecord = deviceStatus != null;
-      deviceStatus = DeviceStatus(
-        phoneNo: phoneNo,
-        mainsPower: deviceStatus?.mainsPower ?? 'NA',
-        solarPower: deviceStatus?.solarPower ?? 'NA',
-        battery: deviceStatus?.battery ?? 'NA',
-        signal: deviceStatus?.signal ?? 'NA',
-        systemStatus: fallbackStatus,
-        wiredStatus: deviceStatus?.wiredStatus ?? '',
-        rfStatus: deviceStatus?.rfStatus ?? '',
-        wiredAlarm: deviceStatus?.wiredAlarm ?? '',
-        rfAlarm: deviceStatus?.rfAlarm ?? '',
-        extAlarm: deviceStatus?.extAlarm ?? '',
-        receivedAt:
-            deviceStatus?.receivedAt ??
-            (hasRealDbRecord ? DateTime.now().toIso8601String() : 'NA'),
-      );
+      final existing = deviceStatus;
+      deviceStatus = existing != null
+          ? existing.copyWith(
+              mainsPower: existing.mainsPower.isNotEmpty
+                  ? existing.mainsPower
+                  : 'NA',
+              solarPower: existing.solarPower.isNotEmpty
+                  ? existing.solarPower
+                  : 'NA',
+              battery: existing.battery.isNotEmpty ? existing.battery : 'NA',
+              signal: existing.signal.isNotEmpty ? existing.signal : 'NA',
+              systemStatus: fallbackStatus,
+              receivedAt: existing.receivedAt.isNotEmpty
+                  ? existing.receivedAt
+                  : DateTime.now().toIso8601String(),
+            )
+          : DeviceStatus(
+              phoneNo: phoneNo,
+              mainsPower: 'NA',
+              solarPower: 'NA',
+              battery: 'NA',
+              signal: 'NA',
+              systemStatus: fallbackStatus,
+              wiredStatus: '',
+              rfStatus: '',
+              wiredAlarm: '',
+              rfAlarm: '',
+              extAlarm: '',
+              receivedAt: 'NA',
+            );
     }
 
-    if (deviceStatus != null) {
-      final currentSystemStatus = AppUtils.cleanSystemStatusBody(
-        deviceStatus.systemStatus,
+    final currentSystemStatus = AppUtils.cleanSystemStatusBody(
+      deviceStatus.systemStatus,
+    );
+    if (currentSystemStatus.isEmpty ||
+        currentSystemStatus == 'NORMAL' ||
+        currentSystemStatus == 'RESET' ||
+        currentSystemStatus == 'UNKNOWN') {
+      deviceStatus = deviceStatus.copyWith(
+        systemStatus: hasKnownArmStatus ? statusString : '',
       );
-      if (currentSystemStatus.isEmpty ||
-          currentSystemStatus == 'NORMAL' ||
-          currentSystemStatus == 'RESET' ||
-          currentSystemStatus == 'UNKNOWN') {
-        deviceStatus = deviceStatus.copyWith(
-          systemStatus: hasKnownArmStatus ? statusString : '',
-        );
-      }
     }
 
     // ── 5. Arm/Disarm pending / still-loading ─────────────────────────────────

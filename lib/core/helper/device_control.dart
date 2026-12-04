@@ -68,8 +68,7 @@ class DeviceControl {
       "${PreferenceKeys.armDisarmIsRetry}_$normalizedPhone",
       false,
     );
-    final bool isPendingDisarmResetResponse =
-        isPending && targetState == false;
+    final bool isPendingDisarmResetResponse = isPending && targetState == false;
     final bool isSystemResetResponse = RegExp(
       r'\bSYSTEM\s+(?:RESET|REST)\b',
     ).hasMatch(upperBody);

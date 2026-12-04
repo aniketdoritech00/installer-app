@@ -30,6 +30,19 @@ object PanelUserLocalDataSource {
         val users: List<ParsedUser>
     )
 
+    fun hasDigitalsAlertHeader(body: String): Boolean {
+        val firstNonEmptyLine = body.lineSequence()
+            .map { it.trim() }
+            .firstOrNull { it.isNotEmpty() }
+            ?: return false
+        return Regex("""^DIGITALS\s+ALERT:?(?:\s|$)""", RegexOption.IGNORE_CASE)
+            .containsMatchIn(firstNonEmptyLine)
+    }
+
+    fun hasValidResponse(body: String): Boolean {
+        return parseResponse(body)?.users?.isNotEmpty() == true
+    }
+
     fun persistResponse(context: Context, sender: String, body: String): Boolean {
         val parsed = parseResponse(body)
         if (parsed == null || parsed.users.isEmpty()) {
@@ -88,6 +101,8 @@ object PanelUserLocalDataSource {
     }
 
     private fun parseResponse(body: String): ParsedResponse? {
+        if (!hasDigitalsAlertHeader(body)) return null
+
         var payload = body.trim()
             .replaceFirst(Regex("""^DIGITALS\s+ALERT:?\s*""", RegexOption.IGNORE_CASE), "")
             .trim()

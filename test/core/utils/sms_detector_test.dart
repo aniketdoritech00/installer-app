@@ -145,5 +145,27 @@ Wired Alarm: Normal
         SmsCategory.configurationChange,
       );
     });
+
+    test(
+      'does not classify TEST USP echo or user payload without DIGITALS ALERT as panelUserData',
+      () {
+        expect(detectSmsCategory('TEST USP 00'), SmsCategory.unknown);
+        expect(
+          detectSmsCategory(
+            '00,Admin,7337550140,1,1%User,8127253679,1,1%User,8005207955,1,1%User,,3,1%User,,3,1%',
+          ),
+          SmsCategory.unknown,
+        );
+      },
+    );
+
+    test('classifies DIGITALS ALERT panel user response as panelUserData', () {
+      const sms = '''
+DIGITALS ALERT:
+00,Admin,7337550140,1,1%User,8127253679,1,1%User,8005207955,1,1%User,,3,1%User,,3,1%
+''';
+
+      expect(detectSmsCategory(sms), SmsCategory.panelUserData);
+    });
   });
 }

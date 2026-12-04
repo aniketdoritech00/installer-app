@@ -1,4 +1,20 @@
+import 'package:di_cqur/core/utils/panel_user_data_reader.dart';
+
+bool hasDigitalsAlertHeader(String message) {
+  final lines = message
+      .split(RegExp(r'\r?\n'))
+      .map((line) => line.trim())
+      .where((line) => line.isNotEmpty);
+  if (lines.isEmpty) return false;
+  return RegExp(
+    r'^DIGITALS\s+ALERT:?(?:\s|$)',
+    caseSensitive: false,
+  ).hasMatch(lines.first);
+}
+
 bool isPanelUserDataMessage(String message) {
+  if (!hasDigitalsAlertHeader(message)) return false;
+
   final upper = message.toUpperCase().trim();
 
   // If it is configuration change / zone labels, it is NOT panel user data
@@ -13,22 +29,5 @@ bool isPanelUserDataMessage(String message) {
     return false;
   }
 
-  // If it explicitly references USER or has USP with commas
-  if (upper.contains("USER") || (upper.contains("USP") && upper.contains(','))) {
-    return true;
-  }
-
-  // Clean headers if present
-  String trimmed = upper;
-  if (trimmed.startsWith("DIGITALS ALERT:")) {
-    trimmed = trimmed.substring("DIGITALS ALERT:".length).trim();
-  } else if (trimmed.startsWith("DIGITALS ALERT")) {
-    trimmed = trimmed.substring("DIGITALS ALERT".length).trim();
-  }
-
-  if (trimmed.contains(',')) {
-    return true;
-  }
-
-  return false;
+  return parseUSPData(message).users.isNotEmpty;
 }

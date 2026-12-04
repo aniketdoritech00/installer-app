@@ -1,5 +1,5 @@
 import 'package:di_cqur/data/models/settings_model/panel_user_model.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class PanelUserDataReader {
   final String name;

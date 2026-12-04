@@ -17,6 +17,7 @@ class CommandGlassButton extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
   final BorderRadiusGeometry? borderRadius;
   final List<BoxShadow>? boxShadow;
+  final bool disableWhileCommandActive;
 
   const CommandGlassButton({
     super.key,
@@ -33,6 +34,7 @@ class CommandGlassButton extends StatelessWidget {
     this.padding,
     this.borderRadius,
     this.boxShadow,
+    this.disableWhileCommandActive = true,
   });
 
   @override
@@ -44,7 +46,9 @@ class CommandGlassButton extends StatelessWidget {
             activeCommand != null &&
             (activeCommand.status == CommandStatus.waiting ||
                 activeCommand.status == CommandStatus.queued);
-        final bool isDisabled = isCommandActive || onPressed == null;
+        final bool isDisabled =
+            (disableWhileCommandActive && isCommandActive) ||
+            onPressed == null;
 
         Widget button = GlassButton(
           icon: icon,

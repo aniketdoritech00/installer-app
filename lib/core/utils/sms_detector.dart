@@ -73,7 +73,7 @@ SmsCategory detectSmsCategory(String body) {
   }
 
   if (RegExp(
-    r'\b(?:OPEN)?HOOTER\s*:?\s*(?:->\s*)?(OPEN|CLOSE|CLOSED|NORMAL|ON|OFF)\b',
+    r'\b(?:OPEN\s+HOOTER|(?:OPEN)?HOOTER\s*:?\s*(?:->\s*)?(OPEN|CLOSE|CLOSED|NORMAL|ON|OFF))\b',
     caseSensitive: false,
   ).hasMatch(body)) {
     debugPrint("Matched: healthStatus (hooter status)");

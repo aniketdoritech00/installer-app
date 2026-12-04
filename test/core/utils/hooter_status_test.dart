@@ -6,6 +6,7 @@ void main() {
   const hooterOpenMessages = [
     'DIGITALS ALERT:\nHooter Open -> System/Sensor\nFault',
     'DIGITALS ALERT:\nSYSTEM 2603250141 21.05.26\n17:30:11 OpenHooter : Open',
+    'DIGITALS ALERT:\nOPEN HOOTER',
   ];
 
   for (final message in hooterOpenMessages) {
