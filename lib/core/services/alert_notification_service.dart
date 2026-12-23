@@ -15,7 +15,7 @@ class AlertNotificationService {
   static final AlertNotificationService instance = AlertNotificationService._();
 
   static const MethodChannel _alertChannel = MethodChannel(
-    'com.doritech.di_cqur/alert',
+    'com.doritech.installer/alert',
   );
   static String? _lastHealthPanelKey;
   static DateTime? _lastHealthNavigationAt;

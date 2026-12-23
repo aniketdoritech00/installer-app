@@ -7,14 +7,14 @@ plugins {
 }
 
 extensions.configure<ApplicationExtension> {
-    namespace = "com.doritech.di_cqur"
+    namespace = "com.doritech.installer"
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     defaultConfig {
-        applicationId = "com.doritech.di_cqur"
+        applicationId = "com.doritech.installer"
         minSdk = 24
-        targetSdk = 36
+        targetSdk = 37
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
@@ -50,8 +50,5 @@ dependencies {
     implementation(libs.androidx.appcompat)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     testImplementation("junit:junit:4.13.2")
-}
-android {
-    namespace = "com.doritech.di_cqur"
 }
  

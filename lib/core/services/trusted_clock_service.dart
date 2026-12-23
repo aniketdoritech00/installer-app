@@ -48,7 +48,7 @@ class TrustedTimeResult {
 
 class TrustedClockService {
   static const MethodChannel _channel = MethodChannel(
-    'com.doritech.di_cqur/trusted_clock',
+    'com.doritech.installer/trusted_clock',
   );
 
   static const String _keyTrustedUtcMs = 'trusted_clock_utc_ms';

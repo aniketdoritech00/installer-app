@@ -1,4 +1,4 @@
-﻿import 'package:di_cqur/core/services/command_dispatcher.dart';
+import 'package:di_cqur/core/services/command_dispatcher.dart';
 import 'package:di_cqur/core/services/sim_sms_service.dart';
 import 'package:di_cqur/core/utils/app_exports.dart';
 import 'package:di_cqur/core/utils/sms_router.dart';
@@ -18,7 +18,7 @@ class SmsService {
   SmsService._internal();
 
   static const MethodChannel _smsReceiverChannel = MethodChannel(
-    'com.doritech.di_cqur/sms_receiver',
+    'com.doritech.installer/sms_receiver',
   );
 
   bool _isListening = false;

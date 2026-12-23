@@ -1,12 +1,12 @@
 [versions]
-annotationJvm = "1.10.0"
+annotationJvm = "1.11.0"
 appcompat = "1.8.0"
 desugar_jdk_libs = "2.1.5"
-gradle = "9.4.1"
-kotlinGradlePlugin = "2.4.20"
-kotlinxSerializationJson = "1.11.0"
-mockitoCore = "5.23.0"
-mockk = "1.14.11"
+gradle = "9.5.3"
+kotlinGradlePlugin = "2.5.0"
+kotlinxSerializationJson = "1.13.0"
+mockitoCore = "5.25.0"
+mockk = "1.14.13"
 
 [libraries]
 androidx-annotation-jvm = { group = "androidx.annotation", name = "annotation-jvm", version.ref = "annotationJvm" }

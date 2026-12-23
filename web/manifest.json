@@ -1,6 +1,6 @@
 {
-    "name": "di_cqur",
-    "short_name": "di_cqur",
+    "name": "Installer",
+    "short_name": "Installer",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

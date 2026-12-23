@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 
 class InstallSourceService {
-  static const _channel = MethodChannel('com.doritech.di_cqur/install_source');
+  static const _channel = MethodChannel('com.doritech.installer/install_source');
 
   static bool? _cachedResult;
 

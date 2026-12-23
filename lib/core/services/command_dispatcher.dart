@@ -41,7 +41,7 @@ class CommandDispatcher with WidgetsBindingObserver {
 
   Future<void> _checkActiveCommandsNative() async {
     try {
-      const platform = MethodChannel('com.doritech.di_cqur/sim_sms');
+      const platform = MethodChannel('com.doritech.installer/sim_sms');
       await platform.invokeMethod('checkActiveCommands');
     } catch (_) {}
   }
